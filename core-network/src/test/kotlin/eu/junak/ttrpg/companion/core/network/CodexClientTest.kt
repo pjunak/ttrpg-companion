@@ -12,8 +12,9 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -46,8 +47,8 @@ class CodexClientTest {
 
         client.campaign(base)
         assertEquals("edit_session=abc123", server.takeRequest().headers["Cookie"])
-        assertEquals("edit_session=abc123; Path=/; HttpOnly; SameSite=Lax", cookies.webViewCookie(base))
-        assertNull(cookies.webViewCookie("https://other.example"))
+        assertTrue(cookies.hasSession(base))
+        assertFalse(cookies.hasSession("https://other.example"))
     }
 
     @Test

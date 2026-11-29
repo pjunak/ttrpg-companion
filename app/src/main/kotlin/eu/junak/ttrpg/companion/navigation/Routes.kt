@@ -47,10 +47,6 @@ data class MapRoute(val siteId: String, val parentId: String? = null, val focus:
 @Serializable
 data class SheetRoute(val siteId: String, val key: String)
 
-/** A page of the site's own web app, at [path] (`/characters/kael`). */
-@Serializable
-data class WebRoute(val siteId: String, val path: String = "/")
-
 @Serializable
 data object SettingsRoute
 

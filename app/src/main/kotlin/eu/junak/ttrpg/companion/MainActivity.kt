@@ -65,7 +65,7 @@ class MainActivity : ComponentActivity() {
             }
             CompositionLocalProvider(LocalThemeMode provides mode) {
                 CompanionTheme {
-                    CompanionNavHost(liveUpdates, initialSiteId, updatePending)
+                    CompanionNavHost(liveUpdates, initialSiteId, updatePending, baseUrlOf = { sites.site(it)?.baseUrl })
                 }
             }
         }

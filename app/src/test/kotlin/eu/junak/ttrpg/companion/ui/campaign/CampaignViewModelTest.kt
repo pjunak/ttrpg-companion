@@ -51,7 +51,7 @@ class CampaignViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun screen(site: Site) = CampaignViewModel(SavedStateHandle(mapOf(SITE_ID_ARGUMENT to site.id)), f.store, f.campaigns, f.cookies)
+    private fun screen(site: Site) = CampaignViewModel(SavedStateHandle(mapOf(SITE_ID_ARGUMENT to site.id)), f.store, f.campaigns)
 
     /** What [SiteScope] does when the screen is shown without a campaign; waits until [loaded]. */
     private suspend fun TestScope.show(screen: CampaignViewModel, loaded: (CampaignState) -> Boolean) {

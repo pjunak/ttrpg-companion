@@ -63,10 +63,7 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
 - **Live:** while a site is open, changes made on the website appear within
   seconds; reconnecting catches up on what was missed.
 - **Website:** anything without a native screen (the Builder, DM tools, map
-  editing, add-ons) opens in an in-app web view that is already signed in.
-  A page keeps its unsaved work when the phone rotates, file inputs open the
-  file picker for uploads, and a page that cannot load says why with "Try
-  again". Downloads from the site (backups, exports) do not work in the app.
+  editing, add-ons) opens the site's page in the phone's browser.
 - **Updates:** at start the app checks GitHub quietly; when a newer release
   exists, the Settings button (or the menu on a site's home) shows a dot, and
   Settings → Updates downloads, verifies and installs it.

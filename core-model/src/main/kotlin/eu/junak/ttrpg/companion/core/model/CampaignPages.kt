@@ -67,7 +67,7 @@ sealed interface ArticleLink {
     /** A record of this site, shown natively. */
     data class Record(val page: CampaignPage, val key: String) : ArticleLink
 
-    /** Another page of this site, such as the Builder, opened in the web view at [path]. */
+    /** Another page of this site, such as the Builder, opened in the browser at [path]. */
     data class SitePage(val path: String) : ArticleLink
 
     /** Anywhere else, opened in the browser. */

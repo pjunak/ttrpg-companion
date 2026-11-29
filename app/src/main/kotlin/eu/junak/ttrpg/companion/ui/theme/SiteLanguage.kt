@@ -43,7 +43,7 @@ fun ProvideLanguage(language: String?, content: @Composable () -> Unit) {
     )
 }
 
-/** Keeps the activity context (for dialogs, web views and intents) while reading localized resources. */
+/** Keeps the activity context (for dialogs and intents) while reading localized resources. */
 private class LocalizedContext(base: Context, private val localized: Resources) : ContextWrapper(base) {
     override fun getResources(): Resources = localized
 }

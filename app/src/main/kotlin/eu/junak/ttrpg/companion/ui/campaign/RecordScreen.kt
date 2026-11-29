@@ -66,7 +66,7 @@ import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
  * One record: its portrait and name, structured facts, Markdown article,
  * known facts and questions, relationships, related records and the records
  * that mention it. Links to other records open natively; other pages of the
- * site open in the web view and other addresses in the browser.
+ * site and other addresses open in the browser.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

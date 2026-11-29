@@ -4,7 +4,7 @@ Native Android app for TTRPG Codex campaign sites. The host
 ([`ttrpg-codex`](https://github.com/pjunak/ttrpg-codex)) owns every campaign
 record; the app signs in with a site's password, reads the role-projected
 campaign, keeps a copy for offline reading and opens the site's own web pages
-for anything without a native screen. Why it exists and what it will cover is
+in the device's browser for anything without a native screen. Why it exists and what it will cover is
 in the host's [ADR-0008](https://github.com/pjunak/ttrpg-codex/blob/main/docs/decisions/0008-android-companion-app.md);
 its tasks live in the host's
 [backlog](https://github.com/pjunak/ttrpg-codex/blob/main/docs/BACKLOG.md).
@@ -66,8 +66,8 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   `GET /api/media/{blob}`, for maps `GET /api/media/latest/world-map/main`,
   `GET /api/media/{blob}/tiles/v1/manifest` (`map-tiles.v1`) and
   `.../tiles/v1/{level}/{x}/{y}`, and, for session notes (events only),
-  `POST /api/campaign/transactions`. Anything else opens in the signed-in web
-  view.
+  `POST /api/campaign/transactions`. Anything else opens in the device's
+  browser.
 - Writes are online only. They change only the fields the editor shows,
   merge with changes made elsewhere and ask before overwriting the same field
   (`core-model` `SessionNotes.kt`, `core-network` `EventWriter`).

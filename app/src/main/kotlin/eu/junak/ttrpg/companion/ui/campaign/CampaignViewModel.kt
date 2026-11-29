@@ -11,7 +11,6 @@ import eu.junak.ttrpg.companion.core.model.recordRef
 import eu.junak.ttrpg.companion.core.model.settings
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignState
-import eu.junak.ttrpg.companion.core.network.session.SiteCookieJar
 import eu.junak.ttrpg.companion.core.network.site.Site
 import eu.junak.ttrpg.companion.core.network.site.SiteStore
 import eu.junak.ttrpg.companion.navigation.SITE_ID_ARGUMENT
@@ -36,7 +35,6 @@ class CampaignViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val sites: SiteStore,
     private val campaigns: CampaignRepository,
-    private val cookies: SiteCookieJar,
 ) : ViewModel() {
 
     val siteId: String = checkNotNull(savedStateHandle[SITE_ID_ARGUMENT])
@@ -84,7 +82,4 @@ class CampaignViewModel @Inject constructor(
     }
 
     fun noteOpened(page: CampaignPage, key: String) = sites.noteRecordOpened(siteId, "${page.id}/$key")
-
-    /** The cookie that signs the in-app web view in to this site, if signed in. */
-    fun webViewCookie(): String? = sites.site(siteId)?.let { cookies.webViewCookie(it.baseUrl) }
 }

@@ -42,14 +42,6 @@ class SiteCookieJar @Inject constructor(private val vault: SessionVault) : Cooki
         baseUrl.toHttpUrlOrNull()?.let { vault.write(origin(it), null) }
     }
 
-    /** The `Set-Cookie` line that signs a web view in to [baseUrl], or null when signed out. */
-    fun webViewCookie(baseUrl: String): String? {
-        val url = baseUrl.toHttpUrlOrNull() ?: return null
-        val value = vault.read(origin(url)) ?: return null
-        val secure = if (url.isHttps) "; Secure" else ""
-        return "$SESSION_COOKIE=$value; Path=/; HttpOnly; SameSite=Lax$secure"
-    }
-
     companion object {
         const val SESSION_COOKIE = "edit_session"
 

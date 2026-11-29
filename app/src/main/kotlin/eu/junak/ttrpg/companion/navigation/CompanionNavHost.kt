@@ -3,6 +3,7 @@ package eu.junak.ttrpg.companion.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,7 +30,6 @@ import eu.junak.ttrpg.companion.ui.settings.SettingsScreen
 import eu.junak.ttrpg.companion.ui.sheet.SheetScreen
 import eu.junak.ttrpg.companion.ui.sites.AddSiteScreen
 import eu.junak.ttrpg.companion.ui.sites.SitesScreen
-import eu.junak.ttrpg.companion.ui.web.WebScreen
 
 /**
  * The app's screens. While a site's screen is shown and the app is visible,
@@ -37,8 +37,17 @@ import eu.junak.ttrpg.companion.ui.web.WebScreen
  * ways into Settings while a newer app build waits there.
  */
 @Composable
-fun CompanionNavHost(liveUpdates: LiveUpdates, initialSiteId: String?, updatePending: Boolean) {
+fun CompanionNavHost(
+    liveUpdates: LiveUpdates,
+    initialSiteId: String?,
+    updatePending: Boolean,
+    baseUrlOf: (String) -> String?,
+) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val openWebsite: (String, String) -> Unit = { siteId, path ->
+        baseUrlOf(siteId)?.let { openSiteInBrowser(context, it, path) }
+    }
     val entry by navController.currentBackStackEntryAsState()
     val openSiteId = entry?.arguments?.getString(SITE_ID_ARGUMENT)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -84,7 +93,7 @@ fun CompanionNavHost(liveUpdates: LiveUpdates, initialSiteId: String?, updatePen
                     onOpenSessions = { navController.open(backStack, SessionsRoute(siteId)) },
                     onOpenMap = { navController.open(backStack, MapRoute(siteId)) },
                     onSearch = { navController.open(backStack, SearchRoute(siteId)) },
-                    onOpenWebsite = { navController.open(backStack, WebRoute(siteId, it)) },
+                    onOpenWebsite = { openWebsite(siteId, it) },
                     onSignIn = { navController.open(backStack, AddSiteRoute(siteId)) },
                     onSettings = { navController.open(backStack, SettingsRoute) },
                     onOpenSheet = { navController.open(backStack, SheetRoute(siteId, it)) },
@@ -113,7 +122,7 @@ fun CompanionNavHost(liveUpdates: LiveUpdates, initialSiteId: String?, updatePen
                     key = route.key,
                     onBack = { navController.leave(backStack) },
                     onOpenRecord = { target, key -> navController.open(backStack, RecordRoute(route.siteId, target.id, key)) },
-                    onOpenWebsite = { navController.open(backStack, WebRoute(route.siteId, it)) },
+                    onOpenWebsite = { openWebsite(route.siteId, it) },
                     onEditEvent = { navController.open(backStack, EventEditRoute(route.siteId, it)) },
                     onOpenMap = { parentId, focus -> navController.open(backStack, MapRoute(route.siteId, parentId, focus)) },
                     onSignIn = { navController.open(backStack, AddSiteRoute(route.siteId)) },
@@ -127,7 +136,7 @@ fun CompanionNavHost(liveUpdates: LiveUpdates, initialSiteId: String?, updatePen
                 SheetScreen(
                     onBack = { navController.leave(backStack) },
                     onSignIn = { navController.open(backStack, AddSiteRoute(route.siteId)) },
-                    onOpenWebsite = { navController.open(backStack, WebRoute(route.siteId, it)) },
+                    onOpenWebsite = { openWebsite(route.siteId, it) },
                 )
             }
         }
@@ -187,13 +196,10 @@ fun CompanionNavHost(liveUpdates: LiveUpdates, initialSiteId: String?, updatePen
                 MapScreen(
                     onBack = { navController.leave(backStack) },
                     onOpenRecord = { page, key -> navController.open(backStack, RecordRoute(siteId, page.id, key)) },
-                    onOpenWebsite = { navController.open(backStack, WebRoute(siteId, it)) },
+                    onOpenWebsite = { openWebsite(siteId, it) },
                     onSignIn = { navController.open(backStack, AddSiteRoute(siteId)) },
                 )
             }
-        }
-        composable<WebRoute> { backStack ->
-            SiteScope { WebScreen(path = backStack.toRoute<WebRoute>().path, onBack = { navController.leave(backStack) }) }
         }
         composable<SettingsRoute> { backStack ->
             SettingsScreen(onBack = { navController.leave(backStack) })
