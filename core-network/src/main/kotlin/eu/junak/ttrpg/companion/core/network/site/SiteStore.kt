@@ -134,20 +134,24 @@ class SiteStore internal constructor(
         }
     }
 
-    fun readCampaign(id: String): CachedCampaign? {
+    fun readCampaign(id: String): CachedCampaign? = withSiteLock(id) {
         val file = campaignFile(id)
-        if (!file.isFile) return null
-        return CachedCampaign(file.readText(), file.lastModified())
+        if (!file.isFile) return@withSiteLock null
+        CachedCampaign(file.readText(), file.lastModified())
     }
 
     /** Replaces the cached campaign atomically, so a crash never leaves half a file. */
     fun writeCampaign(id: String, json: String) = writeAtomically(id, campaignFile(id), json)
 
     /** The last character sheet kept for record [key] of site [id], as the character session wrote it. */
-    fun readCharacter(id: String, key: String): String? = characterFile(id, key).takeIf(File::isFile)?.readText()
+    fun readCharacter(id: String, key: String): String? = withSiteLock(id) {
+        characterFile(id, key).takeIf(File::isFile)?.readText()
+    }
 
     /** Whether a character sheet is kept for record [key] of site [id], without reading it. */
-    fun hasCharacter(id: String, key: String): Boolean = characterFile(id, key).isFile
+    fun hasCharacter(id: String, key: String): Boolean = withSiteLock(id) {
+        characterFile(id, key).isFile
+    }
 
     /** Replaces the kept character sheet of [key] atomically; nothing is written once the site is removed. */
     fun writeCharacter(id: String, key: String, json: String) = writeAtomically(id, characterFile(id, key), json)
@@ -157,7 +161,9 @@ class SiteStore internal constructor(
     }
 
     /** What the site's maps need offline (the world map's image and tile manifests), as JSON. */
-    override fun readMaps(id: String): String? = mapsFile(id).takeIf(File::isFile)?.readText()
+    override fun readMaps(id: String): String? = withSiteLock(id) {
+        mapsFile(id).takeIf(File::isFile)?.readText()
+    }
 
     override fun writeMaps(id: String, json: String) = writeAtomically(id, mapsFile(id), json)
 

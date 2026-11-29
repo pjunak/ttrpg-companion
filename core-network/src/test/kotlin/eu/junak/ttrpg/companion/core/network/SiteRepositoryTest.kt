@@ -114,13 +114,25 @@ class SiteRepositoryTest {
     }
 
     @Test
-    fun concurrentCacheWritesLeaveOneWholeCopy() {
+    fun concurrentCacheWritesAndReadsNeverSeeHalfAFile() {
         val site = f.site()
         val bodies = (1..8).map { writer -> campaign(*Array(writer * 20) { event("e$it", 1, """{"name":"Event $it"}""") }) }
+        f.store.writeCampaign(site.id, bodies.first())
         val failures = CopyOnWriteArrayList<Throwable>()
-        bodies.map { body ->
+        val writers = bodies.map { body ->
             thread { runCatching { repeat(10) { f.store.writeCampaign(site.id, body) } }.onFailure { failures += it } }
-        }.forEach { it.join() }
+        }
+        val readers = (1..4).map {
+            thread {
+                runCatching {
+                    repeat(40) {
+                        val seen = f.store.readCampaign(site.id)?.json
+                        if (seen != null && seen !in bodies) error("corrupted read")
+                    }
+                }.onFailure { failures += it }
+            }
+        }
+        (writers + readers).forEach { it.join() }
         assertEquals(emptyList<Throwable>(), failures)
         assertTrue(f.store.readCampaign(site.id)?.json in bodies)
     }
