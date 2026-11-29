@@ -82,15 +82,16 @@ class EncryptedSessionVault @Inject constructor(
 
     private fun encrypt(plaintext: String): String? = runCatching {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
-        Base64.encodeToString(cipher.iv + cipher.doFinal(plaintext.toByteArray()), Base64.NO_WRAP)
+        Base64.encodeToString(cipher.iv + cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
     }.getOrNull()
 
     private fun decrypt(blob: String): String? = runCatching {
         val bytes = Base64.decode(blob, Base64.NO_WRAP)
+        if (bytes.size <= GCM_IV_LENGTH) return null
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(GCM_TAG_BITS, bytes, 0, GCM_IV_LENGTH))
         }
-        String(cipher.doFinal(bytes, GCM_IV_LENGTH, bytes.size - GCM_IV_LENGTH))
+        String(cipher.doFinal(bytes, GCM_IV_LENGTH, bytes.size - GCM_IV_LENGTH), Charsets.UTF_8)
     }.getOrNull()
 
     private companion object {
