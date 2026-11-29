@@ -108,18 +108,27 @@ class LiveUpdatesTest {
     }
 
     @Test
-    fun addOnDataChangesLeaveTheCampaignAlone() = runTest {
+    fun addOnDataChangesLeaveTheCampaignAloneAndReachSubscribers() = runTest {
         val site = f.site()
         f.host.failing.clear()
+        val live = live()
+        val received = mutableListOf<HostEvent>()
+        val collector = launch { live.events(site.id).collect { received += it } }
+        kotlinx.coroutines.yield()
         val events = Channel<HostEvent>(Channel.UNLIMITED)
-        events.trySend(HostEvent.Hello(1))
-        events.trySend(HostEvent.AddonDataChanged(2, "dnd-sheets/record-extension/dnd-sheets"))
-        events.trySend(HostEvent.AddonDataChanged(3, "dnd-sheets/record-extension/dnd-sheets"))
+        val first = HostEvent.Hello(1)
+        val second = HostEvent.AddonDataChanged(2, "dnd-sheets/record-extension/dnd-sheets")
+        val third = HostEvent.AddonDataChanged(3, "dnd-sheets/record-extension/dnd-sheets")
+        events.trySend(first)
+        events.trySend(second)
+        events.trySend(third)
         events.close()
 
-        live().follow(site.id, events.receiveAsFlow())
+        live.follow(site.id, events.receiveAsFlow())
+        collector.cancel()
 
         assertEquals("the hello only", 1, fetches)
+        assertEquals(listOf(first, second, third), received)
     }
 
     @Test

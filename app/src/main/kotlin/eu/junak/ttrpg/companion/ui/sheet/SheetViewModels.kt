@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import eu.junak.ttrpg.companion.LiveUpdates
 import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.text
@@ -14,7 +15,6 @@ import eu.junak.ttrpg.companion.core.network.character.CharacterNotice
 import eu.junak.ttrpg.companion.core.network.character.CharacterSessionState
 import eu.junak.ttrpg.companion.core.network.character.CharacterSessions
 import eu.junak.ttrpg.companion.core.network.character.SheetLoad
-import eu.junak.ttrpg.companion.core.network.events.EventStream
 import eu.junak.ttrpg.companion.core.network.services.CharacterService
 import eu.junak.ttrpg.companion.core.network.site.Site
 import eu.junak.ttrpg.companion.core.network.site.SiteStore
@@ -45,12 +45,12 @@ class SheetViewModel @Inject constructor(
     private val sites: SiteStore,
     campaigns: CampaignRepository,
     sessions: CharacterSessions,
-    events: EventStream,
+    liveUpdates: LiveUpdates,
 ) : ViewModel() {
     private val route = savedState.toRoute<SheetRoute>()
     val key: String = route.key
     val site: Site? = sites.site(route.siteId)
-    private val session = site?.let { sessions.open(it, route.key, viewModelScope, events.events(it.baseUrl)) }
+    private val session = site?.let { sessions.open(it, route.key, viewModelScope, liveUpdates.events(route.siteId)) }
 
     /** Without the site (it was removed) the screen leaves; this state is never shown. */
     val state: StateFlow<CharacterSessionState> = session?.state ?: MutableStateFlow(CharacterSessionState(load = SheetLoad.Loading)).asStateFlow()

@@ -9,15 +9,20 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Keeps the open site's campaign current: every (re)connect, campaign change
  * and restore reloads it. Events that arrive during a reload cause one more
- * reload, and a reload that fails is tried again until it works.
+ * reload, and a reload that fails is tried again until it works. Also shares
+ * the site's live events with other screens (such as an open character sheet)
+ * so the app keeps one lifecycle-scoped event stream per open site.
  */
 @Singleton
 class LiveUpdates @Inject constructor(
@@ -25,6 +30,11 @@ class LiveUpdates @Inject constructor(
     private val campaigns: CampaignRepository,
     private val events: EventStream,
 ) {
+    private val streams = ConcurrentHashMap<String, MutableSharedFlow<HostEvent>>()
+
+    /** Live events received while [follow] runs for [siteId]; emits nothing while the app is stopped. */
+    fun events(siteId: String): Flow<HostEvent> = streamFor(siteId).asSharedFlow()
+
     suspend fun follow(siteId: String) {
         val site = sites.site(siteId) ?: return
         follow(siteId, events.events(site.baseUrl))
@@ -33,13 +43,20 @@ class LiveUpdates @Inject constructor(
     internal suspend fun follow(siteId: String, events: Flow<HostEvent>) = coroutineScope {
         // Only "reload now" matters, so any number of events waiting is one signal.
         val signals = Channel<Unit>(Channel.CONFLATED)
+        val shared = streamFor(siteId)
         launch {
-            // Add-on data (a character sheet) is not campaign data; its readers follow it themselves.
-            events.collect { if (it !is HostEvent.Other && it !is HostEvent.AddonDataChanged) signals.send(Unit) }
+            // Add-on data (a character sheet) is not campaign data; its readers follow it via [events].
+            events.collect { event ->
+                shared.tryEmit(event)
+                if (event !is HostEvent.Other && event !is HostEvent.AddonDataChanged) signals.send(Unit)
+            }
             signals.close()
         }
         for (signal in signals) reload(siteId, signals)
     }
+
+    private fun streamFor(siteId: String) =
+        streams.getOrPut(siteId) { MutableSharedFlow(extraBufferCapacity = EVENT_BUFFER) }
 
     /**
      * Reloads the campaign, and again after a growing delay while it is
@@ -62,5 +79,6 @@ class LiveUpdates @Inject constructor(
     private companion object {
         const val FIRST_RETRY_MS = 5_000L
         const val MAX_RETRY_MS = 5 * 60_000L
+        const val EVENT_BUFFER = 256
     }
 }
