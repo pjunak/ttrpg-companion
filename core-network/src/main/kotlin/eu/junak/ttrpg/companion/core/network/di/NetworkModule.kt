@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import eu.junak.ttrpg.companion.core.network.BuildConfig
 import eu.junak.ttrpg.companion.core.network.maps.MapStore
 import eu.junak.ttrpg.companion.core.network.session.CachedSessionVault
 import eu.junak.ttrpg.companion.core.network.session.EncryptedSessionVault
@@ -38,8 +39,12 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(cookies: SiteCookieJar): OkHttpClient = OkHttpClient.Builder()
         .cookieJar(cookies)
-        // Request and response lines only: never headers, so cookies stay out of logs.
-        .addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+        .apply {
+            if (BuildConfig.DEBUG) {
+                // Request and response lines only: never headers, so cookies stay out of logs.
+                addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC })
+            }
+        }
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
