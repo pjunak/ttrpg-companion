@@ -44,6 +44,12 @@ class ReleaseTest {
         assertThrows(IllegalArgumentException::class.java) {
             releasedApk(release(url = "https://evil.example/ttrpg-companion-12.apk"), repo, 1)
         }
+        assertThrows(IllegalArgumentException::class.java) {
+            releasedApk(release(url = "https://github.com:8443/$repo/releases/download/v0.1.12/ttrpg-companion-12.apk"), repo, 1)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            releasedApk(release(url = "https://github.com/$repo/releases/download/v0.1.12/ttrpg-companion-12.apk#frag"), repo, 1)
+        }
     }
 
     @Test

@@ -45,7 +45,10 @@ internal fun releasedApk(release: GitHubRelease, repo: String, currentCode: Long
     require(code in 1..2_100_000_000L && asset.size in 1..MAX_APK_BYTES)
     val digest = asset.digest?.takeIf { Regex("sha256:[0-9a-f]{64}").matches(it) } ?: error("Missing package digest")
     val url = URI(asset.downloadUrl)
-    require(url.scheme == "https" && url.host == "github.com" && url.userInfo == null && url.query == null)
+    require(
+        url.scheme == "https" && url.host == "github.com" && url.port == -1 &&
+            url.userInfo == null && url.query == null && url.fragment == null,
+    )
     require(url.path == "/$repo/releases/download/${release.tagName}/${asset.name}")
     if (code <= currentCode) return null
     return ReleasedApk(name, code, asset.downloadUrl, digest.removePrefix("sha256:"), asset.size)
@@ -67,7 +70,7 @@ internal fun verifyPackage(file: File, expectedSha256: String, expectedSize: Lon
             digest.update(buffer, 0, count)
         }
     }
-    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+    val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     require(actual == expectedSha256) { "Package checksum mismatch" }
 }
 
