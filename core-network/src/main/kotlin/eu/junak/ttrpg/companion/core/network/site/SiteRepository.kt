@@ -8,6 +8,7 @@ import eu.junak.ttrpg.companion.core.network.CodexClient
 import eu.junak.ttrpg.companion.core.network.HostException
 import eu.junak.ttrpg.companion.core.network.HostFailure
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
+import eu.junak.ttrpg.companion.core.network.services.AddonServices
 import eu.junak.ttrpg.companion.core.network.session.SiteCookieJar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,6 +35,7 @@ class SiteRepository @Inject constructor(
     private val store: SiteStore,
     private val cookies: SiteCookieJar,
     private val campaigns: CampaignRepository,
+    private val services: AddonServices,
 ) {
     val sites = store.sites
 
@@ -61,8 +63,9 @@ class SiteRepository @Inject constructor(
             runCatching { client.logout(site.baseUrl) }
         }
         cookies.clear(site.baseUrl)
+        services.forget(site.baseUrl)
         store.remove(site.id)
-        campaigns.forget(site.id)
+        campaigns.forget(site.id, remove = true)
     }
 
     private suspend fun signIn(baseUrl: String, password: String, existingId: String?): Site {
@@ -100,7 +103,8 @@ class SiteRepository @Inject constructor(
                 ),
             ).also { hostCall { store.writeCampaign(it.id, json) } }
         }
-        // The new role sees a different projection; reload it from the cache.
+        // The new role sees a different projection and CSRF session; reload from the cache and reconnect services.
+        services.forget(baseUrl)
         campaigns.forget(site.id)
         return site
     }

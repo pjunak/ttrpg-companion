@@ -16,6 +16,8 @@ import kotlinx.serialization.json.buildJsonObject
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -198,5 +200,21 @@ class AddonServicesTest {
         f.server.close()
         val unknown = characters.availability(site) as ServiceAvailability.Unknown
         assertEquals(HostFailure.Reason.OFFLINE, (unknown.failure as ServiceFailure.Failed).failure.reason)
+    }
+
+    @Test
+    fun signingInOrRemovingClearsCachedServiceBindings() = runTest {
+        f.host.providers[notes.name] = listOf(provider("notes-a"))
+        val site = f.site("player")
+        call(site)
+        assertNotNull(f.services.binding(site, notes))
+
+        f.sites.signIn(site, "dm-secret")
+        assertNull("sign-in drops the old session's bindings", f.services.binding(site, notes))
+
+        call(site)
+        assertNotNull(f.services.binding(site, notes))
+        f.sites.remove(site)
+        assertNull("removal drops the site's bindings", f.services.binding(site, notes))
     }
 }

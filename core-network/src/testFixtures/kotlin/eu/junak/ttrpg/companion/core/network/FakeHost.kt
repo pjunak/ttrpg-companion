@@ -275,10 +275,10 @@ class Fixture(private val directory: File) : Closeable {
     private val preferences = MemoryPreferences()
     val store = SiteStore(preferences, directory)
     val campaigns = CampaignRepository(client, store, cookies)
-    val sites = SiteRepository(client, store, cookies, campaigns)
+    val services = AddonServices(client)
+    val sites = SiteRepository(client, store, cookies, campaigns, services)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val writer = EventWriter(campaigns, scope)
-    val services = AddonServices(client)
     val baseUrl = server.url("/").toString().trimEnd('/')
 
     /** A saved site, signed in as [role] (with a session the host knows) or read signed out. */

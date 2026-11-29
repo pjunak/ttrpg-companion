@@ -204,10 +204,16 @@ class CampaignRepository @Inject constructor(
 
     /**
      * Empties a site's state after sign-in or removal; open screens keep
-     * observing the same flow and load again through [open].
+     * observing the same flow and load again through [open]. With [remove],
+     * also drops the map entries once the site itself is gone.
      */
-    fun forget(siteId: String) {
+    fun forget(siteId: String, remove: Boolean = false) {
+        supported.remove(siteId)
         states[siteId]?.value = CampaignState()
+        if (remove) {
+            states.remove(siteId)
+            locks.remove(siteId)
+        }
     }
 
     private fun flow(siteId: String) = states.getOrPut(siteId) { MutableStateFlow(CampaignState()) }

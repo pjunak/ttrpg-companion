@@ -103,6 +103,11 @@ class AddonServices @Inject constructor(private val client: CodexClient) {
     /** The provider [site]'s calls of [contract] go to, if one is bound; asks nothing. */
     fun binding(site: Site, contract: ServiceContract): ServiceBinding? = connections[site.baseUrl]?.bindings?.get(contract)
 
+    /** Drops cached session and provider bindings for [baseUrl], such as after sign-in or site removal. */
+    fun forget(baseUrl: String) {
+        connections.remove(baseUrl)
+    }
+
     /** Asks the host for [contract]'s providers again and keeps the first one for later calls. */
     suspend fun connect(site: Site, contract: ServiceContract): ServiceResult<ServiceBinding> =
         withSession(site) { connection, csrf -> connectNow(site, connection, csrf, contract) }
