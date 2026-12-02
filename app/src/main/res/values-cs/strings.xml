@@ -473,7 +473,8 @@
     <string name="detail_notes">Poznámky</string>
     <string name="detail_end_condition">Ukončit stav</string>
     <string name="detail_end_concentration">Ukončit soustředění</string>
-    <string name="detail_text_cut">Stránka posílá jen začátek dlouhého textu. Zbytek je na webu.</string>
+    <string name="detail_text_loading">Načítá se text pravidel…</string>
+    <string name="detail_text_unavailable">Text pravidel se nepodařilo načíst.</string>
     <string name="home_my_character">Moje postava</string>
     <string name="home_open_sheet">Otevřít deník postavy</string>
     <!-- Values temporary effects change -->

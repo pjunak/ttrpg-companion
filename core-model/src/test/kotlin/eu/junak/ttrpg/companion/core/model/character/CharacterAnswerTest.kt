@@ -5,7 +5,6 @@ import eu.junak.ttrpg.companion.core.model.Role
 import eu.junak.ttrpg.companion.core.model.character.CharacterStatus.CONFLICT
 import eu.junak.ttrpg.companion.core.model.character.CharacterStatus.INVALID
 import eu.junak.ttrpg.companion.core.model.character.CharacterStatus.READY
-import eu.junak.ttrpg.companion.core.model.character.CharacterStatus.RULES_CHANGED
 import eu.junak.ttrpg.companion.core.model.character.CharacterStatus.UNAVAILABLE
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -20,24 +19,29 @@ import org.junit.Test
 
 class CharacterAnswerTest {
 
+    /** [sheet] is whether the answer has a saved sheet, [current] whether its view was made with the current rules. */
     private data class Expected(
         val status: CharacterStatus,
         val revision: Long,
         val rulesChanged: Boolean,
         val canPlay: Boolean,
-        val state: Boolean,
-        val evaluation: Boolean,
+        val sheet: Boolean,
+        val current: Boolean,
     )
 
-    private fun ready(revision: Long) = Expected(READY, revision, rulesChanged = false, canPlay = true, state = true, evaluation = true)
+    private fun ready(revision: Long) = Expected(READY, revision, rulesChanged = false, canPlay = true, sheet = true, current = true)
+
+    /** A saved sheet shown without the current rules. */
+    private fun saved(status: CharacterStatus, revision: Long, rulesChanged: Boolean = false) =
+        Expected(status, revision, rulesChanged, canPlay = false, sheet = true, current = false)
+
+    private val none = Expected(READY, 0, rulesChanged = false, canPlay = false, sheet = false, current = false)
 
     /** Every recorded answer the host passed on (HTTP 200). */
     private val expected = mapOf(
-        "load-dm-agent-no-sheet" to Expected(READY, 0, rulesChanged = false, canPlay = false, state = false, evaluation = true),
-        "load-player-missing" to Expected(READY, 0, rulesChanged = false, canPlay = false, state = false, evaluation = true),
+        "load-dm-agent-no-sheet" to none,
+        "load-player-missing" to none,
         "load-sheet" to ready(1),
-        "load-engine-disabled" to Expected(UNAVAILABLE, 24, rulesChanged = false, canPlay = false, state = true, evaluation = false),
-        "load-rules-changed" to Expected(READY, 24, rulesChanged = true, canPlay = false, state = true, evaluation = true),
         "save-play-rest-long" to ready(2),
         "save-play-damage" to ready(3),
         "save-play-heal" to ready(4),
@@ -47,23 +51,26 @@ class CharacterAnswerTest {
         "save-play-cast-ritual" to ready(8),
         "save-play-cast-fireball-1" to ready(9),
         "save-play-cast-fireball-2" to ready(10),
-        "save-play-refused" to Expected(INVALID, 10, rulesChanged = false, canPlay = false, state = true, evaluation = false),
+        "save-play-refused" to saved(INVALID, 10),
         "save-play-rest-short" to ready(11),
         "save-play-spend-hit-die" to ready(12),
         "save-play-consume-item" to ready(13),
-        "save-play-conflict" to Expected(CONFLICT, 13, rulesChanged = false, canPlay = false, state = true, evaluation = false),
+        "save-play-conflict" to saved(CONFLICT, 13),
         "save-play-repeat-first" to ready(14),
-        "save-play-repeat-second" to Expected(READY, 14, rulesChanged = false, canPlay = false, state = true, evaluation = false),
+        "save-play-repeat-second" to saved(READY, 14),
         "save-build-condition-add" to ready(15),
         "save-build-condition-raise" to ready(16),
         "save-build-condition-remove" to ready(17),
         "save-build-inspiration" to ready(18),
         "save-build-spend-use" to ready(19),
-        "save-play-engine-disabled" to Expected(UNAVAILABLE, 24, rulesChanged = false, canPlay = false, state = true, evaluation = false),
-        "save-play-rules-changed" to Expected(RULES_CHANGED, 24, rulesChanged = true, canPlay = false, state = true, evaluation = true),
-        "save-play-adopt-rules" to ready(25),
-        "save-build-rules-changed" to Expected(RULES_CHANGED, 25, rulesChanged = true, canPlay = false, state = true, evaluation = true),
-        "save-adopt-rules-op" to ready(26),
+        // The book of Mira's potion left the allowed sources: rules that need a review.
+        "load-rules-changed" to saved(READY, 19, rulesChanged = true),
+        "save-play-rules-changed" to saved(INVALID, 19),
+        "save-build-rules-changed" to saved(INVALID, 19, rulesChanged = true),
+        // A book no character uses left: the service adopts such a change by itself.
+        "load-rules-adopted" to ready(19),
+        "load-engine-disabled" to saved(UNAVAILABLE, 19),
+        "save-play-engine-disabled" to saved(UNAVAILABLE, 19),
     )
 
     @Test
@@ -75,55 +82,65 @@ class CharacterAnswerTest {
             assertEquals(
                 recording.name,
                 expected.getValue(recording.name),
-                Expected(answer.status, answer.revision, answer.rulesChanged, answer.canPlay, answer.state != null, answer.evaluation != null),
+                Expected(answer.status, answer.revision, answer.rulesChanged, answer.canPlay, answer.state != null, answer.play != null),
             )
             assertEquals(recording.name, if (recording.name == "load-dm-agent-no-sheet") Role.DM else Role.PLAYER, answer.role)
         }
     }
 
     @Test
-    fun theCompleteLoadKeepsItsInputsExactly() {
+    fun theLoadKeepsItsInputsExactly() {
         val recording = Recordings.read("load-sheet")
         val answer = recording.answer()
-        val received = recording.result.jsonObject.getValue("state").jsonObject.getValue("inputs")
+        val received = recording.result.jsonObject.getValue("inputs")
 
         val inputs = answer.state!!.inputs
         assertEquals(received, inputs)
         assertEquals(received, Json.parseToJsonElement(inputs.toString()))
         assertEquals("", answer.message)
-        assertTrue(answer.evaluation!!.ready)
-        assertEquals("calculated", (answer.state.projection.sheet["status"] as JsonPrimitive).content)
-        assertTrue(answer.state.projection.evidence.isNotEmpty())
-        assertEquals(answer.state.projection.sheet, answer.evaluation.sheet)
+        assertTrue(answer.play!!.ready)
+        assertEquals(recording.result.jsonObject.getValue("view"), answer.state.view)
     }
 
     @Test
-    fun refusedAndRepeatedSavesSaveNothing() {
-        val refused = Recordings.read("save-play-refused").answer()
-        assertEquals("No uses remain for this resource.", refused.message)
-        assertEquals("mira-play-0009", refused.state!!.operationId)
-
-        val repeat = Recordings.read("save-play-repeat-second")
-        assertEquals(repeat.operationId, repeat.answer().state!!.operationId)
-        assertEquals("", repeat.answer().message)
+    fun aPlayAnswerCarriesNeitherTheSavedStateNorTheEvaluation() {
+        for (recording in Recordings.calls().filter { it.http == 200 }) {
+            val result = recording.result.jsonObject
+            assertTrue(recording.name, "state" !in result && "evaluation" !in result)
+        }
     }
 
     @Test
-    fun aCharacterWithoutASheetHasBlankInputsToStartFrom() {
+    fun refusedAndRepeatedSavesSayWhy() {
+        assertEquals("No uses remain for this resource.", Recordings.read("save-play-refused").answer().message)
+        assertEquals("", Recordings.read("save-play-repeat-second").answer().message)
+        assertEquals("Saved", Recordings.read("save-play-repeat-first").answer().message)
+    }
+
+    @Test
+    fun aCharacterWithoutASheetHasNothingToShow() {
         val answer = Recordings.read("load-dm-agent-no-sheet").answer()
         assertNull(answer.state)
-        assertFalse(answer.evaluation!!.ready)
-        assertTrue("build" in answer.evaluation.inputs && "play" in answer.evaluation.inputs)
+        assertNull(answer.play)
+        assertFalse(answer.canPlay)
     }
 
     @Test
-    fun answersAndEvaluationsReadBackFromTheirJson() {
+    fun anUnfinishedCharacterIsShownButCannotPlay() {
+        val recording = Recordings.read("load-sheet")
+        val result = recording.result.jsonObject
+        val unfinished = JsonObject(result + ("view" to JsonObject(result.getValue("view").jsonObject + ("ready" to JsonPrimitive(false)))))
+        val answer = CharacterAnswer.parse(unfinished, recording.key)
+        assertTrue(answer.play != null && !answer.play!!.ready)
+        assertFalse(answer.canPlay)
+    }
+
+    @Test
+    fun answersReadBackFromTheirJson() {
         for (recording in Recordings.calls().filter { it.http == 200 }) {
             val answer = recording.answer()
             assertEquals(recording.name, answer, CharacterAnswer.parse(answer.toJson(), answer.key))
-            answer.evaluation?.let { assertEquals(recording.name, it, CharacterEvaluation.parse(it.toJson())) }
         }
-        assertThrows(HostFormatException::class.java) { CharacterEvaluation.parse(JsonObject(mapOf("ready" to JsonPrimitive(true)))) }
     }
 
     @Test
@@ -137,10 +154,14 @@ class CharacterAnswerTest {
         assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(changed("status", "saved"), "mira-quill") }
         assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(changed("role", "guest"), "mira-quill") }
         assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(changed("rulesChanged", null), "mira-quill") }
-        val state = result.getValue("state").jsonObject
+        // A sheet is its view and its inputs together.
+        assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(JsonObject(result - "inputs"), "mira-quill") }
+        assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(JsonObject(result - "view"), "mira-quill") }
+        val view = result.getValue("view").jsonObject
         assertThrows(HostFormatException::class.java) {
-            CharacterAnswer.parse(JsonObject(result + ("state" to JsonObject(state - "inputs"))), "mira-quill")
+            CharacterAnswer.parse(JsonObject(result + ("view" to JsonObject(view + ("contractVersion" to JsonPrimitive("character-view.v2"))))), "mira-quill")
         }
+        assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(JsonObject(result + ("view" to JsonObject(view - "playable"))), "mira-quill") }
         assertThrows(HostFormatException::class.java) { CharacterAnswer.parse(JsonPrimitive("ready"), "mira-quill") }
     }
 }

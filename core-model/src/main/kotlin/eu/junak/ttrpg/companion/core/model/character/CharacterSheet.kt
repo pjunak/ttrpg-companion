@@ -9,7 +9,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.longOrNull
 
 /** The six abilities, by the sheet's IDs. Their names are the app's text. */
 enum class Ability {
@@ -33,20 +32,21 @@ enum class Skill(val id: String) {
     }
 }
 
-enum class Proficiency { NONE, PROFICIENT, EXPERTISE }
+enum class Proficiency(val wire: String) {
+    NONE("none"), PROFICIENT("proficient"), EXPERTISE("expertise");
 
-/** What a resource is; its uses are spent through play changes or [CharacterInputs.setResourceSpent]. */
+    companion object {
+        fun of(wire: String?): Proficiency = entries.firstOrNull { it.wire == wire } ?: NONE
+    }
+}
+
+/** What a limited use is; its uses are spent through play changes or [CharacterInputs.setResourceSpent]. */
 enum class ResourceKind(val id: String) {
     /** Uses or points of a feature, such as Lay on Hands or Channel Divinity. */
     POOL("pool"),
 
     /** A granted spell's free cast. */
-    CHARGE("charge"),
-
-    HIT_DICE("hitdice"),
-
-    /** Spell slots, including pact slots. */
-    SLOT("slot");
+    CHARGE("charge");
 
     companion object {
         fun of(id: String): ResourceKind? = entries.firstOrNull { it.id == id }
@@ -54,11 +54,13 @@ enum class ResourceKind(val id: String) {
 }
 
 /**
- * What a character screen shows of one answer, read by hand from the saved
- * sheet (`state.projection`), the saved inputs where the sheet lacks a value,
- * and an evaluation's spell and condition options. Names and rules text are
- * the rules data's English; IDs the app does not know are kept as they are.
- * The character's own name is the campaign record's, not part of the answer.
+ * What a character screen shows of one play answer, read from the service's
+ * play view (`character-view.v1`): its rows by kind, each with the rules
+ * record it belongs to and the changes it accepts now. Names are the rules
+ * data's English; IDs the app does not know are kept as they are, and a kind
+ * of row it does not know is skipped. The view holds no rules text: a detail
+ * fetches a [record][RecordRef] by itself. The character's own name is the
+ * campaign record's, not part of the answer.
  */
 data class CharacterSheet(
     val header: SheetHeader,
@@ -67,35 +69,28 @@ data class CharacterSheet(
     val spells: SheetSpells,
     val gear: SheetGear,
     val features: List<SheetFeature>,
-    /** The conditions the "+ Condition" picker offers; empty without an evaluation. */
+    /** The conditions the "+ Condition" picker offers; empty without the current rules. */
     val conditionOptions: List<ConditionOption>,
     val identity: SheetIdentity,
-    /** The values temporary effects change, from the answer's own evaluation; empty without one. */
+    /** The values temporary effects change; empty without the current rules. */
     val marks: List<ValueMark> = emptyList(),
     val feats: List<SheetFeat> = emptyList(),
     val training: SheetTraining = SheetTraining(),
     val defences: SheetDefences = SheetDefences(),
-    /** The rules records the answer cites (its evidence), for the detail a tap opens. */
-    val records: Map<RecordRef, RulesRecord> = emptyMap(),
 ) {
     companion object {
         /**
-         * Reads [answer]'s saved sheet. Spell and condition options come from
-         * [evaluation]: the answer's own, or for an answer without one (a
-         * refused or conflicting change, a repeated operation) the last one
-         * the caller has. A part that is absent reads as empty; a part of the
-         * wrong shape is a [HostFormatException].
+         * Reads [answer]'s play view. Castable spells and condition options
+         * need the current rules: they come from the answer's own view or,
+         * for one without them (a refused or conflicting change, a repeated
+         * operation), from [lent], the last such view the caller has. A part
+         * that is absent reads as empty; a part of the wrong shape is a
+         * [HostFormatException].
          */
-        fun read(answer: CharacterAnswer, evaluation: CharacterEvaluation? = answer.evaluation): CharacterSheet {
+        fun read(answer: CharacterAnswer, lent: PlayableView? = answer.play): CharacterSheet {
             val state = requireNotNull(answer.state) { "the answer has no saved sheet" }
-            return SheetReader(
-                sheet = Node(state.projection.sheet, "sheet"),
-                play = Node(state.inputs, "inputs").obj("play") ?: Node(JsonObject(emptyMap()), "inputs.play"),
-                build = Node(state.inputs, "inputs").obj("build"),
-                evidence = state.projection.evidence,
-                options = evaluation?.let { Node(it.spellOptions, "spellOptions") },
-                conditions = evaluation?.let { Node(it.guidance, "guidance").obj("conditions") },
-            ).read().copy(marks = TemporaryEffects.read(answer.evaluation?.sheet))
+            val own = Node(state.view, "view")
+            return ViewReader(own, if (state.play != null) own else lent?.let { Node(it.view, "lent view") }).read()
         }
     }
 }
@@ -118,7 +113,7 @@ data class SheetHeader(
 data class ClassLevel(val classId: String, val name: String, val level: Int, val subclassId: String?, val subclassName: String?)
 
 /** The spell being concentrated on; `end-concentration` ends it. */
-data class Concentration(val ref: String, val name: String)
+data class Concentration(val ref: String, val name: String, val record: RecordRef? = null)
 
 /**
  * A condition on the character; [active] is false when it is immune or the
@@ -138,7 +133,13 @@ data class SheetCombat(
 )
 
 /** A roll's net mark, after the Engine has cancelled Advantage against Disadvantage. */
-enum class RollMark { ADVANTAGE, DISADVANTAGE }
+enum class RollMark(val wire: String) {
+    ADVANTAGE("advantage"), DISADVANTAGE("disadvantage");
+
+    companion object {
+        fun of(wire: String?): RollMark? = entries.firstOrNull { it.wire == wire }
+    }
+}
 
 data class Attack(
     val name: String,
@@ -154,15 +155,19 @@ data class Attack(
     val range: AttackRange?,
     val reach: Int?,
     val itemId: String?,
-    /** The Engine's stable key of the row (`character.AttackKey`), which its temporary effect marks use. */
+    /** The service's stable key of the row: `item:` and the inventory ID, `feature:…` or `unarmed`. */
     val key: String = itemId?.let { "item:$it" } ?: "",
-    /** The weapon's rules record, when the attack is made with one. */
-    val weapon: RecordRef? = null,
+    /** The rules record of the item it is made with (a magic weapon's own), or of the weapon. */
+    val record: RecordRef? = null,
 )
 
 data class AttackRange(val normal: Int, val long: Int, val thrown: Boolean)
 
-/** A resource; [kindId] is the sheet's kind, [kind] null when the app does not know it. */
+/**
+ * A limited use; [kindId] is the rules' kind, [kind] null when the app does
+ * not know it. [featureId] is the feature it belongs to and [record] that
+ * feature's rules record, when the service names them.
+ */
 data class LimitedUse(
     val key: String,
     val name: String,
@@ -174,6 +179,8 @@ data class LimitedUse(
     /** When uses come back, in the sheet's order. */
     val recharge: List<Recharge> = emptyList(),
     val source: FeatureSource? = null,
+    val featureId: String? = null,
+    val record: RecordRef? = null,
 )
 
 /**
@@ -182,7 +189,11 @@ data class LimitedUse(
  */
 data class Recharge(val on: String, val amount: String?)
 
-/** [resourceKey] is the resource switching it on spends from, such as Channel Divinity. */
+/**
+ * A feature switched on and off. [resourceKey] is the limited use switching
+ * it on spends from, such as Channel Divinity; [featureId] the feature it
+ * belongs to, with [record] its rules record.
+ */
 data class FeatureToggle(
     val key: String,
     val name: String,
@@ -190,6 +201,8 @@ data class FeatureToggle(
     val available: Boolean,
     val resourceKey: String?,
     val source: FeatureSource? = null,
+    val featureId: String? = null,
+    val record: RecordRef? = null,
 )
 
 data class HitDice(val key: String, val die: String, val maximum: Int, val left: Int, val spent: Int)
@@ -230,7 +243,7 @@ data class SheetSpells(
     val casters: List<SpellCaster>,
     /** Spell slots by level, and pact slots. */
     val slots: List<SpellSlot>,
-    /** The spells the character can cast now, by level and name; empty without an evaluation. */
+    /** The spells the character can cast now, by level and name; empty without the current rules. */
     val spells: List<CastableSpell>,
 )
 
@@ -248,9 +261,28 @@ data class SpellCaster(
 /** A slot pool such as `slot-1` or `pact-slot`. */
 data class SpellSlot(val key: String, val level: Int, val maximum: Int, val left: Int, val pact: Boolean)
 
+/** How a cast option spends: in the order the cast sheet lists them. */
+enum class CastKind { FREE, AT_WILL, NO_SLOT, SLOT, PACT_SLOT, RITUAL }
+
 /**
- * A spell the character can cast, with the facts the cast sheet shows (from
- * the rules data's evidence) and every way to cast it.
+ * One way to cast a spell now, as the service lists it. [left] is what remains
+ * of what it spends (null when it spends nothing); [level] and [slotKey] name
+ * a slot; [source] names the class when several classes can cast the spell;
+ * [available] is whether it can be cast now.
+ */
+data class CastOption(
+    val kind: CastKind,
+    val change: PlayChange,
+    val slotKey: String? = null,
+    val level: Int? = null,
+    val left: Int? = null,
+    val source: String? = null,
+    val available: Boolean = true,
+)
+
+/**
+ * A spell the character can cast, with the facts the cast sheet shows and
+ * every way to cast it now, each listed once and in the order to show them.
  */
 data class CastableSpell(
     val ref: String,
@@ -261,32 +293,14 @@ data class CastableSpell(
     val range: String?,
     val duration: String?,
     val school: String?,
-    val summary: String?,
     val concentration: Boolean,
     val ritual: Boolean,
-    /** `cast-spell` through a class, with one of its slot keys ("" casts without a slot). */
-    val classes: List<ClassCasting>,
-    /** The classes that can cast it as a ritual (`cast-ritual`), without a slot. */
-    val ritualClasses: List<String>,
-    /** `cast-granted-spell`: spells granted by a feature, feat or species, some with free uses. */
-    val grants: List<GrantedCasting>,
+    val options: List<CastOption> = emptyList(),
     /** The components as the rules data codes them: V, S, M. */
     val components: List<String> = emptyList(),
     /** What the M component is. */
     val material: String? = null,
-)
-
-data class ClassCasting(val classId: String, val slots: List<String>)
-
-data class GrantedCasting(
-    val key: String,
-    val slots: List<String>,
-    /** The free uses as the rules word them, such as "1/long". */
-    val free: String?,
-    /** The resource holding the free uses, such as "1 free" left. */
-    val freeUses: LimitedUse?,
-    /** Cast without a slot at its own level ("" among [slots]); slots still cast it higher. */
-    val atWill: Boolean,
+    val record: RecordRef? = null,
 )
 
 data class SheetGear(
@@ -299,7 +313,7 @@ data class SheetGear(
     /** The carried weight and what the character can carry; null when the sheet does not say them. */
     val carriedPounds: Double?,
     val capacityPounds: Double?,
-    /** Every inventory item as saved, with the container it is in. */
+    /** Every inventory item, with the container it is in. */
     val items: List<GearItem>,
     /** Attuned magic items and how many the character may attune; null when the sheet does not say. */
     val attunement: Attunement? = null,
@@ -309,8 +323,8 @@ data class Attunement(val count: Int, val limit: Int)
 
 /**
  * Who the character is, as far as the answer says: [size] as the rules data
- * words it ("Medium"), the [background]'s name from the answer's evidence,
- * and the [languages]. Null or empty for what the answer does not carry.
+ * words it ("Medium"), the [background]'s name and the [languages], with the
+ * rules records of the species and the background.
  */
 data class SheetIdentity(
     val size: String?,
@@ -318,6 +332,8 @@ data class SheetIdentity(
     val languages: List<String>,
     val speciesId: String? = null,
     val backgroundId: String? = null,
+    val speciesRecord: RecordRef? = null,
+    val backgroundRecord: RecordRef? = null,
 )
 
 data class QuickUseItem(val itemId: String, val name: String, val quantity: Int, val available: Boolean, val location: String?, val container: String?)
@@ -342,10 +358,10 @@ data class GearItem(
  * A feature and where it comes from, such as "Paladin 1" or "Oath of Devotion 3".
  * [kind] is its rules record's kind: `feature`, or `subclass` for a chosen subclass.
  */
-data class SheetFeature(val id: String, val name: String, val source: FeatureSource, val kind: String = "feature")
+data class SheetFeature(val id: String, val name: String, val source: FeatureSource, val kind: String = "feature", val record: RecordRef? = null)
 
 /** A feat; [count] is how many times a repeatable one was taken. */
-data class SheetFeat(val id: String, val name: String, val count: Int)
+data class SheetFeat(val id: String, val name: String, val count: Int, val record: RecordRef? = null)
 
 /** What the character is trained with, by the sheet's IDs: `simple`, `heavy`, `calligraphers-supplies`. */
 data class SheetTraining(val armor: List<String> = emptyList(), val weapons: List<String> = emptyList(), val tools: List<String> = emptyList())
@@ -357,41 +373,24 @@ data class SheetDefences(
     val conditionImmunities: List<String> = emptyList(),
 )
 
-/** A rules record's identity: its kind (`spell`, `weapon`, `feature`) and ID. */
-data class RecordRef(val kind: String, val id: String)
-
 /**
- * A rules record the answer cites. [text] is its rules text in the rules
- * data's Markdown, which the Engine cuts after [RULES_TEXT_LIMIT] characters;
- * [excerpt] is the rules data's own short wording, which features and feats
- * have; [weight] and [cost] are an item's, as the rules word them ("3 lb.").
+ * A rules record's identity: its kind (`spell`, `weapon`, `feature`) and ID,
+ * with the content [hash] the sheet saw it at. A fetched record is kept by
+ * all three, so changed rules data is fetched again.
  */
-data class RulesRecord(
-    val ref: RecordRef,
-    val name: String,
-    val text: String? = null,
-    val excerpt: String? = null,
-    val weight: String? = null,
-    val cost: String? = null,
-) {
-    /** Whether the Engine cut [text], which then ends in an ellipsis. */
-    val cut: Boolean get() = text != null && text.endsWith("…") && text.codePointCount(0, text.length) == RULES_TEXT_LIMIT + 1
-}
+data class RecordRef(val kind: String, val id: String, val hash: String? = null)
 
-/** The Engine sends at most this many characters of a record's text. */
-const val RULES_TEXT_LIMIT = 800
-
-/** [name] is the source's name when the answer has it (a class, subclass, species, background or feat). */
+/** Where a feature, a use or a switch comes from; [name] is the source's name when the answer has it. */
 data class FeatureSource(val type: String, val id: String?, val name: String?, val level: Int?)
 
 data class ConditionOption(val id: String, val name: String, val maximumLevel: Int, val canAdd: Boolean, val summary: String? = null)
 
-private const val BOUNDARY = "dnd5e.character sheet"
+private const val BOUNDARY = "dnd5e.character play view"
 
 private fun fail(path: String, problem: String): Nothing = throw HostFormatException(BOUNDARY, "$path $problem")
 
 /** A JSON object at [path]: absent members read as null or empty; a member of the wrong type is a format error. */
-private class Node(val json: JsonObject, val path: String) {
+internal class Node(val json: JsonObject, val path: String) {
     private fun present(field: String): JsonElement? = json[field]?.takeUnless { it is JsonNull }
 
     fun obj(field: String): Node? = present(field)?.let { it as? JsonObject ?: fail("$path.$field", "must be an object") }
@@ -400,11 +399,6 @@ private class Node(val json: JsonObject, val path: String) {
     fun objects(field: String): List<Node> = array(field).mapIndexed { index, value ->
         Node(value as? JsonObject ?: fail("$path.$field[$index]", "must be an object"), "$path.$field[$index]")
     }
-
-    /** The members of an object keyed by ID, such as abilities or skills. */
-    fun members(field: String): List<Pair<String, Node>> = obj(field)?.json?.map { (key, value) ->
-        key to Node(value as? JsonObject ?: fail("$path.$field.$key", "must be an object"), "$path.$field.$key")
-    }.orEmpty()
 
     fun array(field: String): JsonArray = present(field)?.let { it as? JsonArray ?: fail("$path.$field", "must be an array") }
         ?: JsonArray(emptyList())
@@ -419,20 +413,11 @@ private class Node(val json: JsonObject, val path: String) {
 
     fun int(field: String): Int? = present(field)?.let { (it.number(field))?.intOrNull ?: fail("$path.$field", "must be a whole number") }
 
-    fun long(field: String): Long? = present(field)?.let { (it.number(field))?.longOrNull ?: fail("$path.$field", "must be a whole number") }
-
     fun double(field: String): Double? = present(field)?.let { (it.number(field))?.doubleOrNull ?: fail("$path.$field", "must be a number") }
 
     fun bool(field: String): Boolean? = present(field)?.let {
         (it as? JsonPrimitive)?.takeIf { primitive -> !primitive.isString }?.booleanOrNull ?: fail("$path.$field", "must be true or false")
     }
-
-    /** A member of free-form record facts: its text, or null when it is absent, empty or not text. */
-    fun text(field: String): String? = (json[field] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf(String::isNotBlank)
-
-    /** A member of free-form record facts: the texts of a list, leaving out anything else. */
-    fun texts(field: String): List<String> =
-        (json[field] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
 
     /** A number or text as written, such as a recharge's `1` or `full`; null for anything else. */
     fun scalar(field: String): String? = (json[field] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
@@ -441,313 +426,270 @@ private class Node(val json: JsonObject, val path: String) {
 
     fun requireInt(field: String): Int = int(field) ?: fail("$path.$field", "is missing")
 
+    fun require(field: String): Node = obj(field) ?: fail("$path.$field", "is missing")
+
     private fun JsonElement.number(field: String): JsonPrimitive? =
         (this as? JsonPrimitive)?.takeIf { !it.isString } ?: fail("$path.$field", "must be a number")
 }
 
-/** The Engine sets at most one; both or neither is no mark. */
-private fun rollMark(advantage: Boolean, disadvantage: Boolean): RollMark? = when {
-    advantage == disadvantage -> null
-    advantage -> RollMark.ADVANTAGE
-    else -> RollMark.DISADVANTAGE
-}
+/**
+ * Reads a play view. [play] is the view castable spells, condition options
+ * and marks are taken from: the view itself when it was made with the current
+ * rules, else one the caller lends, else none.
+ */
+private class ViewReader(private val view: Node, private val play: Node?) {
+    /** A row: its envelope, its ID's key after the kind, and the block named like its kind. */
+    private inner class Entry(val node: Node) {
+        val id = node.requireString("id")
+        val kind = node.requireString("kind")
+        val key = id.removePrefix("$kind:")
+        val name = node.string("name") ?: key
+        val links = node.strings("links")
+        val record = recordOf(node)
+        val commands = node.objects("commands")
+        val block: Node get() = node.require(kind)
 
-/** An attack row's stable key, as the Engine forms it (`character.AttackKey`). */
-private fun attackKey(row: Node): String = row.string("itemId")?.takeIf(String::isNotEmpty)?.let { "item:$it" }
-    ?: row.string("featureAttack")?.takeIf(String::isNotEmpty)?.let { "feature:$it" }
-    ?: "unarmed".takeIf { row.bool("unarmed") == true }
-    ?: "ref:" + (row.string("ref") ?: "")
-
-private class SheetReader(
-    private val sheet: Node,
-    private val play: Node,
-    private val build: Node?,
-    private val evidence: JsonArray,
-    private val options: Node?,
-    private val conditions: Node?,
-) {
-    private val derived = sheet.obj("derived")
-
-    /** Evidence entries by kind and ID: names of classes, subclasses and the like, and spell facts. */
-    private val records: Map<Pair<String, String>, Node> = evidence.mapIndexed { index, value ->
-        Node(value as? JsonObject ?: fail("evidence[$index]", "must be an object"), "evidence[$index]")
-    }.mapNotNull { entry ->
-        val reference = entry.obj("reference") ?: return@mapNotNull null
-        (reference.requireString("kind") to reference.requireString("id")) to entry
-    }.toMap()
-
-    private fun recordName(kind: String, id: String): String? = records[kind to id]?.string("name")
-
-    /** The evidence as records; their facts are free-form rules data, so a fact of another shape is left out. */
-    private fun rulesRecords(): Map<RecordRef, RulesRecord> = records.entries.associate { (key, entry) ->
-        val ref = RecordRef(key.first, key.second)
-        val facts = entry.obj("facts")
-        ref to RulesRecord(ref, entry.string("name") ?: ref.id, entry.text("summary"), facts?.text("excerpt"), facts?.text("weight"), facts?.text("cost"))
+        /** The key of the first linked entry of [linked] kind. */
+        fun link(linked: String): String? = links.firstOrNull { it.startsWith("$linked:") }?.removePrefix("$linked:")
     }
 
-    private val background: String? = build?.string("background")?.takeIf(String::isNotEmpty)
+    private val entries = view.objects("entries").map(::Entry)
+    private val byId = entries.associateBy { it.id }
+    private val vitals = view.require("vitals")
+    private val identity = view.obj("identity")
 
-    private val classes: List<ClassLevel> = sheet.objects("classes").map {
-        val id = it.requireString("classId")
-        val subclass = it.string("subclass")?.takeIf(String::isNotEmpty)
-        ClassLevel(id, it.string("name") ?: id, it.int("level") ?: 0, subclass, subclass?.let { s -> recordName("subclass", s) })
-    }
+    private fun of(kind: String) = entries.filter { it.kind == kind }
 
-    /** Where a feature, resource or switch comes from, with the source's name when the answer has it. */
     private fun source(node: Node?): FeatureSource? = node?.let {
-        val type = it.string("type") ?: ""
-        val id = it.string("id")
-        val name = id?.let { s -> classes.firstOrNull { c -> type == "class" && c.classId == s }?.name ?: recordName(type, s) } ?: it.string("name")
-        FeatureSource(type, id, name?.takeIf(String::isNotEmpty), it.int("level"))
+        FeatureSource(it.string("type") ?: "", it.string("id")?.takeIf(String::isNotEmpty), it.string("name")?.takeIf(String::isNotEmpty), it.int("level"))
     }
 
-    private val resources: List<LimitedUse> = sheet.objects("resources").map {
-        val key = it.requireString("key")
-        val kind = it.requireString("kind")
-        LimitedUse(
-            key, it.string("name") ?: key, kind, ResourceKind.of(kind), it.requireInt("max"), it.requireInt("remaining"), it.requireInt("spent"),
-            recharge = it.objects("recharge").mapNotNull { r -> r.string("on")?.let { on -> Recharge(on, r.scalar("amount")) } },
-            source = source(it.obj("source")),
+    /** The `record` of a row or a named thing, with the hash the sheet saw it at. */
+    private fun recordOf(owner: Node): RecordRef? =
+        owner.obj("record")?.let { RecordRef(it.requireString("kind"), it.requireString("id"), it.string("hash")?.takeIf(String::isNotEmpty)) }
+
+    fun read(): CharacterSheet {
+        val attacks = of("attack")
+        return CharacterSheet(
+            header = header(),
+            combat = SheetCombat(
+                attacks = attacks.map(::attack),
+                limitedUses = of("use").map(::use).filter { it.kind == ResourceKind.POOL || it.kind == null },
+                toggles = of("switch").map(::toggle),
+                hitDice = of("hitDice").map {
+                    val dice = it.block
+                    HitDice(it.key, dice.string("die") ?: "", dice.requireInt("maximum"), dice.requireInt("left"), dice.int("spent") ?: 0)
+                },
+                attackRoll = attacks.firstNotNullOfOrNull { RollMark.of(it.block.string("roll")) },
+            ),
+            abilities = abilities(),
+            spells = spells(),
+            gear = gear(),
+            features = of("feature").map {
+                val record = it.record
+                SheetFeature(it.key, it.name, source(it.block.obj("source")) ?: FeatureSource("", null, null, null), record?.kind ?: "feature", record)
+            },
+            conditionOptions = play?.objects("conditionOptions").orEmpty().map {
+                val id = it.requireString("id")
+                ConditionOption(id, it.string("name") ?: id, it.int("maximumLevel") ?: 1, it.bool("canAdd") ?: true, it.string("summary")?.takeIf(String::isNotBlank))
+            },
+            identity = SheetIdentity(
+                size = identity?.string("size")?.takeIf(String::isNotEmpty),
+                background = identity?.obj("background")?.let { it.string("name") ?: it.requireString("id") },
+                languages = identity?.strings("languages").orEmpty().filter(String::isNotEmpty),
+                speciesId = identity?.obj("species")?.requireString("id"),
+                backgroundId = identity?.obj("background")?.requireString("id"),
+                speciesRecord = identity?.obj("species")?.let(::recordOf),
+                backgroundRecord = identity?.obj("background")?.let(::recordOf),
+            ),
+            // Marks are the current rules' own; a lent view's are of another moment.
+            marks = if (view === play) {
+                TemporaryEffects.marks(null, vitals.array("marks")) + entries.flatMap { TemporaryEffects.marks(it.id, it.node.array("marks")) }
+            } else {
+                emptyList()
+            },
+            feats = of("feat").map { SheetFeat(it.key, it.name, it.block.int("count") ?: 1, it.record) },
+            training = view.obj("training")?.let { SheetTraining(it.strings("armor"), it.strings("weapons"), it.strings("tools")) } ?: SheetTraining(),
+            defences = view.obj("defences")?.let {
+                SheetDefences(it.strings("resistances"), it.strings("damageImmunities"), it.strings("conditionImmunities"))
+            } ?: SheetDefences(),
         )
     }
-
-    /** The sheet's containers, with their names and the IDs of the items inside. */
-    private val containers: List<Node> = sheet.obj("storage")?.objects("containers").orEmpty()
-
-    private fun containerOfItem(itemId: String): String? =
-        containers.firstOrNull { itemId in it.strings("itemIds") }?.let { it.string("name") ?: it.requireString("id") }
-
-    private fun containerName(containerId: String?): String? = containerId?.takeIf(String::isNotEmpty)?.let { id ->
-        containers.firstOrNull { it.string("id") == id }?.string("name") ?: id
-    }
-
-    fun read(): CharacterSheet = CharacterSheet(
-        header = header(),
-        combat = combat(),
-        abilities = abilities(),
-        spells = spells(),
-        gear = gear(),
-        features = sheet.objects("features").map {
-            val id = it.requireString("id")
-            SheetFeature(
-                id,
-                it.string("name") ?: id,
-                source(it.obj("source")) ?: FeatureSource("", null, null, null),
-                it.string("kind")?.takeIf(String::isNotEmpty) ?: "feature",
-            )
-        },
-        conditionOptions = conditions?.objects("options").orEmpty().map {
-            val id = it.requireString("id")
-            ConditionOption(id, it.string("name") ?: id, it.int("maximumLevel") ?: 1, it.bool("canAdd") ?: true, it.string("summary")?.takeIf(String::isNotBlank))
-        },
-        identity = SheetIdentity(
-            size = derived?.string("size")?.takeIf(String::isNotEmpty),
-            background = background?.let { recordName("background", it) },
-            languages = sheet.strings("languages").filter(String::isNotEmpty),
-            speciesId = sheet.obj("species")?.string("id")?.takeIf(String::isNotEmpty),
-            backgroundId = background,
-        ),
-        feats = sheet.objects("feats").map {
-            val id = it.requireString("id")
-            SheetFeat(id, it.string("name") ?: recordName("feat", id) ?: id, it.int("count") ?: 1)
-        },
-        training = sheet.obj("proficiencies")?.let { SheetTraining(it.strings("armor"), it.strings("weapons"), it.strings("tools")) } ?: SheetTraining(),
-        defences = SheetDefences(sheet.strings("resistances"), sheet.strings("damageImmunities"), sheet.strings("conditionImmunities")),
-        records = rulesRecords(),
-    )
 
     private fun header() = SheetHeader(
-        species = sheet.obj("species")?.let { it.string("name") ?: it.string("id") },
-        classes = classes,
-        hitPoints = play.int("hp") ?: 0,
-        maxHitPoints = derived?.int("maxHp") ?: 0,
-        temporaryHitPoints = play.int("temporaryHp") ?: 0,
-        armorClass = derived?.int("armorClass") ?: 0,
-        speed = derived?.int("speed") ?: 0,
-        initiative = derived?.int("initiative") ?: 0,
-        inspiration = sheet.bool("inspiration") ?: false,
-        concentration = sheet.obj("concentration")?.let { Concentration(it.requireString("ref"), it.requireString("name")) },
-        conditions = sheet.objects("conditions").map {
-            val id = it.requireString("id")
-            ActiveCondition(
-                id,
-                it.string("name") ?: id,
-                it.int("level") ?: 1,
-                (it.string("status") ?: "active") == "active",
-                it.string("summary")?.takeIf(String::isNotBlank),
-            )
+        species = identity?.obj("species")?.let { it.string("name") ?: it.string("id") },
+        classes = identity?.objects("classes").orEmpty().map {
+            val id = it.requireString("classId")
+            val subclass = it.obj("subclass")
+            ClassLevel(id, it.string("name") ?: id, it.int("level") ?: 0, subclass?.requireString("id"), subclass?.string("name"))
+        },
+        hitPoints = vitals.int("hitPoints") ?: 0,
+        maxHitPoints = vitals.int("maxHitPoints") ?: 0,
+        temporaryHitPoints = vitals.int("temporaryHitPoints") ?: 0,
+        armorClass = vitals.int("armorClass") ?: 0,
+        speed = vitals.int("speed") ?: 0,
+        initiative = vitals.int("initiative") ?: 0,
+        inspiration = vitals.bool("inspiration") ?: false,
+        concentration = of("concentration").firstOrNull()?.let { Concentration(it.block.requireString("ref"), it.name, it.record) },
+        conditions = of("condition").map {
+            val condition = it.block
+            ActiveCondition(it.key, it.name, condition.int("level") ?: 1, condition.bool("active") ?: true, condition.string("summary")?.takeIf(String::isNotBlank))
         },
     )
 
-    private fun combat() = SheetCombat(
-        attacks = sheet.objects("weapons").map {
-            val range = it.obj("range")
-            Attack(
-                name = it.requireString("name"),
-                toHit = it.int("attackBonus") ?: 0,
-                damage = it.string("damage") ?: "",
-                damageType = it.string("damageType") ?: "",
-                versatileDamage = it.string("versatileDamage"),
-                properties = it.strings("properties"),
-                mastery = it.string("mastery")?.takeIf(String::isNotEmpty),
-                masteryActive = it.bool("masteryActive") ?: false,
-                range = range?.let { r -> AttackRange(r.int("normal") ?: 0, r.int("long") ?: 0, r.bool("thrown") ?: false) },
-                reach = it.int("reach"),
-                itemId = it.string("itemId"),
-                key = attackKey(it),
-                weapon = it.string("ref")?.takeIf(String::isNotEmpty)?.let { ref -> RecordRef("weapon", ref) },
-            )
-        },
-        limitedUses = resources.filter { it.kind == ResourceKind.POOL || it.kind == null },
-        toggles = sheet.objects("activations").map {
-            val key = it.requireString("key")
-            val resource = it.obj("resource")
-            FeatureToggle(key, it.string("name") ?: key, it.bool("active") ?: false, it.bool("available") ?: true, resource?.string("key"), source(it.obj("source")))
-        },
-        hitDice = sheet.objects("resources").filter { it.string("kind") == ResourceKind.HIT_DICE.id }.map {
-            val use = resources.first { use -> use.key == it.requireString("key") }
-            HitDice(use.key, it.string("die") ?: "", use.maximum, use.left, use.spent)
-        },
-        attackRoll = rollMark(sheet.bool("attackAdvantage") ?: false, sheet.bool("attackDisadvantage") ?: false),
-    )
-
-    private fun abilities(): SheetAbilities {
-        val saves = sheet.members("saves").toMap()
-        val rows = sheet.members("abilities").map { (id, score) ->
-            val save = saves[id]
-            AbilityRow(
-                id = id,
-                ability = Ability.of(id),
-                score = score.int("score") ?: 0,
-                modifier = score.int("mod") ?: 0,
-                save = save?.int("total") ?: score.int("mod") ?: 0,
-                saveProficient = save?.bool("proficient") ?: false,
-            )
-        }
-        return SheetAbilities(
-            abilities = rows.sortedBy { it.ability?.ordinal ?: Ability.entries.size },
-            proficiencyBonus = derived?.int("proficiencyBonus") ?: 0,
-            passivePerception = derived?.int("passivePerception") ?: 0,
-            senses = sheet.obj("senses")?.json?.keys.orEmpty().map { id -> Sense(id, sheet.obj("senses")?.int(id) ?: 0) },
-            skills = sheet.members("skills").map { (id, skill) ->
-                SkillRow(
-                    id = id,
-                    skill = Skill.of(id),
-                    abilityId = skill.string("ability") ?: "",
-                    bonus = skill.int("total") ?: 0,
-                    proficiency = when {
-                        skill.bool("expertise") == true -> Proficiency.EXPERTISE
-                        skill.bool("proficient") == true -> Proficiency.PROFICIENT
-                        else -> Proficiency.NONE
-                    },
-                    disadvantage = skill.bool("disadvantage") ?: false,
-                )
-            },
+    private fun attack(entry: Entry): Attack {
+        val attack = entry.block
+        return Attack(
+            name = entry.name,
+            toHit = attack.int("toHit") ?: 0,
+            damage = attack.string("damage") ?: "",
+            damageType = attack.string("damageType") ?: "",
+            versatileDamage = attack.string("versatileDamage")?.takeIf(String::isNotEmpty),
+            properties = attack.strings("properties"),
+            mastery = attack.string("mastery")?.takeIf(String::isNotEmpty),
+            masteryActive = attack.bool("masteryUsable") ?: false,
+            range = attack.obj("range")?.let { AttackRange(it.int("normal") ?: 0, it.int("long") ?: 0, it.bool("thrown") ?: false) },
+            reach = attack.int("reach"),
+            itemId = entry.link("item"),
+            key = entry.key,
+            record = entry.record,
         )
     }
 
+    private fun use(entry: Entry): LimitedUse {
+        val use = entry.block
+        val kind = use.requireString("resource")
+        return LimitedUse(
+            entry.key, entry.name, kind, ResourceKind.of(kind), use.requireInt("maximum"), use.requireInt("left"), use.int("spent") ?: 0,
+            recharge = use.objects("recharge").mapNotNull { r -> r.string("on")?.let { on -> Recharge(on, r.scalar("amount")) } },
+            source = source(use.obj("source")),
+            featureId = entry.link("feature"),
+            record = entry.record,
+        )
+    }
+
+    private fun toggle(entry: Entry): FeatureToggle {
+        val toggle = entry.block
+        return FeatureToggle(
+            key = entry.key,
+            name = entry.name,
+            active = toggle.bool("active") ?: false,
+            available = entry.commands.firstOrNull()?.bool("available") ?: false,
+            resourceKey = entry.link("use"),
+            source = source(toggle.obj("source")),
+            featureId = entry.link("feature"),
+            record = entry.record,
+        )
+    }
+
+    private fun abilities(): SheetAbilities = SheetAbilities(
+        abilities = of("ability").map {
+            val ability = it.block
+            val modifier = ability.int("modifier") ?: 0
+            AbilityRow(it.key, Ability.of(it.key), ability.int("score") ?: 0, modifier, ability.int("save") ?: modifier, ability.bool("saveProficient") ?: false)
+        },
+        proficiencyBonus = vitals.int("proficiencyBonus") ?: 0,
+        passivePerception = vitals.int("passivePerception") ?: 0,
+        skills = of("skill").map {
+            val skill = it.block
+            SkillRow(
+                it.key, Skill.of(it.key), skill.string("ability") ?: "", skill.int("bonus") ?: 0, Proficiency.of(skill.string("training")),
+                RollMark.of(skill.string("roll")) == RollMark.DISADVANTAGE,
+            )
+        },
+        senses = of("sense").map { Sense(it.key, it.block.int("range") ?: 0) },
+    )
+
     private fun spells(): SheetSpells {
-        val spellcasting = sheet.obj("spellcasting")
-        val slots = sheet.objects("resources").filter { it.string("kind") == ResourceKind.SLOT.id }.map {
-            val use = resources.first { use -> use.key == it.requireString("key") }
-            SpellSlot(use.key, it.int("level") ?: 0, use.maximum, use.left, it.obj("source")?.string("type") == "pactMagic")
-        }
-        val byRef = linkedMapOf<String, CastableSpell>()
-        /** The spell's entry, with its facts from the evidence; [name] and [level] stand in when there is none. */
-        fun spell(ref: String, name: String? = null, level: Int? = null): CastableSpell = byRef.getOrPut(ref) {
-            val record = records["spell" to ref]
-            val facts = record?.obj("facts")
-            CastableSpell(
-                ref = ref,
-                name = record?.string("name") ?: facts?.string("name") ?: name ?: ref,
-                level = facts?.int("level") ?: level ?: 0,
-                castingTime = facts?.string("castingTime"),
-                range = facts?.string("range"),
-                duration = facts?.string("duration"),
-                school = facts?.string("school"),
-                summary = record?.string("summary"),
-                concentration = facts?.bool("concentration") ?: false,
-                ritual = facts?.bool("ritual") ?: false,
-                classes = emptyList(),
-                ritualClasses = emptyList(),
-                grants = emptyList(),
-                components = facts?.texts("components").orEmpty(),
-                material = facts?.text("material"),
+        val casters = of("caster").map {
+            val caster = it.block
+            SpellCaster(
+                it.key, it.name, caster.int("level") ?: 0, caster.int("saveDC") ?: 0, caster.int("spellAttack") ?: 0,
+                caster.int("preparedCount"), caster.int("preparedLimit"),
             )
         }
-        for (caster in options?.objects("classes").orEmpty()) {
-            val classId = caster.requireString("classId")
-            for ((ref, castSlots) in caster.obj("castSlots")?.json.orEmpty()) {
-                val keys = (castSlots as? JsonArray ?: fail("${caster.path}.castSlots.$ref", "must be an array")).map {
-                    (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: fail("${caster.path}.castSlots.$ref", "must hold text")
-                }
-                byRef[ref] = spell(ref).let { it.copy(classes = it.classes + ClassCasting(classId, keys)) }
+        val slots = of("slot").map {
+            val slot = it.block
+            SpellSlot(it.key, slot.int("level") ?: 0, slot.requireInt("maximum"), slot.requireInt("left"), slot.bool("pact") ?: false)
+        }
+        // Castable spells are the current rules' own; with a lent view, what its commands spend is still counted on this sheet.
+        val castable = play?.objects("entries").orEmpty().map(::Entry).filter { it.kind == "spell" }
+        return SheetSpells(casters, slots, castable.map { spell(it, casters, slots) })
+    }
+
+    private fun spell(entry: Entry, casters: List<SpellCaster>, slots: List<SpellSlot>): CastableSpell {
+        val spell = entry.block
+        // The class is named only when several classes can cast the spell.
+        val classes = entry.commands.mapNotNull { it.string("classId")?.takeIf(String::isNotEmpty) }.distinct()
+        fun className(command: Node) = command.string("classId")?.takeIf { classes.size > 1 }?.let { id -> casters.firstOrNull { it.classId == id }?.name ?: id }
+        val options = entry.commands.mapNotNull { command ->
+            val slotKey = command.string("slot").orEmpty()
+            val slot = slots.firstOrNull { it.key == slotKey }
+            val spent = command.string("spends")?.let(byId::get)
+            val left = when (spent?.kind) {
+                "slot", "use" -> spent.block.int("left")
+                else -> null
             }
-            for (ref in caster.strings("ritualIds")) byRef[ref] = spell(ref).let { it.copy(ritualClasses = it.ritualClasses + classId) }
+            val kind = when (command.string("way")) {
+                "free" -> CastKind.FREE
+                "atWill" -> CastKind.AT_WILL
+                "noSlot" -> CastKind.NO_SLOT
+                "slot" -> if (slot?.pact == true) CastKind.PACT_SLOT else CastKind.SLOT
+                "ritual" -> CastKind.RITUAL
+                else -> return@mapNotNull null
+            }
+            val change = when (command.requireString("operation")) {
+                "cast-spell" -> PlayChange.CastSpell(command.requireString("classId"), command.requireString("ref"), slotKey)
+                "cast-ritual" -> PlayChange.CastRitual(command.requireString("classId"), command.requireString("ref"))
+                "cast-granted-spell" -> PlayChange.CastGrantedSpell(command.requireString("key"), slotKey)
+                else -> return@mapNotNull null
+            }
+            CastOption(kind, change, slotKey.ifEmpty { null }, slot?.level, left, className(command), command.bool("available") ?: false)
         }
-        for (grant in options?.objects("granted").orEmpty()) {
-            val ref = grant.requireString("ref")
-            val keys = grant.strings("slots")
-            val casting = GrantedCasting(
-                key = grant.requireString("key"),
-                slots = keys,
-                free = grant.string("free"),
-                freeUses = resources.firstOrNull { it.kind == ResourceKind.CHARGE && it.key in keys },
-                atWill = grant.bool("atWill") ?: false,
-            )
-            byRef[ref] = spell(ref, grant.string("name"), grant.int("level")).let { it.copy(grants = it.grants + casting) }
-        }
-        return SheetSpells(
-            casters = spellcasting?.objects("perClass").orEmpty().map {
-                val id = it.requireString("classId")
-                SpellCaster(
-                    id,
-                    classes.firstOrNull { c -> c.classId == id }?.name ?: id,
-                    it.int("level") ?: 0,
-                    it.int("saveDC") ?: 0,
-                    it.int("spellAttack") ?: 0,
-                    it.int("preparedCount"),
-                    it.int("preparedLimit"),
-                )
-            },
-            slots = slots,
-            spells = byRef.values.sortedWith(compareBy({ it.level }, { it.name })),
+        return CastableSpell(
+            ref = entry.key,
+            name = entry.name,
+            level = spell.int("level") ?: 0,
+            castingTime = spell.string("castingTime")?.takeIf(String::isNotEmpty),
+            range = spell.string("range")?.takeIf(String::isNotEmpty),
+            duration = spell.string("duration")?.takeIf(String::isNotEmpty),
+            school = spell.string("school")?.takeIf(String::isNotEmpty),
+            concentration = spell.bool("concentration") ?: false,
+            ritual = spell.bool("ritual") ?: false,
+            options = options,
+            components = spell.strings("components"),
+            material = spell.string("material")?.takeIf(String::isNotBlank),
+            record = entry.record,
         )
     }
 
     private fun gear(): SheetGear {
-        val hands = sheet.obj("hands")
-        fun held(side: String): HeldItem? = hands?.obj(side)?.let {
-            val itemId = it.string("itemId") ?: ""
-            if (itemId.isEmpty()) null else HeldItem(itemId, it.string("name") ?: itemId, it.bool("active") ?: false)
-        }
-        val currency = play.obj("currency")?.let { node -> node.json.keys.associateWith { node.long(it) ?: 0L } }.orEmpty()
+        val items = of("item")
+        fun held(hand: String): HeldItem? = items.firstOrNull { it.block.string("hand") == hand }?.let { HeldItem(it.key, it.name, true) }
         val order = listOf("pp", "gp", "ep", "sp", "cp")
-        val carrying = sheet.obj("carrying")
+        val gear = view.obj("gear")
         return SheetGear(
-            quickUse = sheet.objects("quickUse").map {
-                val itemId = it.requireString("itemId")
-                QuickUseItem(itemId, it.string("name") ?: itemId, it.int("quantity") ?: 0, it.bool("available") ?: false, it.string("location"), containerOfItem(itemId))
+            quickUse = items.filter { it.block.bool("quickUse") == true }.map {
+                val item = it.block
+                QuickUseItem(
+                    it.key, it.name, item.int("quantity") ?: 0, it.commands.firstOrNull()?.bool("available") ?: false,
+                    item.string("location"), item.string("container")?.takeIf(String::isNotEmpty),
+                )
             },
             mainHand = held("main"),
             offHand = held("off"),
-            coins = currency.entries.sortedBy { (coin, _) -> order.indexOf(coin).let { if (it < 0) order.size else it } }.map { Coins(it.key, it.value) },
-            carriedPounds = carrying?.double("weightLb"),
-            capacityPounds = carrying?.double("capacityLb"),
-            items = play.objects("inventory").map {
-                val id = it.requireString("id")
+            coins = of("coin").map { Coins(it.key, (it.block.double("amount") ?: 0.0).toLong()) }
+                .sortedBy { coin -> order.indexOf(coin.coin).let { if (it < 0) order.size else it } },
+            carriedPounds = gear?.obj("carrying")?.double("weightLb"),
+            capacityPounds = gear?.obj("carrying")?.double("capacityLb"),
+            items = items.map {
+                val item = it.block
                 GearItem(
-                    id,
-                    it.string("name") ?: id,
-                    it.int("quantity") ?: 1,
-                    it.string("location") ?: "",
-                    containerName(it.string("containerId")),
-                    reference = it.obj("reference")?.let { ref -> RecordRef(ref.requireString("kind"), ref.requireString("id")) },
-                    attuned = it.bool("attuned") ?: false,
-                    notes = it.string("notes").orEmpty().trim(),
+                    it.key, it.name, item.int("quantity") ?: 1, item.string("location") ?: "", item.string("container")?.takeIf(String::isNotEmpty),
+                    reference = it.record, attuned = item.bool("attuned") ?: false, notes = item.string("notes").orEmpty().trim(),
                 )
             },
-            attunement = sheet.obj("attunement")?.let { Attunement(it.int("count") ?: 0, it.requireInt("limit")) },
+            attunement = gear?.obj("attunement")?.let { Attunement(it.int("count") ?: 0, it.requireInt("limit")) },
         )
     }
 }

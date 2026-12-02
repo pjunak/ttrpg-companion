@@ -1,5 +1,6 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -17,6 +18,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,13 +27,58 @@ import androidx.compose.ui.semantics.semantics
 import com.mikepenz.markdown.m3.Markdown
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
+import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
+import eu.junak.ttrpg.companion.core.model.character.RecordRef
+import eu.junak.ttrpg.companion.core.model.character.RulesRecord
 import eu.junak.ttrpg.companion.ui.components.Tag
 import eu.junak.ttrpg.companion.ui.theme.ArticleTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
 /** Opens the detail of a row; the sheet screen provides it. */
 val LocalSheetDetails = staticCompositionLocalOf<(DetailTarget) -> Unit> { {} }
+
+/**
+ * Fetches a whole rules record by the reference a sheet row names; null when
+ * it cannot be had. The sheet screen provides it.
+ */
+val LocalRulesRecords = staticCompositionLocalOf<suspend (RecordRef) -> RulesRecord?> { { null } }
+
+/** How far the rules record of something shown has come. */
+sealed interface RecordLoad {
+    /** Nothing to fetch: the row names no record. */
+    data object None : RecordLoad
+
+    data object Loading : RecordLoad
+
+    data class Loaded(override val record: RulesRecord) : RecordLoad
+
+    /** The record could not be had: no connection and no copy on the device, or the site has none. */
+    data object Unavailable : RecordLoad
+
+    /** The record once it is here. */
+    val record: RulesRecord? get() = null
+}
+
+/** The record [ref] names, fetched once per reference; a row keeps what it shows while it loads. */
+@Composable
+internal fun rulesRecord(ref: RecordRef?): RecordLoad {
+    val fetch = LocalRulesRecords.current
+    return produceState<RecordLoad>(if (ref == null) RecordLoad.None else RecordLoad.Loading, ref) {
+        value = if (ref == null) RecordLoad.None else fetch(ref)?.let(RecordLoad::Loaded) ?: RecordLoad.Unavailable
+    }.value
+}
+
+/** A line under a detail while its rules text loads, or when it could not be loaded. */
+@Composable
+internal fun RecordLoadNote(load: RecordLoad) {
+    @StringRes val text = when (load) {
+        RecordLoad.Loading -> R.string.detail_text_loading
+        RecordLoad.Unavailable -> R.string.detail_text_unavailable
+        RecordLoad.None, is RecordLoad.Loaded -> return
+    }
+    Text(stringResource(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
 
 /** [word] in the reader's language. */
 @Composable
@@ -44,14 +91,18 @@ internal fun wordText(word: Word): String = when (word) {
 private fun wordsText(words: List<Word>): String = words.map { wordText(it) }.joinToString(" · ")
 
 /**
- * A row's detail: its name, what and where it is, its values, the player's
- * notes, what it can do now, then the rules text, which can be long.
+ * The detail of [target] on [sheet]: its name, what and where it is, its
+ * values, the player's notes, what it can do now, then the rules text, which
+ * can be long and arrives after the rest. The caller shows it only while the
+ * sheet has the row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DetailSheet(detail: Detail, actions: SheetActions, onDismiss: () -> Unit) {
+internal fun DetailSheet(target: DetailTarget, sheet: CharacterSheet, actions: SheetActions, onDismiss: () -> Unit) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
+    val load = rulesRecord(detailRecord(target, sheet))
+    val detail = detailOf(target, sheet, load.record) ?: return
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = spacing.md).padding(bottom = spacing.lg),
@@ -75,18 +126,10 @@ internal fun DetailSheet(detail: Detail, actions: SheetActions, onDismiss: () ->
             }
             detail.action?.let { DetailActionKey(it, actions, onDismiss) }
             detail.text?.let { text -> ArticleTheme { Markdown(content = text) } }
-            if (detail.cut) RulesTextCut()
+            RecordLoadNote(load)
         }
     }
 }
-
-/** Says that the answer holds only the start of a long rules text. */
-@Composable
-internal fun RulesTextCut() = Text(
-    stringResource(R.string.detail_text_cut),
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
 
 /** Labelled values over fine rules, the label in a column of its own so the values line up. */
 @Composable

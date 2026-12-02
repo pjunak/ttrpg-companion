@@ -127,29 +127,27 @@ class CharacterSessionTest {
         assertTrue(loaded.spells.spells.isNotEmpty() && loaded.conditionOptions.isNotEmpty())
         session.play(PlayChange.Damage(2))
 
-        // The repeated operation's answer has a state but no evaluation.
+        // The repeated operation's answer shows the saved sheet without the current rules' view.
         val repeated = session.until { it.answer?.revision == 14L }
-        assertEquals(null, repeated.answer!!.evaluation)
-        // Spells and their ways to cast come from the last evaluation (the trimmed recording has no spell evidence).
-        val castings = { sheet: CharacterSheet -> sheet.spells.spells.map { Triple(it.ref, it.classes, it.ritualClasses) }.sortedBy { it.first } }
-        assertEquals(castings(loaded), castings(repeated.sheet))
+        assertEquals(null, repeated.answer!!.play)
+        // Spells and their ways to cast come from the last view that had them.
+        assertEquals(loaded.spells.spells.map { it.ref }, repeated.sheet.spells.spells.map { it.ref })
+        assertTrue(repeated.sheet.spells.spells.all { it.options.isNotEmpty() })
         assertEquals(loaded.conditionOptions, repeated.sheet.conditionOptions)
-        assertEquals(CharacterSheet.read(repeated.answer, session.state.value.evaluation), repeated.sheet)
+        assertEquals(CharacterSheet.read(repeated.answer, session.state.value.play), repeated.sheet)
     }
 
     @Test
     fun anUnreadableSheetFailsTheLoadAndStopsWriting() = runTest {
         val result = result("load-sheet")
-        val state = result.getValue("state").jsonObject
-        val projection = state.getValue("projection").jsonObject
-        val sheet = JsonObject(projection.getValue("sheet").jsonObject + ("weapons" to JsonPrimitive("sword")))
-        val broken = JsonObject(result + ("state" to JsonObject(state + ("projection" to JsonObject(projection + ("sheet" to sheet))))))
+        val view = result.getValue("view").jsonObject
+        val broken = JsonObject(result + ("view" to JsonObject(view + ("entries" to JsonPrimitive("sword")))))
         val session = open(wrap(broken))
 
         val failed = session.until { it.load != SheetLoad.Loading }
         val failure = ((failed.load as SheetLoad.Failed).failure as ServiceFailure.Failed).failure
         assertEquals(HostFailure.Reason.MALFORMED, failure.reason)
-        assertTrue(failure.detail.contains("weapons"))
+        assertTrue(failure.detail.contains("entries"))
         assertFalse(failed.canWrite)
         assertFalse(session.play(PlayChange.Damage(1)))
     }
@@ -246,12 +244,12 @@ class CharacterSessionTest {
     fun aRepeatAnswerKeepsTheEvaluationAndLoadsOnce() = runTest {
         ids += "mira-play-twice-01"
         val session = open(answer("load-sheet"), answer("save-play-repeat-second"), answer("save-play-repeat-first"))
-        val evaluation = session.loaded().evaluation
+        val play = session.loaded().play
         session.play(PlayChange.Damage(2))
 
         val repeated = session.until { it.answer?.revision == 14L }
-        assertSame("kept while the answer has none", evaluation, repeated.evaluation)
-        session.until { it.evaluation !== evaluation }
+        assertSame("kept while the answer has none", play, repeated.play)
+        session.until { it.play !== play }
         assertEquals(listOf("load", "save", "load"), methods())
     }
 
@@ -277,7 +275,7 @@ class CharacterSessionTest {
         session.loaded()
         session.play(PlayChange.Damage(1))
 
-        session.until { it.answer?.revision == 13L && it.answer.evaluation != null }
+        session.until { it.answer?.revision == 13L && it.answer.play != null }
         assertEquals(listOf<CharacterNotice>(CharacterNotice.ChangedElsewhere), received(notices))
         assertEquals("never rebased", listOf("load", "save", "load"), methods())
     }
@@ -291,7 +289,7 @@ class CharacterSessionTest {
         session.edit { CharacterInputs.setCondition(it, "exhaustion", 1) }
 
         session.until { it.answer?.revision == 15L && it.pending == 0 }
-        val elsewhere = result("save-play-conflict").getValue("state").jsonObject.getValue("inputs").jsonObject
+        val elsewhere = result("save-play-conflict").getValue("inputs").jsonObject
         val again = sent(2)
         assertEquals(13L, again.getValue("expectedRevision").jsonPrimitive.content.toLong())
         assertEquals(CharacterInputs.setCondition(elsewhere, "exhaustion", 1), again.getValue("inputs"))
@@ -306,7 +304,7 @@ class CharacterSessionTest {
         session.loaded()
         session.edit { CharacterInputs.setInspiration(it, true) }
 
-        session.until { it.pending == 0 && it.answer?.evaluation != null && it.answer.revision == 13L }
+        session.until { it.pending == 0 && it.answer?.play != null && it.answer.revision == 13L }
         assertEquals(listOf<CharacterNotice>(CharacterNotice.ChangedElsewhere), received(notices))
         assertEquals(listOf("load", "save", "save", "load"), methods())
     }
@@ -314,7 +312,10 @@ class CharacterSessionTest {
     @Test
     fun changedRulesStopWritingAndDropWaitingChanges() = runTest {
         ids += listOf("mira-play-0001", "mira-play-0002")
-        val session = open(answer("load-sheet"), answer("save-play-rules-changed"))
+        // A save that would go through but meets rules needing a review answers "rules-changed". The
+        // recorded save under such rules was refused for the character itself, so the status is set here.
+        val waiting = JsonObject(result("save-build-rules-changed") + ("status" to JsonPrimitive("rules-changed")))
+        val session = open(answer("load-sheet"), wrap(waiting))
         val notices = noticesOf(session)
         session.loaded()
         session.play(PlayChange.Damage(1))

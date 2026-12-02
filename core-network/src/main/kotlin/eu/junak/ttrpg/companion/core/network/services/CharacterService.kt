@@ -5,8 +5,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The character sheet module's service: `dnd5e.character` 4.x from whichever
- * add-on provides it on a site. This is the one place that names it.
+ * The character sheet module's service: `dnd5e.character` 4.1 or newer (the
+ * first with the play view) from whichever add-on provides it on a site. This
+ * is the one place that names it.
  */
 @Singleton
 class CharacterService @Inject constructor(private val services: AddonServices) {
@@ -15,6 +16,6 @@ class CharacterService @Inject constructor(private val services: AddonServices) 
     suspend fun availability(site: Site): ServiceAvailability = services.availability(site, CONTRACT)
 
     companion object {
-        val CONTRACT = ServiceContract("dnd5e.character", "^4.0.0")
+        val CONTRACT = ServiceContract("dnd5e.character", "^4.1.0")
     }
 }

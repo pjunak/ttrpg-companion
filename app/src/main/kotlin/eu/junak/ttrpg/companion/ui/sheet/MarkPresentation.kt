@@ -50,29 +50,29 @@ sealed interface Shown {
 }
 
 /**
- * The Engine's path and row of a shown value (`contract/README.md#temporary-effects`):
- * the one place a screen's value meets a mark. List rows go by key, never by position.
+ * The play view's row and value name of a shown value: the one place a
+ * screen's value meets a mark. The sheet's own values have no row.
  */
-fun markTarget(shown: Shown): Pair<String, String?> = when (shown) {
-    Shown.Armor -> "derived.armorClass" to null
-    Shown.Speed -> "derived.speed" to null
-    Shown.Initiative -> "derived.initiative" to null
-    Shown.MaxHitPoints -> "derived.maxHp" to null
-    Shown.PassivePerception -> "derived.passivePerception" to null
-    is Shown.Check -> "abilities.${shown.ability}.mod" to null
-    is Shown.Save -> "saves.${shown.ability}.total" to null
-    is Shown.Skill -> "skills.${shown.skill}.total" to null
-    is Shown.Sense -> "senses.${shown.sense}" to null
-    is Shown.AttackBonus -> "weapons.attackBonus" to shown.attack
-    is Shown.Damage -> "weapons.damage" to shown.attack
-    is Shown.SpellAttack -> "spellcasting.perClass.spellAttack" to shown.classId
-    is Shown.SaveDc -> "spellcasting.perClass.saveDC" to shown.classId
+fun markTarget(shown: Shown): Pair<String?, String> = when (shown) {
+    Shown.Armor -> null to "armorClass"
+    Shown.Speed -> null to "speed"
+    Shown.Initiative -> null to "initiative"
+    Shown.MaxHitPoints -> null to "maxHitPoints"
+    Shown.PassivePerception -> null to "passivePerception"
+    is Shown.Check -> "ability:${shown.ability}" to "modifier"
+    is Shown.Save -> "ability:${shown.ability}" to "save"
+    is Shown.Skill -> "skill:${shown.skill}" to "bonus"
+    is Shown.Sense -> "sense:${shown.sense}" to "range"
+    is Shown.AttackBonus -> "attack:${shown.attack}" to "toHit"
+    is Shown.Damage -> "attack:${shown.attack}" to "damage"
+    is Shown.SpellAttack -> "caster:${shown.classId}" to "spellAttack"
+    is Shown.SaveDc -> "caster:${shown.classId}" to "saveDC"
 }
 
 /** The mark of a shown value; null when nothing temporary changes it. */
 fun markOf(marks: List<ValueMark>, shown: Shown): ValueMark? {
-    val (path, row) = markTarget(shown)
-    return marks.firstOrNull { it.path == path && it.row == row }
+    val (entry, value) = markTarget(shown)
+    return marks.firstOrNull { it.entry == entry && it.value == value }
 }
 
 /**

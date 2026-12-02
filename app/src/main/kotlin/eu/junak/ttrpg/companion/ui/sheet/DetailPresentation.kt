@@ -5,7 +5,6 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.ActiveCondition
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
-import eu.junak.ttrpg.companion.core.model.character.FeatureSource
 import eu.junak.ttrpg.companion.core.model.character.FeatureToggle
 import eu.junak.ttrpg.companion.core.model.character.GearItem
 import eu.junak.ttrpg.companion.core.model.character.LimitedUse
@@ -18,9 +17,10 @@ import eu.junak.ttrpg.companion.core.model.character.SheetGear
 
 /*
  * What a tap on a row of the sheet opens: the row's own values, then what the
- * rules say about it. Everything comes from the answer the sheet was read
- * from (its inputs and the records it cites); a detail shows less, never a
- * guess, when the answer lacks a part.
+ * rules say about it. The values come from the sheet; the rules text is the
+ * row's rules record, which the sheet only names ([detailRecord]) and the
+ * screen fetches. A detail is complete without it and gains its text, and the
+ * facts only the record has, once it arrives.
  */
 
 /** The rows that open a detail. */
@@ -66,7 +66,7 @@ sealed interface DetailAction {
 /**
  * A detail: [line] under the title says what the row is and where, [tags]
  * mark its state, [facts] are its values, [notes] the player's own words and
- * [text] the rules' in Markdown, [cut] when the answer holds only its start.
+ * [text] the rules' in Markdown.
  */
 data class Detail(
     val title: String,
@@ -75,22 +75,39 @@ data class Detail(
     val facts: List<DetailFact> = emptyList(),
     val notes: String? = null,
     val text: String? = null,
-    val cut: Boolean = false,
     val action: DetailAction? = null,
 )
 
-/** The detail of [target] on [sheet]; null when the sheet no longer has the row. */
-fun detailOf(target: DetailTarget, sheet: CharacterSheet): Detail? = when (target.kind) {
-    DetailKind.ITEM -> sheet.gear.items.firstOrNull { it.id == target.id }?.let { itemDetail(it, sheet) }
-    DetailKind.ATTACK -> sheet.combat.attacks.firstOrNull { it.key == target.id }?.let { attackDetail(it, sheet) }
-    DetailKind.USE -> sheet.combat.limitedUses.firstOrNull { it.key == target.id }?.let { useDetail(it, sheet) }
-    DetailKind.TOGGLE -> sheet.combat.toggles.firstOrNull { it.key == target.id }?.let { toggleDetail(it, sheet) }
+/** The rules record [target]'s detail shows the text of; null when the row has none. */
+fun detailRecord(target: DetailTarget, sheet: CharacterSheet): RecordRef? = when (target.kind) {
+    DetailKind.ITEM -> sheet.gear.items.firstOrNull { it.id == target.id }?.reference
+    DetailKind.ATTACK -> sheet.combat.attacks.firstOrNull { it.key == target.id }?.record
+    DetailKind.USE -> sheet.combat.limitedUses.firstOrNull { it.key == target.id }?.record
+    DetailKind.TOGGLE -> sheet.combat.toggles.firstOrNull { it.key == target.id }?.record
+    // A condition's summary is part of the sheet.
+    DetailKind.CONDITION -> null
+    DetailKind.CONCENTRATION -> sheet.header.concentration?.record
+    DetailKind.FEATURE -> sheet.features.firstOrNull { it.id == target.id }?.record
+    DetailKind.FEAT -> sheet.feats.firstOrNull { it.id == target.id }?.record
+    DetailKind.SPECIES -> sheet.identity.speciesRecord
+    DetailKind.BACKGROUND -> sheet.identity.backgroundRecord
+}
+
+/**
+ * The detail of [target] on [sheet], with [record] (the one [detailRecord]
+ * names) once it was fetched; null when the sheet no longer has the row.
+ */
+fun detailOf(target: DetailTarget, sheet: CharacterSheet, record: RulesRecord? = null): Detail? = when (target.kind) {
+    DetailKind.ITEM -> sheet.gear.items.firstOrNull { it.id == target.id }?.let { itemDetail(it, sheet, record) }
+    DetailKind.ATTACK -> sheet.combat.attacks.firstOrNull { it.key == target.id }?.let { attackDetail(it, sheet, record) }
+    DetailKind.USE -> sheet.combat.limitedUses.firstOrNull { it.key == target.id }?.let { useDetail(it, record) }
+    DetailKind.TOGGLE -> sheet.combat.toggles.firstOrNull { it.key == target.id }?.let { toggleDetail(it, sheet, record) }
     DetailKind.CONDITION -> sheet.header.conditions.firstOrNull { it.id == target.id }?.let(::conditionDetail)
-    DetailKind.CONCENTRATION -> concentrationDetail(sheet)
-    DetailKind.FEATURE -> sheet.features.firstOrNull { it.id == target.id }?.let { featureDetail(it, sheet) }
-    DetailKind.FEAT -> sheet.feats.firstOrNull { it.id == target.id }?.let { featDetail(it, sheet) }
-    DetailKind.SPECIES -> sheet.identity.speciesId?.let { recordDetail(sheet.records[RecordRef("species", it)], R.string.sheet_species) }
-    DetailKind.BACKGROUND -> sheet.identity.backgroundId?.let { recordDetail(sheet.records[RecordRef("background", it)], R.string.sheet_background) }
+    DetailKind.CONCENTRATION -> concentrationDetail(sheet, record)
+    DetailKind.FEATURE -> sheet.features.firstOrNull { it.id == target.id }?.let { featureDetail(it, record) }
+    DetailKind.FEAT -> sheet.feats.firstOrNull { it.id == target.id }?.let { featDetail(it, record) }
+    DetailKind.SPECIES -> sheet.header.species?.let { Detail(title = it, line = listOf(Word.Named(R.string.sheet_species)), text = recordText(record)) }
+    DetailKind.BACKGROUND -> sheet.identity.background?.let { Detail(title = it, line = listOf(Word.Named(R.string.sheet_background)), text = recordText(record)) }
 }
 
 /**
@@ -149,8 +166,7 @@ fun states(text: String?, value: String): Boolean = text != null && value.isNotE
 private fun unstated(@StringRes label: Int, value: String?, text: String?): DetailFact? =
     value?.takeUnless { states(text, it) }?.let { DetailFact(label, listOf(Word.Plain(it))) }
 
-fun itemDetail(item: GearItem, sheet: CharacterSheet): Detail {
-    val record = item.reference?.let(sheet.records::get)
+fun itemDetail(item: GearItem, sheet: CharacterSheet, record: RulesRecord? = null): Detail {
     val text = recordText(record)
     return Detail(
         title = item.name,
@@ -165,7 +181,6 @@ fun itemDetail(item: GearItem, sheet: CharacterSheet): Detail {
         facts = listOfNotNull(unstated(R.string.detail_weight, record?.weight, text), unstated(R.string.detail_cost, record?.cost, text)),
         notes = item.notes.ifEmpty { null },
         text = text,
-        cut = record?.cut == true,
         action = sheet.gear.quickUse.firstOrNull { it.itemId == item.id }?.let { DetailAction.UseItem(item.id, canUse(it)) },
     )
 }
@@ -174,11 +189,11 @@ fun itemDetail(item: GearItem, sheet: CharacterSheet): Detail {
  * An attack: its roll and damage, then the character's versatile damage, the
  * properties and weapon mastery unless the rules text states them (a mastery
  * the character cannot use is always shown, marked), its range or reach, the
- * item's notes and the rules text of the item or, without one, of the weapon.
+ * item's notes and the rules text of the item it is made with or, without
+ * one of its own, of the weapon.
  */
-fun attackDetail(attack: Attack, sheet: CharacterSheet): Detail {
+fun attackDetail(attack: Attack, sheet: CharacterSheet, record: RulesRecord? = null): Detail {
     val item = attack.itemId?.let { id -> sheet.gear.items.firstOrNull { it.id == id } }
-    val record = item?.reference?.let(sheet.records::get) ?: attack.weapon?.let(sheet.records::get)
     fun damage(roll: String) = listOf(roll, attack.damageType).filter(String::isNotEmpty).joinToString(" ")
     val range = attack.range
     val text = recordText(record)
@@ -203,25 +218,7 @@ fun attackDetail(attack: Attack, sheet: CharacterSheet): Detail {
         ),
         notes = item?.notes?.ifEmpty { null },
         text = text,
-        cut = record?.cut == true,
     )
-}
-
-/**
- * The feature a limited use or switch belongs to: the one its source names,
- * or the one of the same name from the same class, subclass, species or feat
- * (Lay on Hands is a use and a Paladin feature).
- */
-fun featureOf(name: String, source: FeatureSource?, features: List<SheetFeature>): SheetFeature? = when {
-    source == null -> null
-    source.type == "feature" -> features.firstOrNull { it.id == source.id }
-    else -> features.firstOrNull { it.name == name && it.source.type == source.type && it.source.id == source.id }
-}
-
-private fun featureRecord(name: String, source: FeatureSource?, sheet: CharacterSheet): RulesRecord? {
-    val feature = featureOf(name, source, sheet.features)
-    return feature?.let { sheet.records[RecordRef(it.kind, it.id)] }
-        ?: source?.takeIf { it.type == "feature" }?.id?.let { sheet.records[RecordRef("feature", it)] }
 }
 
 /** When uses come back, a word per rest: "Short rest: 1", "Long rest: all". */
@@ -243,30 +240,26 @@ fun rechargeWords(recharge: List<Recharge>): List<Word> = recharge.map {
     }
 }
 
-fun useDetail(use: LimitedUse, sheet: CharacterSheet): Detail {
-    val record = featureRecord(use.name, use.source, sheet)
-    return Detail(
-        title = use.name,
-        line = listOf(Word.Named(R.string.sheet_left, listOf(use.left, use.maximum))),
-        facts = listOfNotNull(
-            rechargeWords(use.recharge).takeIf { it.isNotEmpty() }?.let { DetailFact(R.string.detail_recharge, it) },
-            use.source?.let(::featureSourceLabel)?.ifEmpty { null }?.let { DetailFact(R.string.detail_source, listOf(Word.Plain(it))) },
-        ),
-        text = recordText(record),
-        cut = record?.cut == true,
-    )
-}
+/** A limited use: what is left, when it comes back, where it comes from, and its feature's rules text. */
+fun useDetail(use: LimitedUse, record: RulesRecord? = null): Detail = Detail(
+    title = use.name,
+    line = listOf(Word.Named(R.string.sheet_left, listOf(use.left, use.maximum))),
+    facts = listOfNotNull(
+        rechargeWords(use.recharge).takeIf { it.isNotEmpty() }?.let { DetailFact(R.string.detail_recharge, it) },
+        use.source?.let(::featureSourceLabel)?.ifEmpty { null }?.let { DetailFact(R.string.detail_source, listOf(Word.Plain(it))) },
+    ),
+    text = recordText(record),
+)
 
-fun toggleDetail(toggle: FeatureToggle, sheet: CharacterSheet): Detail {
-    val feature = featureOf(toggle.name, toggle.source, sheet.features)
-    val record = featureRecord(toggle.name, toggle.source, sheet)
+/** A feature switch: where its feature comes from, what switching it on spends, and the feature's rules text. */
+fun toggleDetail(toggle: FeatureToggle, sheet: CharacterSheet, record: RulesRecord? = null): Detail {
+    val feature = toggle.featureId?.let { id -> sheet.features.firstOrNull { it.id == id } }
     return Detail(
         title = toggle.name,
         line = listOfNotNull(feature?.let { featureSourceLabel(it.source) }?.ifEmpty { null }?.let(Word::Plain)),
         tags = listOfNotNull(Word.Named(R.string.detail_switched_on).takeIf { toggle.active }),
         facts = listOfNotNull(toggleSpends(toggle, sheet.combat.limitedUses)?.let { DetailFact(R.string.detail_spends, listOf(Word.Plain(it))) }),
         text = recordText(record),
-        cut = record?.cut == true,
     )
 }
 
@@ -284,13 +277,12 @@ fun conditionDetail(condition: ActiveCondition): Detail = Detail(
 
 /**
  * The spell being concentrated on: its rules text, which states its range
- * and duration, or without one those two facts while the character can still
- * cast the spell.
+ * and duration, or until that arrives those two facts while the character
+ * can still cast the spell.
  */
-fun concentrationDetail(sheet: CharacterSheet): Detail? {
+fun concentrationDetail(sheet: CharacterSheet, record: RulesRecord? = null): Detail? {
     val concentration = sheet.header.concentration ?: return null
     val spell = sheet.spells.spells.firstOrNull { it.ref == concentration.ref }
-    val record = sheet.records[RecordRef("spell", concentration.ref)]
     val text = recordText(record)
     return Detail(
         title = concentration.name,
@@ -300,35 +292,22 @@ fun concentrationDetail(sheet: CharacterSheet): Detail? {
             spell?.duration?.takeIf(String::isNotEmpty)?.let { DetailFact(R.string.detail_duration, listOf(Word.Plain(it))) },
         ),
         text = text,
-        cut = record?.cut == true,
         action = DetailAction.EndConcentration,
     )
 }
 
-fun featureDetail(feature: SheetFeature, sheet: CharacterSheet): Detail {
-    val record = sheet.records[RecordRef(feature.kind, feature.id)]
-    return Detail(
-        title = feature.name,
-        line = listOfNotNull(featureSourceLabel(feature.source).ifEmpty { null }?.let(Word::Plain)),
-        text = recordText(record),
-        cut = record?.cut == true,
-    )
-}
+fun featureDetail(feature: SheetFeature, record: RulesRecord? = null): Detail = Detail(
+    title = feature.name,
+    line = listOfNotNull(featureSourceLabel(feature.source).ifEmpty { null }?.let(Word::Plain)),
+    text = recordText(record),
+)
 
-fun featDetail(feat: SheetFeat, sheet: CharacterSheet): Detail {
-    val record = sheet.records[RecordRef("feat", feat.id)]
-    return Detail(
-        title = feat.name,
-        line = listOfNotNull(Word.Named(R.string.detail_feat), Word.Named(R.string.sheet_quantity, listOf(feat.count)).takeIf { feat.count > 1 }),
-        text = recordText(record),
-        cut = record?.cut == true,
-    )
-}
+fun featDetail(feat: SheetFeat, record: RulesRecord? = null): Detail = Detail(
+    title = feat.name,
+    line = listOfNotNull(Word.Named(R.string.detail_feat), Word.Named(R.string.sheet_quantity, listOf(feat.count)).takeIf { feat.count > 1 }),
+    text = recordText(record),
+)
 
-/** A species or background, when the answer cites its record. */
-private fun recordDetail(record: RulesRecord?, @StringRes kind: Int): Detail? =
-    record?.let { Detail(title = it.name, line = listOf(Word.Named(kind)), text = recordText(it), cut = it.cut) }
-
-/** A list of the sheet's IDs as names: a record's or condition's name when [named] has one, else read from the ID. */
+/** A list of the sheet's IDs as names: a condition's name when [named] has one, else read from the ID. */
 fun idNames(ids: List<String>, named: (String) -> String? = { null }): String? =
     ids.filter(String::isNotEmpty).joinToString(", ") { named(it) ?: readableId(it) }.ifEmpty { null }

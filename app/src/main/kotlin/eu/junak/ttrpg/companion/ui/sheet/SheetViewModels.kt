@@ -8,6 +8,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.junak.ttrpg.companion.LiveUpdates
 import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
+import eu.junak.ttrpg.companion.core.model.character.RecordRef
+import eu.junak.ttrpg.companion.core.model.character.RulesRecord
 import eu.junak.ttrpg.companion.core.model.text
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignState
@@ -16,6 +18,7 @@ import eu.junak.ttrpg.companion.core.network.character.CharacterSessionState
 import eu.junak.ttrpg.companion.core.network.character.CharacterSessions
 import eu.junak.ttrpg.companion.core.network.character.SheetLoad
 import eu.junak.ttrpg.companion.core.network.services.CharacterService
+import eu.junak.ttrpg.companion.core.network.services.RulesRecords
 import eu.junak.ttrpg.companion.core.network.site.Site
 import eu.junak.ttrpg.companion.core.network.site.SiteStore
 import eu.junak.ttrpg.companion.navigation.RecordRoute
@@ -46,6 +49,7 @@ class SheetViewModel @Inject constructor(
     campaigns: CampaignRepository,
     sessions: CharacterSessions,
     liveUpdates: LiveUpdates,
+    private val records: RulesRecords,
 ) : ViewModel() {
     private val route = savedState.toRoute<SheetRoute>()
     val key: String = route.key
@@ -77,6 +81,9 @@ class SheetViewModel @Inject constructor(
     fun play(change: PlayChange) {
         session?.play(change)
     }
+
+    /** The whole rules record a sheet row names, from the phone's copy or the site; null when neither has it. */
+    suspend fun record(ref: RecordRef): RulesRecord? = site?.let { records.record(it, ref) }
 
     fun edit(edit: (JsonObject) -> JsonObject) {
         session?.edit(edit)

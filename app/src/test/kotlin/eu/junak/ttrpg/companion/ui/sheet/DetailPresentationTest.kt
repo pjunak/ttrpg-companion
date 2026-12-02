@@ -6,7 +6,6 @@ import eu.junak.ttrpg.companion.core.model.character.CharacterAnswer
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.FeatureSource
 import eu.junak.ttrpg.companion.core.model.character.GearItem
-import eu.junak.ttrpg.companion.core.model.character.RULES_TEXT_LIMIT
 import eu.junak.ttrpg.companion.core.model.character.Recharge
 import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.RulesRecord
@@ -24,9 +23,9 @@ import java.io.File
 
 /**
  * What a tap opens, read from the character service recordings in core-model's
- * `src/test/resources/character`: Bren Ashcroft (the mockup's paladin) and
- * Mira Quill (a wizard, whose answer is complete). The recordings' rules text
- * is a placeholder, so texts that matter are put in by hand.
+ * `src/test/resources/character`: Bren Ashcroft (the mockup's paladin), Mira
+ * Quill (a wizard) and Corin Vale (a warlock). A sheet names its rules records
+ * and the screen fetches them, so a detail is asked for with and without one.
  */
 class DetailPresentationTest {
 
@@ -40,9 +39,10 @@ class DetailPresentationTest {
     private val bren by lazy { sheet("sheet-bren-load", "bren-ashcroft") }
     private val mira by lazy { sheet("load-sheet", "mira-quill") }
 
-    private fun CharacterSheet.with(vararg records: RulesRecord) = copy(records = this.records + records.associateBy { it.ref })
+    private fun open(sheet: CharacterSheet, kind: DetailKind, id: String = "", record: RulesRecord? = null) = detailOf(DetailTarget(kind, id), sheet, record)
 
-    private fun open(sheet: CharacterSheet, kind: DetailKind, id: String = "") = detailOf(DetailTarget(kind, id), sheet)
+    /** The record a row names, without the content hash it was seen at. */
+    private fun names(sheet: CharacterSheet, kind: DetailKind, id: String = "") = detailRecord(DetailTarget(kind, id), sheet)?.copy(hash = null)
 
     private fun plain(text: String) = Word.Plain(text)
 
@@ -61,8 +61,9 @@ class DetailPresentationTest {
     fun anItemSaysWhatAndWhereItIs() {
         val rope = open(bren, DetailKind.ITEM, "rope")!!
         assertEquals("Hempen Rope (50 ft)", rope.title)
-        assertEquals("the trimmed recording has no record of it", listOf(named(R.string.detail_kind_gear), plain("Backpack")), rope.line)
-        assertNull(rope.text)
+        assertEquals(listOf(named(R.string.detail_kind_gear), plain("Backpack")), rope.line)
+        assertNull("the rules text is the record's, which the screen fetches", rope.text)
+        assertEquals(RecordRef("gear", "rope"), names(bren, DetailKind.ITEM, "rope"))
         assertNull("a rope is not used from quick use", rope.action)
 
         val rations = open(bren, DetailKind.ITEM, "rations")!!
@@ -76,13 +77,16 @@ class DetailPresentationTest {
             open(bren, DetailKind.ITEM, "javelins")!!.line,
         )
         assertNull(open(bren, DetailKind.ITEM, "gone"))
+        assertNull(names(bren, DetailKind.ITEM, "gone"))
     }
 
     @Test
     fun aQuickUseItemCanBeUsedFromItsDetail() {
         val potion = open(mira, DetailKind.ITEM, "potion")!!
         assertEquals(DetailAction.UseItem("potion", usable = true), potion.action)
-        assertEquals(placeholder, potion.text)
+        assertEquals(RecordRef("magic-item", "potion-of-healing"), names(mira, DetailKind.ITEM, "potion"))
+        val record = RulesRecord("magic-item", "potion-of-healing", "Potion of Healing", placeholder)
+        assertEquals(placeholder, open(mira, DetailKind.ITEM, "potion", record)!!.text)
         assertEquals("a magic item has neither weight nor cost", emptyList<DetailFact>(), potion.facts)
         val none = mira.copy(gear = mira.gear.copy(quickUse = mira.gear.quickUse.map { it.copy(quantity = 0) }))
         assertEquals(DetailAction.UseItem("potion", usable = false), open(none, DetailKind.ITEM, "potion")!!.action)
@@ -90,24 +94,24 @@ class DetailPresentationTest {
 
     @Test
     fun anItemShowsOnlyTheFactsItsTextLeavesOut() {
-        val rope = RulesRecord(RecordRef("gear", "rope"), "Rope", "As a Utilize action, you can tie a knot.", weight = "5 lb.", cost = "1 GP")
+        val rope = RulesRecord("gear", "rope", "Rope", "As a Utilize action, you can tie a knot.", weight = "5 lb.", cost = "1 GP")
         val sword = RulesRecord(
-            RecordRef("weapon", "longsword"), "Longsword",
+            "weapon", "longsword", "Longsword",
             "# Longsword\n\n*Weapon, Martial Melee Weapons*\n\n**Damage:** 1d8 Slashing\n**Weight:** 3 lb.\n**Cost:** 15 GP",
             weight = "3 lb.", cost = "15 GP",
         )
-        val sheet = bren.with(rope, sword)
         assertEquals(
             listOf(DetailFact(R.string.detail_weight, listOf(plain("5 lb."))), DetailFact(R.string.detail_cost, listOf(plain("1 GP")))),
-            open(sheet, DetailKind.ITEM, "rope")!!.facts,
+            open(bren, DetailKind.ITEM, "rope", rope)!!.facts,
         )
-        val detail = open(sheet, DetailKind.ITEM, "sword")!!
+        assertEquals("until the record arrives there is neither", emptyList<DetailFact>(), open(bren, DetailKind.ITEM, "rope")!!.facts)
+        val detail = open(bren, DetailKind.ITEM, "sword", sword)!!
         assertEquals("the text states both", emptyList<DetailFact>(), detail.facts)
         assertEquals("*Weapon, Martial Melee Weapons*\n\n**Damage:** 1d8 Slashing  \n**Weight:** 3 lb.  \n**Cost:** 15 GP", detail.text)
         // The record names what a renamed item is.
         assertEquals(
             listOf(named(R.string.detail_kind_gear), plain("Rope"), plain("Backpack")),
-            open(sheet, DetailKind.ITEM, "rope")!!.line,
+            open(bren, DetailKind.ITEM, "rope", rope)!!.line,
         )
     }
 
@@ -125,20 +129,20 @@ class DetailPresentationTest {
     }
 
     @Test
-    fun aCutTextIsMarked() {
-        val long = RulesRecord(RecordRef("magic-item", "potion-of-healing"), "Potion of Healing", "a".repeat(RULES_TEXT_LIMIT) + "…")
-        assertTrue(open(mira.with(long), DetailKind.ITEM, "potion")!!.cut)
-        assertTrue(!open(mira, DetailKind.ITEM, "potion")!!.cut)
+    fun aRulesTextIsShownWhole() {
+        val long = RulesRecord("magic-item", "potion-of-healing", "Potion of Healing", "a".repeat(5000))
+        assertEquals(5000, open(mira, DetailKind.ITEM, "potion", long)!!.text!!.length)
     }
 
     @Test
     fun anAttackListsItsRollsAndTheWeaponsText() {
-        val sword = open(bren.with(RulesRecord(RecordRef("weapon", "longsword"), "Longsword", "Sharp.")), DetailKind.ATTACK, "item:sword")!!
+        val sword = open(bren, DetailKind.ATTACK, "item:sword", RulesRecord("weapon", "longsword", "Longsword", "Sharp."))!!
+        assertEquals(RecordRef("weapon", "longsword"), names(bren, DetailKind.ATTACK, "item:sword"))
         // The weapon's own block states the properties and the mastery, so only the character's numbers stay above it.
-        val block = RulesRecord(RecordRef("weapon", "longsword"), "Longsword", "**Properties:** Versatile(1d10)\n**Mastery:** Sap")
+        val block = RulesRecord("weapon", "longsword", "Longsword", "**Properties:** Versatile(1d10)\n**Mastery:** Sap")
         assertEquals(
             listOf(R.string.detail_versatile, R.string.detail_reach),
-            open(bren.with(block), DetailKind.ATTACK, "item:sword")!!.facts.map { it.label },
+            open(bren, DetailKind.ATTACK, "item:sword", block)!!.facts.map { it.label },
         )
         assertEquals("Longsword", sword.title)
         assertEquals(listOf(named(R.string.sheet_to_hit, "+7"), plain("1d8 +4 slashing")), sword.line)
@@ -164,26 +168,25 @@ class DetailPresentationTest {
             ),
             dagger.facts,
         )
-        assertEquals("the complete answer cites the weapon", placeholder, open(mira, DetailKind.ATTACK, "item:staff")!!.text)
+        assertEquals(RecordRef("weapon", "quarterstaff"), names(mira, DetailKind.ATTACK, "item:staff"))
 
         val unarmed = open(bren, DetailKind.ATTACK, "unarmed")!!
         assertEquals(listOf(named(R.string.sheet_to_hit, "+7"), plain("5 bludgeoning")), unarmed.line)
-        assertNull(unarmed.text)
+        assertNull("an unarmed strike has no record", names(bren, DetailKind.ATTACK, "unarmed"))
     }
 
     @Test
-    fun anAttackWithAMagicWeaponShowsTheItemsText() {
-        val flame = RulesRecord(RecordRef("magic-item", "flame-tongue"), "Flame Tongue", "It burns.")
-        val items = bren.gear.items.map { if (it.id == "sword") it.copy(reference = flame.ref, notes = "Speak “ignis”.") else it }
-        val detail = open(bren.copy(gear = bren.gear.copy(items = items)).with(flame, RulesRecord(RecordRef("weapon", "longsword"), "Longsword", "Sharp.")), DetailKind.ATTACK, "item:sword")!!
+    fun anAttackShowsItsItemsNotesAndTheRecordTheSheetNames() {
+        val items = bren.gear.items.map { if (it.id == "sword") it.copy(notes = "Speak “ignis”.") else it }
+        val detail = open(bren.copy(gear = bren.gear.copy(items = items)), DetailKind.ATTACK, "item:sword", RulesRecord("magic-item", "flame-tongue", "Flame Tongue", "It burns."))!!
         assertEquals("It burns.", detail.text)
         assertEquals("Speak “ignis”.", detail.notes)
     }
 
     @Test
     fun aLimitedUseSaysWhenItComesBackAndWhatItsFeatureDoes() {
-        val layOnHands = RulesRecord(RecordRef("feature", "paladin-lay-on-hands"), "Lay on Hands", "## Lay on Hands\nYour blessed touch heals.")
-        val detail = open(bren.with(layOnHands), DetailKind.USE, "channel-divinity")!!
+        val layOnHands = RulesRecord("feature", "paladin-lay-on-hands", "Lay on Hands", "## Lay on Hands\nYour blessed touch heals.")
+        val detail = open(bren, DetailKind.USE, "channel-divinity")!!
         assertEquals(listOf(named(R.string.sheet_left, 2, 2)), detail.line)
         assertEquals(
             listOf(
@@ -192,9 +195,10 @@ class DetailPresentationTest {
             ),
             detail.facts,
         )
-        assertNull("the trimmed recording has no record of Channel Divinity", detail.text)
-        // Lay on Hands is a use and, by the same name, a feature of the same class.
-        assertEquals("Your blessed touch heals.", open(bren.with(layOnHands), DetailKind.USE, "lay-on-hands")!!.text)
+        assertNull(detail.text)
+        // The sheet names the feature a use belongs to.
+        assertEquals(RecordRef("feature", "paladin-channel-divinity"), names(bren, DetailKind.USE, "channel-divinity"))
+        assertEquals("Your blessed touch heals.", open(bren, DetailKind.USE, "lay-on-hands", layOnHands)!!.text)
     }
 
     @Test
@@ -206,20 +210,11 @@ class DetailPresentationTest {
     }
 
     @Test
-    fun aUseOrSwitchFindsItsFeature() {
-        val paladin = FeatureSource("class", "paladin", "Paladin", 5)
-        assertEquals("paladin-lay-on-hands", featureOf("Lay on Hands", paladin, bren.features)?.id)
-        assertNull("another class's feature of the same name is not it", featureOf("Lay on Hands", paladin.copy(id = "cleric"), bren.features))
-        assertNull(featureOf("Lay on Hands", null, bren.features))
-        val sacred = FeatureSource("feature", "oath-of-devotion-sacred-weapon", null, 5)
-        assertEquals("oath-of-devotion-sacred-weapon", featureOf("anything", sacred, bren.features)?.id)
-    }
-
-    @Test
     fun aSwitchShowsItsFeature() {
-        val record = RulesRecord(RecordRef("feature", "oath-of-devotion-sacred-weapon"), "Sacred Weapon", excerpt = "Imbue a weapon.")
+        val record = RulesRecord("feature", "oath-of-devotion-sacred-weapon", "Sacred Weapon", excerpt = "Imbue a weapon.")
         val key = bren.combat.toggles.single().key
-        val detail = open(bren.with(record), DetailKind.TOGGLE, key)!!
+        assertEquals(RecordRef("feature", "oath-of-devotion-sacred-weapon"), names(bren, DetailKind.TOGGLE, key))
+        val detail = open(bren, DetailKind.TOGGLE, key, record)!!
         assertEquals("Sacred Weapon", detail.title)
         assertEquals(listOf(plain("Oath of Devotion 3")), detail.line)
         assertEquals(listOf(DetailFact(R.string.detail_spends, listOf(plain("Channel Divinity")))), detail.facts)
@@ -236,6 +231,7 @@ class DetailPresentationTest {
         assertEquals(listOf(named(R.string.detail_condition)), poisoned.line)
         assertEquals(placeholder, poisoned.text)
         assertEquals(DetailAction.EndCondition("poisoned"), poisoned.action)
+        assertNull("what a condition does is part of the sheet", names(bren, DetailKind.CONDITION, "poisoned"))
 
         val exhausted = conditionDetail(ActiveCondition("exhaustion", "Exhaustion", 2, active = false, summary = "# Exhaustion\nIt is cumulative."))
         assertEquals(listOf(named(R.string.detail_condition), named(R.string.sheet_condition_level_option, 2)), exhausted.line)
@@ -246,17 +242,19 @@ class DetailPresentationTest {
 
     @Test
     fun concentrationShowsItsSpell() {
-        val bless = open(bren, DetailKind.CONCENTRATION)!!
+        assertEquals(RecordRef("spell", "bless"), names(bren, DetailKind.CONCENTRATION))
+        val bless = open(bren, DetailKind.CONCENTRATION, record = RulesRecord("spell", "bless", "Bless", placeholder))!!
         assertEquals("Bless", bless.title)
         assertEquals(listOf(named(R.string.detail_concentration)), bless.line)
         assertEquals("the text states the range and duration", emptyList<DetailFact>(), bless.facts)
         assertEquals(placeholder, bless.text)
         assertEquals(
+            "until the text arrives",
             listOf(
                 DetailFact(R.string.detail_range, listOf(plain("30 feet"))),
                 DetailFact(R.string.detail_duration, listOf(plain("Concentration, up to 1 minute-"))),
             ),
-            open(bren.copy(records = emptyMap()), DetailKind.CONCENTRATION)!!.facts,
+            open(bren, DetailKind.CONCENTRATION)!!.facts,
         )
         assertEquals(DetailAction.EndConcentration, bless.action)
         assertNull(open(mira, DetailKind.CONCENTRATION))
@@ -264,32 +262,35 @@ class DetailPresentationTest {
 
     @Test
     fun featuresFeatsSpeciesAndBackgroundOpenTheirRecords() {
-        val savant = open(mira, DetailKind.FEATURE, "evoker-evocation-savant")!!
+        val savant = open(mira, DetailKind.FEATURE, "evoker-evocation-savant", RulesRecord("feature", "evoker-evocation-savant", "Evocation Savant", placeholder))!!
         assertEquals("Evocation Savant", savant.title)
         assertEquals(listOf(plain("Evoker 3")), savant.line)
         assertEquals(placeholder, savant.text)
-        assertEquals("the chosen subclass opens its own record", placeholder, open(mira, DetailKind.FEATURE, "evoker")!!.text)
+        assertEquals(RecordRef("feature", "evoker-evocation-savant"), names(mira, DetailKind.FEATURE, "evoker-evocation-savant"))
+        assertEquals("the chosen subclass opens its own record", RecordRef("subclass", "evoker"), names(mira, DetailKind.FEATURE, "evoker"))
 
         val initiate = open(mira, DetailKind.FEAT, "magic-initiate")!!
         assertEquals(listOf(named(R.string.detail_feat)), initiate.line)
-        assertEquals(placeholder, initiate.text)
+        assertEquals(RecordRef("feat", "magic-initiate"), names(mira, DetailKind.FEAT, "magic-initiate"))
         val twice = mira.copy(feats = listOf(SheetFeat("magic-initiate", "Magic Initiate", 2)))
         assertEquals(listOf(named(R.string.detail_feat), named(R.string.sheet_quantity, 2)), open(twice, DetailKind.FEAT, "magic-initiate")!!.line)
 
         assertEquals("Elf", open(mira, DetailKind.SPECIES)!!.title)
+        assertEquals(RecordRef("species", "elf"), names(mira, DetailKind.SPECIES))
         assertEquals(listOf(named(R.string.sheet_background)), open(mira, DetailKind.BACKGROUND)!!.line)
+        assertEquals(RecordRef("background", "sage"), names(mira, DetailKind.BACKGROUND))
         // Without a record there is nothing to open, so the row is not a button.
-        assertNull(open(mira.copy(records = emptyMap()), DetailKind.SPECIES))
+        assertNull(names(mira.copy(identity = mira.identity.copy(speciesRecord = null)), DetailKind.SPECIES))
         // A feature without one still opens, with its source.
         val plainFeature = SheetFeature("x", "Mystery", FeatureSource("class", "wizard", "Wizard", 2))
-        assertEquals(Detail("Mystery", line = listOf(plain("Wizard 2"))), open(mira.copy(features = listOf(plainFeature), records = emptyMap()), DetailKind.FEATURE, "x"))
+        assertEquals(Detail("Mystery", line = listOf(plain("Wizard 2"))), open(mira.copy(features = listOf(plainFeature)), DetailKind.FEATURE, "x"))
     }
 
     @Test
     fun rulesTextDropsAHeadingThatRepeatsTheName() {
         assertEquals("Heals.", rulesText("# Cure Wounds\n\nHeals.", "cure wounds"))
         assertEquals("# Other\n\nHeals.", rulesText("# Other\n\nHeals.", "Cure Wounds"))
-        assertNull(recordText(RulesRecord(RecordRef("spell", "x"), "X", "# X")))
+        assertNull(recordText(RulesRecord("spell", "x", "X", "# X")))
         assertNull(recordText(null))
     }
 
@@ -299,17 +300,15 @@ class DetailPresentationTest {
             listOf(NamedList(R.string.sheet_training_weapons, "Simple"), NamedList(R.string.sheet_training_tools, "Calligraphers supplies")),
             trainingRows(mira),
         )
-        val supplies = RulesRecord(RecordRef("tool", "calligraphers-supplies"), "Calligrapher’s Supplies")
-        val trained = mira.copy(training = SheetTraining(armor = listOf("light", "shield"), weapons = listOf("simple", "dagger"), tools = listOf("calligraphers-supplies"))).with(supplies)
         assertEquals(
             listOf(
-                NamedList(R.string.sheet_training_armor, "Light, Shield"),
-                NamedList(R.string.sheet_training_weapons, "Simple, Dagger"),
-                NamedList(R.string.sheet_training_tools, "Calligrapher’s Supplies"),
+                NamedList(R.string.sheet_training_armor, "Light, Medium, Heavy, Shield"),
+                NamedList(R.string.sheet_training_weapons, "Simple, Martial"),
+                NamedList(R.string.sheet_training_tools, "Playing cards"),
             ),
-            trainingRows(trained),
+            trainingRows(bren),
         )
-        assertEquals(emptyList<NamedList>(), trainingRows(bren))
+        assertEquals(emptyList<NamedList>(), trainingRows(bren.copy(training = SheetTraining())))
 
         assertEquals(emptyList<NamedList>(), defenceRows(bren))
         val warded = bren.copy(defences = SheetDefences(resistances = listOf("fire", "cold"), conditionImmunities = listOf("frightened", "devils-dread")))
@@ -333,12 +332,12 @@ class DetailPresentationTest {
     }
 
     @Test
-    fun aSpellsLineLeavesOutWhatItsSummaryStates() {
+    fun aSpellsLineLeavesOutWhatItsTextStates() {
         val bless = bren.spells.spells.first { it.ref == "bless" }
-        assertEquals(listOf("Enchantment", "V, S, M ($placeholder)"), spellExtras(bless, "Ritual"))
-        val told = bless.copy(summary = "*Level 1 Enchantment*\n**Components:** V, S, M (a Holy Symbol)\nYou bless.", ritual = true)
-        assertEquals(listOf("Ritual"), spellExtras(told, "Ritual"))
-        assertEquals(emptyList<String>(), spellExtras(told.copy(summary = told.summary + " It is a ritual."), "Ritual"))
+        assertEquals("all of it until the text arrives", listOf("Enchantment", "V, S, M ($placeholder)"), spellExtras(bless, "Ritual", null))
+        val text = "*Level 1 Enchantment*\n**Components:** V, S, M (a Holy Symbol)\nYou bless."
+        assertEquals(listOf("Ritual"), spellExtras(bless.copy(ritual = true), "Ritual", text))
+        assertEquals(emptyList<String>(), spellExtras(bless.copy(ritual = true), "Ritual", "$text It is a ritual."))
     }
 
     @Test

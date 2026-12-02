@@ -6,7 +6,6 @@ import eu.junak.ttrpg.companion.core.model.booleanOrNull
 import eu.junak.ttrpg.companion.core.model.longOrNull
 import eu.junak.ttrpg.companion.core.model.objectOrNull
 import eu.junak.ttrpg.companion.core.model.stringOrNull
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,58 +31,32 @@ enum class CharacterStatus(val wire: String) {
 }
 
 /**
- * A saved sheet. [inputs] is the character's authored data exactly as
- * received: a build save sends it back with one field changed, and the service
- * rejects unknown or missing members. [operationId] names the change that
- * saved it.
+ * A saved sheet as a play answer carries it. [inputs] is the character's
+ * authored data exactly as received: a build save sends it back with one
+ * field changed, and the service rejects unknown or missing members. [view]
+ * is the service's play view (`character-view.v1`), raw until the app reads
+ * it ([CharacterSheet.read]).
  */
-data class CharacterState(val inputs: JsonObject, val operationId: String, val projection: CharacterProjection)
+data class CharacterState(val inputs: JsonObject, val view: JsonObject) {
+    /**
+     * The view under the current rules, with castable spells, condition
+     * options and commands; null when it shows the saved sheet without them
+     * (changed rules, no rules, a refused change, a receipt of a repeated one).
+     */
+    val play: PlayableView?
+        get() = if (view["playable"].booleanOrNull() == true) PlayableView(view) else null
+}
 
-/**
- * The calculated sheet saved with the inputs, readable without rules. Its parts
- * stay raw JSON until the app reads them.
- */
-data class CharacterProjection(
-    val sheet: JsonObject,
-    val explanations: JsonObject,
-    val evidence: JsonArray,
-    val issues: JsonArray,
-)
-
-/**
- * The current rules' evaluation of the inputs; [ready] means the character is
- * complete for play. Without a saved sheet, [inputs] is the blank start of one.
- */
-data class CharacterEvaluation(
-    val ready: Boolean,
-    val inputs: JsonObject,
-    val sheet: JsonObject,
-    val guidance: JsonObject,
-    val plan: JsonObject,
-    val spellOptions: JsonObject,
-    val explanations: JsonObject,
-    val evidence: JsonArray,
-    val issues: JsonArray,
-) {
-    /** The evaluation as [parse] reads it back. */
-    fun toJson(): JsonObject = JsonObject(
-        mapOf(
-            "ready" to JsonPrimitive(ready), "inputs" to inputs, "sheet" to sheet, "guidance" to guidance, "plan" to plan,
-            "spellOptions" to spellOptions, "explanations" to explanations, "evidence" to evidence, "issues" to issues,
-        ),
-    )
-
-    companion object {
-        /** Reads an evaluation on its own, as one inside an answer is read. */
-        fun parse(value: JsonElement): CharacterEvaluation = CharacterAnswer.parseEvaluation(value)
-    }
+/** A play view made with the current rules; [ready] means the character is complete for play. */
+data class PlayableView(val view: JsonObject) {
+    val ready: Boolean get() = view["ready"].booleanOrNull() == true
 }
 
 /**
- * The `character-response.v3` result of a `dnd5e.character` call for one
- * character [key]. [message] is the service's English text ("Saved", or why
- * nothing was saved); [state] is absent for a character without a sheet, and
- * [evaluation] when no rules evaluated this answer.
+ * The `character-response.v3` play answer of a `dnd5e.character` call for one
+ * character [key], asked for with `view: true`. [message] is the service's
+ * English text ("Saved", or why nothing was saved); [state] is absent for a
+ * character without a sheet.
  */
 data class CharacterAnswer(
     val key: String,
@@ -93,17 +66,19 @@ data class CharacterAnswer(
     val message: String,
     val role: Role,
     val state: CharacterState?,
-    val evaluation: CharacterEvaluation?,
 ) {
+    /** The answer's own view under the current rules; see [CharacterState.play]. */
+    val play: PlayableView? get() = state?.play
+
     /**
      * Whether play changes can be sent from this answer: a saved sheet that the
-     * current rules evaluate as ready. Answers that carry no evaluation (a
-     * refused or conflicting change, a repeated operation) say no; load again.
+     * current rules show as ready. An answer without them (a refused or
+     * conflicting change, a repeated operation) says no; load again.
      */
     val canPlay: Boolean
-        get() = state != null && evaluation?.ready == true && !rulesChanged && status != CharacterStatus.UNAVAILABLE
+        get() = play?.ready == true && !rulesChanged && status != CharacterStatus.UNAVAILABLE
 
-    /** The answer as [parse] reads it back: the members the app reads, without the ones it does not. */
+    /** The answer as [parse] reads it back. */
     fun toJson(): JsonObject = buildJsonObject {
         put("contractVersion", JsonPrimitive(CONTRACT))
         put("status", JsonPrimitive(status.wire))
@@ -113,28 +88,14 @@ data class CharacterAnswer(
         put("role", JsonPrimitive(role.wire))
         put("rulesChanged", JsonPrimitive(rulesChanged))
         state?.let {
-            put(
-                "state",
-                buildJsonObject {
-                    put("inputs", it.inputs)
-                    put(
-                        "projection",
-                        buildJsonObject {
-                            put("sheet", it.projection.sheet)
-                            put("explanations", it.projection.explanations)
-                            put("evidence", it.projection.evidence)
-                            put("issues", it.projection.issues)
-                        },
-                    )
-                    put("operationId", JsonPrimitive(it.operationId))
-                },
-            )
+            put("view", it.view)
+            put("inputs", it.inputs)
         }
-        evaluation?.let { put("evaluation", it.toJson()) }
     }
 
     companion object {
         const val CONTRACT = "character-response.v3"
+        const val VIEW_CONTRACT = "character-view.v1"
         private const val BOUNDARY = "POST /api/services/call dnd5e.character"
 
         /** Reads the result of a call for [key]; an answer for another character is a format error. */
@@ -150,46 +111,18 @@ data class CharacterAnswer(
                 rulesChanged = body["rulesChanged"].booleanOrNull() ?: fail("rulesChanged is missing"),
                 message = body["message"].stringOrNull() ?: fail("message is missing"),
                 role = Role.entries.firstOrNull { it.wire == body["role"].stringOrNull() } ?: fail("role must be dm or player"),
-                state = body["state"]?.let(::parseState),
-                evaluation = body["evaluation"]?.let(::parseEvaluation),
+                state = parseState(body),
             )
         }
 
-        private fun parseState(value: JsonElement): CharacterState {
-            val state = value.objectOrNull() ?: fail("state must be an object")
-            val projection = state.obj("projection", "state")
-            return CharacterState(
-                inputs = state.obj("inputs", "state"),
-                operationId = state["operationId"].stringOrNull() ?: fail("state.operationId is missing"),
-                projection = CharacterProjection(
-                    sheet = projection.obj("sheet", "state.projection"),
-                    explanations = projection.obj("explanations", "state.projection"),
-                    evidence = projection.array("evidence", "state.projection"),
-                    issues = projection.array("issues", "state.projection"),
-                ),
-            )
+        /** A sheet is its view and its inputs together; an answer with only one of them is malformed. */
+        private fun parseState(body: JsonObject): CharacterState? {
+            if (body["view"] == null && body["inputs"] == null) return null
+            val view = body["view"].objectOrNull() ?: fail("view must be an object")
+            if (view["contractVersion"].stringOrNull() != VIEW_CONTRACT) fail("view contract is unsupported")
+            if (view["playable"].booleanOrNull() == null) fail("view.playable is missing")
+            return CharacterState(inputs = body["inputs"].objectOrNull() ?: fail("inputs must be an object"), view = view)
         }
-
-        internal fun parseEvaluation(value: JsonElement): CharacterEvaluation {
-            val evaluation = value.objectOrNull() ?: fail("evaluation must be an object")
-            return CharacterEvaluation(
-                ready = evaluation["ready"].booleanOrNull() ?: fail("evaluation.ready is missing"),
-                inputs = evaluation.obj("inputs", "evaluation"),
-                sheet = evaluation.obj("sheet", "evaluation"),
-                guidance = evaluation.obj("guidance", "evaluation"),
-                plan = evaluation.obj("plan", "evaluation"),
-                spellOptions = evaluation.obj("spellOptions", "evaluation"),
-                explanations = evaluation.obj("explanations", "evaluation"),
-                evidence = evaluation.array("evidence", "evaluation"),
-                issues = evaluation.array("issues", "evaluation"),
-            )
-        }
-
-        private fun JsonObject.obj(field: String, owner: String): JsonObject =
-            this[field].objectOrNull() ?: fail("$owner.$field must be an object")
-
-        private fun JsonObject.array(field: String, owner: String): JsonArray =
-            this[field] as? JsonArray ?: fail("$owner.$field must be an array")
 
         private fun fail(problem: String): Nothing = throw HostFormatException(BOUNDARY, problem)
     }

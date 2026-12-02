@@ -83,7 +83,7 @@ class AddonServicesTest {
         assertEquals(listOf("connect", "call", "call"), routes())
         assertEquals(
             """{"contractVersion":"client-service-call.v1","contract":"test.notes","providerAddonId":"notes-a",""" +
-                """"providerVersion":"4.0.0","providerGeneration":"${bound.generation}","method":"load","params":{"key":"kael"},"deadlineMs":10000}""",
+                """"providerVersion":"4.1.0","providerGeneration":"${bound.generation}","method":"load","params":{"key":"kael"},"deadlineMs":10000}""",
             body(1),
         )
         assertEquals(f.host.csrfToken, f.host.serviceRequests[1].headers["X-Codex-CSRF"])
@@ -189,7 +189,7 @@ class AddonServicesTest {
             ServiceAvailability.Available(ServiceBinding(CharacterService.CONTRACT, provider("any-sheets"))),
             characters.availability(site),
         )
-        assertEquals("""{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.0.0"}""", body(0))
+        assertEquals("""{"contractVersion":"client-service-connect.v1","contract":"dnd5e.character","range":"^4.1.0"}""", body(0))
 
         f.host.providers.clear()
         assertEquals(ServiceAvailability.NotOffered, characters.availability(site))

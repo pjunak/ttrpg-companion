@@ -92,7 +92,7 @@ class CharacterCopyTest {
     private fun keep(name: String, role: String = "player", at: Long = 5_000L) {
         val result = JsonObject(result(name) + ("role" to JsonPrimitive(role)))
         val answer = CharacterAnswer.parse(result, KEY)
-        f.store.writeCharacter(site.id, KEY, CharacterCopy(answer, answer.evaluation, at).encode())
+        f.store.writeCharacter(site.id, KEY, CharacterCopy(answer, answer.play, at).encode())
     }
 
     private fun kept(): CharacterCopy? = f.store.readCharacter(site.id, KEY)?.let { CharacterCopy.decode(it, KEY) }
@@ -292,9 +292,9 @@ class CharacterCopyTest {
         waitUntil { calls >= 3 }
         val copy = kept()!!
         assertEquals(14L, copy.answer.revision)
-        assertNull(copy.answer.evaluation)
-        assertEquals("the evaluation its view was read with", loaded.evaluation, copy.evaluation)
-        assertEquals((repeated.load as SheetLoad.Sheet).sheet, CharacterSheet.read(copy.answer, copy.evaluation))
+        assertNull(copy.answer.play)
+        assertEquals("the evaluation its view was read with", loaded.play, copy.play)
+        assertEquals((repeated.load as SheetLoad.Sheet).sheet, CharacterSheet.read(copy.answer, copy.play))
         release()
     }
 

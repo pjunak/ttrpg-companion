@@ -1,10 +1,10 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
+import eu.junak.ttrpg.companion.core.model.character.CastKind
+import eu.junak.ttrpg.companion.core.model.character.CastOption
 import eu.junak.ttrpg.companion.core.model.character.CastableSpell
 import eu.junak.ttrpg.companion.core.model.character.Concentration
-import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.SheetSpells
-import eu.junak.ttrpg.companion.core.model.character.SpellCaster
 import eu.junak.ttrpg.companion.core.model.character.SpellSlot
 
 private val romanNumerals = listOf("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
@@ -33,70 +33,8 @@ fun spellSections(spells: SheetSpells): List<SpellSection> {
 /** Whether the character has anything for the Spells tab to show. */
 fun hasSpells(spells: SheetSpells): Boolean = spells.casters.isNotEmpty() || spells.spells.isNotEmpty() || spells.slots.isNotEmpty()
 
-/** Free casts left from the spell's grants, for the list's "free" tag; null when there are none. */
-fun freeCastsLeft(spell: CastableSpell): Int? = spell.grants.mapNotNull { it.freeUses?.left }.sum().takeIf { it > 0 }
-
-/** How a cast option spends: in the order the cast sheet lists them. */
-enum class CastKind { FREE, AT_WILL, NO_SLOT, SLOT, PACT_SLOT, RITUAL }
-
-/**
- * One way to cast a spell now. [left] is what remains of what it spends
- * (null when it spends nothing); [level] and [slotKey] name a slot;
- * [source] names the class when several classes can cast the spell.
- */
-data class CastOption(
-    val kind: CastKind,
-    val change: PlayChange,
-    val slotKey: String? = null,
-    val level: Int? = null,
-    val left: Int? = null,
-    val source: String? = null,
-) {
-    val available: Boolean get() = left == null || left > 0
-}
-
-/**
- * Every way [spell] can be cast now: each class's slots (higher ones too) or
- * no slot for a cantrip, each ritual casting, and each grant's free use, at
- * will casting or slots. A grant's slot that a class already offers is left
- * out, so a slot appears once.
- */
-fun castOptions(spell: CastableSpell, slots: List<SpellSlot>, casters: List<SpellCaster>): List<CastOption> {
-    val bySlot = slots.associateBy { it.key }
-    val manyClasses = (spell.classes.map { it.classId } + spell.ritualClasses).distinct().size > 1
-    fun source(classId: String) = if (manyClasses) casters.firstOrNull { it.classId == classId }?.name ?: classId else null
-    fun slot(key: String, change: PlayChange, source: String?): CastOption {
-        val slot = bySlot[key]
-        return CastOption(if (slot?.pact == true) CastKind.PACT_SLOT else CastKind.SLOT, change, key, slot?.level, slot?.left, source)
-    }
-    val options = mutableListOf<CastOption>()
-    val classSlots = mutableSetOf<String>()
-    for (casting in spell.classes) {
-        for (key in casting.slots) {
-            val change = PlayChange.CastSpell(casting.classId, spell.ref, key)
-            options += if (key.isEmpty()) {
-                CastOption(CastKind.NO_SLOT, change, source = source(casting.classId))
-            } else {
-                classSlots += key
-                slot(key, change, source(casting.classId))
-            }
-        }
-    }
-    for (classId in spell.ritualClasses) options += CastOption(CastKind.RITUAL, PlayChange.CastRitual(classId, spell.ref), source = source(classId))
-    for (grant in spell.grants) {
-        for (key in grant.slots) {
-            val change = PlayChange.CastGrantedSpell(grant.key, key)
-            val free = grant.freeUses
-            when {
-                key.isEmpty() -> options += CastOption(CastKind.AT_WILL, change)
-                free != null && key == free.key -> options += CastOption(CastKind.FREE, change, left = free.left)
-                key !in classSlots -> options += slot(key, change, null)
-            }
-        }
-    }
-    // Slots of any kind by level; the rest in the order of CastKind.
-    return options.sortedWith(compareBy({ if (it.kind == CastKind.PACT_SLOT) CastKind.SLOT.ordinal else it.kind.ordinal }, { it.level ?: 0 }))
-}
+/** Free casts left of the spell, for the list's "free" tag; null when there are none. */
+fun freeCastsLeft(spell: CastableSpell): Int? = spell.options.filter { it.kind == CastKind.FREE }.sumOf { it.left ?: 0 }.takeIf { it > 0 }
 
 /** The option the cast sheet starts with: the only one that can be used, if there is just one. */
 fun preselectedOption(options: List<CastOption>): CastOption? = options.filter { it.available }.singleOrNull()
@@ -107,12 +45,13 @@ fun spellComponents(spell: CastableSpell): String? =
 
 /**
  * The school, components and [ritual] word for the line under a spell's
- * facts, each only when the spell's summary does not already state it.
+ * facts, each only when the spell's rules [text] does not already state it;
+ * all of them until the text arrives.
  */
-fun spellExtras(spell: CastableSpell, ritual: String): List<String> = listOfNotNull(
-    spell.school?.takeUnless { it.isEmpty() || states(spell.summary, it) },
-    spellComponents(spell)?.takeUnless { states(spell.summary, "Components") },
-    ritual.takeIf { spell.ritual && !states(spell.summary, "Ritual") },
+fun spellExtras(spell: CastableSpell, ritual: String, text: String?): List<String> = listOfNotNull(
+    spell.school?.takeUnless { it.isEmpty() || states(text, it) },
+    spellComponents(spell)?.takeUnless { states(text, "Components") },
+    ritual.takeIf { spell.ritual && !states(text, "Ritual") },
 )
 
 /** The spell whose concentration casting [spell] ends, by name; null when nothing ends. */

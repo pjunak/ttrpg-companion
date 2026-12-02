@@ -28,26 +28,26 @@ class MarkPresentationTest {
     private val sacred = EffectCause(CauseKind.ACTIVE_FEATURE, "paladin:sacred-weapon", "Sacred Weapon", null, null, EffectTone.BONUS, listOf(EffectChange(ChangeKind.ADD, 3, true)))
 
     @Test
-    fun everyShownValueHasItsEnginePath() {
-        assertEquals("derived.armorClass" to null, markTarget(Shown.Armor))
-        assertEquals("derived.speed" to null, markTarget(Shown.Speed))
-        assertEquals("derived.initiative" to null, markTarget(Shown.Initiative))
-        assertEquals("derived.maxHp" to null, markTarget(Shown.MaxHitPoints))
-        assertEquals("derived.passivePerception" to null, markTarget(Shown.PassivePerception))
-        assertEquals("abilities.STR.mod" to null, markTarget(Shown.Check("STR")))
-        assertEquals("saves.CON.total" to null, markTarget(Shown.Save("CON")))
-        assertEquals("skills.stealth.total" to null, markTarget(Shown.Skill("stealth")))
-        assertEquals("senses.darkvision" to null, markTarget(Shown.Sense("darkvision")))
-        assertEquals("weapons.attackBonus" to "item:sword", markTarget(Shown.AttackBonus("item:sword")))
-        assertEquals("weapons.damage" to "unarmed", markTarget(Shown.Damage("unarmed")))
-        assertEquals("spellcasting.perClass.spellAttack" to "paladin", markTarget(Shown.SpellAttack("paladin")))
-        assertEquals("spellcasting.perClass.saveDC" to "wizard", markTarget(Shown.SaveDc("wizard")))
+    fun everyShownValueHasItsRowAndValueInTheView() {
+        assertEquals(null to "armorClass", markTarget(Shown.Armor))
+        assertEquals(null to "speed", markTarget(Shown.Speed))
+        assertEquals(null to "initiative", markTarget(Shown.Initiative))
+        assertEquals(null to "maxHitPoints", markTarget(Shown.MaxHitPoints))
+        assertEquals(null to "passivePerception", markTarget(Shown.PassivePerception))
+        assertEquals("ability:STR" to "modifier", markTarget(Shown.Check("STR")))
+        assertEquals("ability:CON" to "save", markTarget(Shown.Save("CON")))
+        assertEquals("skill:stealth" to "bonus", markTarget(Shown.Skill("stealth")))
+        assertEquals("sense:darkvision" to "range", markTarget(Shown.Sense("darkvision")))
+        assertEquals("attack:item:sword" to "toHit", markTarget(Shown.AttackBonus("item:sword")))
+        assertEquals("attack:unarmed" to "damage", markTarget(Shown.Damage("unarmed")))
+        assertEquals("caster:paladin" to "spellAttack", markTarget(Shown.SpellAttack("paladin")))
+        assertEquals("caster:wizard" to "saveDC", markTarget(Shown.SaveDc("wizard")))
     }
 
     @Test
-    fun aMarkIsFoundByPathAndRow() {
-        val sword = ValueMark("weapons.attackBonus", "item:sword", EffectTone.MIXED, listOf(poisoned, sacred))
-        val marks = listOf(sword, ValueMark("derived.speed", null, EffectTone.PENALTY, listOf(exhaustion)))
+    fun aMarkIsFoundByRowAndValue() {
+        val sword = ValueMark("attack:item:sword", "toHit", EffectTone.MIXED, listOf(poisoned, sacred))
+        val marks = listOf(sword, ValueMark(null, "speed", EffectTone.PENALTY, listOf(exhaustion)), ValueMark("attack:item:sword", "damage", EffectTone.BONUS, listOf(sacred)))
         assertEquals(sword, markOf(marks, Shown.AttackBonus("item:sword")))
         assertNull("another row is not this one", markOf(marks, Shown.AttackBonus("unarmed")))
         assertEquals(EffectTone.PENALTY, markOf(marks, Shown.Speed)?.tone)
@@ -57,20 +57,20 @@ class MarkPresentationTest {
 
     @Test
     fun aRollTagTakesTheToneOfTheTemporaryCauseOnly() {
-        assertEquals(EffectTone.PENALTY, tagTone(ValueMark("skills.athletics.total", null, EffectTone.PENALTY, listOf(poisoned, exhaustion)), RollMark.DISADVANTAGE))
+        assertEquals(EffectTone.PENALTY, tagTone(ValueMark("skill:athletics", "bonus", EffectTone.PENALTY, listOf(poisoned, exhaustion)), RollMark.DISADVANTAGE))
         // Exhaustion alone does not give the Disadvantage: armor's tag stays plain.
-        assertNull(tagTone(ValueMark("skills.stealth.total", null, EffectTone.PENALTY, listOf(exhaustion)), RollMark.DISADVANTAGE))
+        assertNull(tagTone(ValueMark("skill:stealth", "bonus", EffectTone.PENALTY, listOf(exhaustion)), RollMark.DISADVANTAGE))
         assertNull("no mark, a plain tag", tagTone(null, RollMark.DISADVANTAGE))
-        assertNull(tagTone(ValueMark("skills.athletics.total", null, EffectTone.PENALTY, listOf(poisoned)), RollMark.ADVANTAGE))
+        assertNull(tagTone(ValueMark("skill:athletics", "bonus", EffectTone.PENALTY, listOf(poisoned)), RollMark.ADVANTAGE))
     }
 
     @Test
     fun anAttackRollTagTakesItsRowsTone() {
         // Poisoned gives every attack roll Disadvantage; the row's mark also holds Sacred Weapon's bonus, which gives no roll mark.
-        val marks = listOf(ValueMark("weapons.attackBonus", "item:sword", EffectTone.MIXED, listOf(poisoned, exhaustion, sacred)))
+        val marks = listOf(ValueMark("attack:item:sword", "toHit", EffectTone.MIXED, listOf(poisoned, exhaustion, sacred)))
         assertEquals(EffectTone.PENALTY, tagTone(markOf(marks, Shown.AttackBonus("item:sword")), RollMark.DISADVANTAGE))
         val blessed = EffectCause(CauseKind.TIMED_GRANT, "grant-1", "Blessing of battle", null, null, EffectTone.BONUS, listOf(EffectChange(ChangeKind.ADVANTAGE, null, null)))
-        assertEquals(EffectTone.BONUS, tagTone(ValueMark("weapons.attackBonus", "unarmed", EffectTone.BONUS, listOf(blessed)), RollMark.ADVANTAGE))
+        assertEquals(EffectTone.BONUS, tagTone(ValueMark("attack:unarmed", "toHit", EffectTone.BONUS, listOf(blessed)), RollMark.ADVANTAGE))
         // A roll mark from something lasting (a feature always on) has no temporary cause: a plain tag.
         assertNull(tagTone(markOf(marks, Shown.AttackBonus("unarmed")), RollMark.ADVANTAGE))
     }
@@ -89,7 +89,7 @@ class MarkPresentationTest {
 
     @Test
     fun aScreenReaderHearsOneSentence() {
-        val mark = ValueMark("weapons.attackBonus", "item:sword", EffectTone.MIXED, listOf(poisoned, exhaustion, sacred))
+        val mark = ValueMark("attack:item:sword", "toHit", EffectTone.MIXED, listOf(poisoned, exhaustion, sacred))
         assertEquals(
             "Longsword attack roll +10, changed for now by Poisoned: Disadvantage; Exhaustion 2: −4 on the roll, not in the number; Sacred Weapon: +3",
             markSentence("Longsword attack roll", "+10", mark, words),

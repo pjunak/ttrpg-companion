@@ -472,7 +472,8 @@
     <string name="detail_notes">Notes</string>
     <string name="detail_end_condition">End condition</string>
     <string name="detail_end_concentration">End concentration</string>
-    <string name="detail_text_cut">The site sends only the start of a long text. The rest is on the website.</string>
+    <string name="detail_text_loading">Loading the rules text…</string>
+    <string name="detail_text_unavailable">The rules text could not be loaded.</string>
     <string name="home_my_character">My character</string>
     <string name="home_open_sheet">Open the character sheet</string>
     <!-- Values temporary effects change -->

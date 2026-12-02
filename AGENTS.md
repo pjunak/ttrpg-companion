@@ -82,14 +82,23 @@ Dependencies point inward: `app` uses everything, `core-network` uses
 
 ## Character sheet
 
-- Service `dnd5e.character` 4.x (requests `character.v3`, answers
-  `character-response.v3`), found by contract through `CharacterService`,
-  never by the Character Sheets add-on's ID; the sheet hides itself without a
-  provider.
+- Service `dnd5e.character` `^4.1.0` (Character Sheets 6.6.0), found by
+  contract through `CharacterService`, never by the add-on's ID; the sheet
+  hides itself without a provider. Every request asks for the play view
+  (`character.v3` with `view: true`); the answer (`character-response.v3`)
+  carries a `character-view.v1` view and the authored inputs
+  ([ADR-0009](https://github.com/pjunak/ttrpg-codex/blob/main/docs/decisions/0009-sheet-commands-and-views.md)).
+- The app draws the view and derives no rules from it: what a row is called,
+  what it can do now (its `commands`, with `available`), every way to cast a
+  spell and what a value is changed by all come from the service.
+  `CharacterSheet` is the screens' model, read from the view's `entries` by
+  kind; a view that is not `playable` (changed or missing rules, a refused
+  change, a repeated save's receipt) shows the saved sheet without spells to
+  cast.
 - The readers are hand-written: `core-model` `character/`
   (`CharacterAnswer`, `CharacterSheet`, `CharacterRequest`,
-  `CharacterInputs`). Their tests check requests and readers against pinned
-  copies of the contract's schemas and recorded answers in
+  `CharacterInputs`, `RulesRecord`). Their tests check requests and readers
+  against pinned copies of the contract's schemas and recorded answers in
   `core-model/src/test/resources/character/` (its README says from which
   versions and how they were recorded).
 - `core-network` `CharacterSession` owns the rules. Saves go one at a time on
@@ -99,7 +108,7 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   elsewhere. The app never adopts rules: changed or unavailable rules make the
   sheet read-only and send the player to the website. The sheet loads again
   when the add-on's data changes and when its screen returns.
-- The device copy (`SiteStore`, `character-copy.v1`) is the newest answer,
+- The device copy (`SiteStore`, `character-copy.v2`) is the newest answer,
   kept with the role it was received under, shown only to that role and only
   until the host answers. An answer that the sheet is not for this session
   (signed out, forbidden, not found, not offered) ends its showing, and
@@ -108,20 +117,22 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   badge. Each tab starts with its glance card, built from `ui/components`
   `Glance.kt`; a glance shows only values the answer carries and leaves out a
   box or row it lacks, never looking it up elsewhere.
-- Temporary effect marks come only from the answer's own
-  `evaluation.sheet.temporaryEffects` (Sheets 6.5.0, Engine 6.6.0); the saved
-  projection never has them, and an older site simply shows none.
+- Temporary effect marks are the `marks` of the view's rows and of the view
+  itself, shown only for a view made with the current rules.
   `TemporaryEffects` skips a mark it cannot read. `ui/sheet/MarkPresentation.kt`
-  maps what a screen shows to the Engine's path and row; screens never derive
-  a tone from conditions or roll marks. Tones are `MarkColors` in the theme,
+  maps what a screen shows to the view's row and value name; screens never
+  derive a tone from conditions or roll marks. Tones are `MarkColors` in the theme,
   shown by `ui/components/Marked.kt`. Adv and Dis tags show the sheet's own
   net roll marks (skills, every attack) and take a tone only from
   `tagTone`, when a temporary cause gives them.
 - A tap on a row opens its detail (`ui/sheet/DetailPresentation.kt`, shown by
-  `DetailSheet.kt` through `LocalSheetDetails`). A detail is built only from
-  the answer: the row's own values, an item's notes from the inputs, and the
-  rules records the answer cites (`CharacterSheet.records`, its evidence). The
-  Engine sends at most 800 characters of a record's text; a cut text says so.
+  `DetailSheet.kt` through `LocalSheetDetails`). A detail shows the row's own
+  values at once, then the whole rules text of the record the row names
+  (`record`: kind, ID and content hash). `core-network` `RulesRecords` fetches
+  it through `dnd5e.rules-engine` `^6.1.0` `get-record`, found by contract,
+  and keeps it per site by its hash, so a record is fetched once per content
+  and opens again without a connection; without one and without a copy the
+  detail says the text could not be loaded.
   A detail shows a value once: a fact the rules text already states is left
   out (`states`). A condition's or concentration's chip opens from its name
   and ends from its cross; a feature switch changes only from the switch.

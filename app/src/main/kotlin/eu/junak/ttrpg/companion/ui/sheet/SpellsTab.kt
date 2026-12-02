@@ -32,8 +32,9 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.CastableSpell
 import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
+import eu.junak.ttrpg.companion.core.model.character.CastKind
+import eu.junak.ttrpg.companion.core.model.character.CastOption
 import eu.junak.ttrpg.companion.core.model.character.Concentration
-import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.SpellCaster
 import eu.junak.ttrpg.companion.core.model.character.SpellSlot
 import eu.junak.ttrpg.companion.core.model.character.ValueMark
@@ -87,7 +88,7 @@ fun SpellsTab(sheet: CharacterSheet, actions: SheetActions) {
                 }
             }
             items(section.spells, key = { "spell:" + it.ref }) { spell ->
-                val castable = castOptions(spell, spells.slots, spells.casters).any { it.available }
+                val castable = spell.options.any { it.available }
                 SpellRow(spell, actions.canWrite && castable) { casting = spell.ref }
             }
         }
@@ -164,7 +165,10 @@ private fun SpellRow(spell: CastableSpell, castable: Boolean, onCast: () -> Unit
 private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: SheetActions, onDismiss: () -> Unit) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
-    val options = castOptions(spell, sheet.spells.slots, sheet.spells.casters)
+    val options = spell.options
+    // The rules text is the spell's record, fetched while the cast choices are already usable.
+    val load = rulesRecord(spell.record)
+    val text = recordText(load.record)
     var chosen by rememberSaveable(spell.ref) { mutableStateOf(preselectedOption(options)?.let(options::indexOf)) }
     val choice = chosen?.let(options::getOrNull)
     val level = if (spell.level == 0) stringResource(R.string.sheet_cantrip) else stringResource(R.string.sheet_spell_level, romanLevel(spell.level))
@@ -180,7 +184,7 @@ private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: Shee
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
-                val more = spellExtras(spell, stringResource(R.string.sheet_ritual)).joinToString(" · ")
+                val more = spellExtras(spell, stringResource(R.string.sheet_ritual), text).joinToString(" · ")
                 if (more.isNotEmpty()) Text(more, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             concentrationEnded(spell, sheet.header.concentration)?.let {
@@ -207,10 +211,8 @@ private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: Shee
                 choice?.let { actions.play(it.change) }
                 onDismiss()
             }
-            spell.summary?.let { rulesText(it, spell.name) }?.takeIf(String::isNotEmpty)?.let { summary ->
-                ArticleTheme { Markdown(content = summary) }
-            }
-            if (sheet.records[RecordRef("spell", spell.ref)]?.cut == true) RulesTextCut()
+            text?.let { ArticleTheme { Markdown(content = it) } }
+            RecordLoadNote(load)
         }
     }
 }

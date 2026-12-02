@@ -41,8 +41,8 @@ sealed interface PlayChange {
 }
 
 /**
- * A `character.v3` call to the `dnd5e.character` service: the service
- * [method] and its [params]. Saves carry the revision the change was made on
+ * A `character.v3` call to the `dnd5e.character` service (4.1.0 or newer,
+ * which answers the play view): the service [method] and its [params]. Saves carry the revision the change was made on
  * and an operation ID the caller chooses; the service ignores a save whose ID
  * is the one it saved last.
  */
@@ -66,6 +66,8 @@ data class CharacterRequest(val method: String, val params: JsonObject) {
             require(key.isNotEmpty() && key.length <= 200) { "character key is invalid" }
             put("contractVersion", JsonPrimitive(CONTRACT))
             put("key", JsonPrimitive(key))
+            // Every call asks for the play answer: the play view and the inputs.
+            put("view", JsonPrimitive(true))
             rest()
         }
 

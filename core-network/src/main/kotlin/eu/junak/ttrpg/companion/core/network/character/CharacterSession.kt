@@ -3,11 +3,11 @@ package eu.junak.ttrpg.companion.core.network.character
 import eu.junak.ttrpg.companion.core.model.HostEvent
 import eu.junak.ttrpg.companion.core.model.HostFormatException
 import eu.junak.ttrpg.companion.core.model.character.CharacterAnswer
-import eu.junak.ttrpg.companion.core.model.character.CharacterEvaluation
 import eu.junak.ttrpg.companion.core.model.character.CharacterRequest
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.CharacterStatus
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
+import eu.junak.ttrpg.companion.core.model.character.PlayableView
 import eu.junak.ttrpg.companion.core.network.HostFailure
 import eu.junak.ttrpg.companion.core.network.services.AddonServices
 import eu.junak.ttrpg.companion.core.network.services.CharacterService
@@ -41,7 +41,7 @@ sealed interface SheetLoad {
 
     /**
      * The character has a sheet: [sheet] is what the screens show, read from
-     * [CharacterSessionState.answer] (and the last evaluation when the answer
+     * [CharacterSessionState.answer] (and the last current-rules view when the answer
      * has none). A sheet that cannot be read is [Failed] instead.
      */
     data class Sheet(val sheet: CharacterSheet) : SheetLoad
@@ -107,9 +107,9 @@ sealed interface CharacterNotice {
 
 /**
  * What a character screen shows. [answer] is the last answer that carried the
- * character (with its saved state, or the blank one of a character without a
- * sheet); [evaluation] is the last evaluation seen, kept while answers without
- * one (a refused change, a repeat) arrive. [pending] counts the changes not
+ * character (with its saved sheet, or without one); [play] is the last play
+ * view made with the current rules, kept while answers without one (a refused
+ * change, a repeat) arrive. [pending] counts the changes not
  * yet answered: one kept after a lost answer and those waiting behind it,
  * which [CharacterSession.discard] gives up together. [reloading] is true
  * while the sheet loads after a discard; no change is taken meanwhile.
@@ -119,7 +119,7 @@ sealed interface CharacterNotice {
 data class CharacterSessionState(
     val load: SheetLoad = SheetLoad.Loading,
     val answer: CharacterAnswer? = null,
-    val evaluation: CharacterEvaluation? = null,
+    val play: PlayableView? = null,
     val save: SaveState = SaveState.Saved,
     val pending: Int = 0,
     val signedOut: Boolean = false,
@@ -127,9 +127,9 @@ data class CharacterSessionState(
     val copy: DeviceCopy? = null,
     val refreshing: Boolean = false,
 ) {
-    /** Whether changes can be sent: a saved sheet that the current rules evaluate as ready. */
+    /** Whether changes can be sent: a saved sheet that the current rules show as ready. */
     val canWrite: Boolean
-        get() = answer?.state != null && evaluation?.ready == true && !answer.rulesChanged &&
+        get() = answer?.state != null && play?.ready == true && !answer.rulesChanged &&
             answer.status != CharacterStatus.UNAVAILABLE && !signedOut && !reloading && load is SheetLoad.Sheet && copy == null
 }
 
@@ -258,8 +258,8 @@ class CharacterSession internal constructor(
     private var loadDue = false
     private var forceLoad = false
 
-    /** The sheet shown came without an evaluation (a repeat or a conflict), so a load should bring one. */
-    private var evaluationStale = false
+    /** The sheet shown came without the current rules' view (a repeat or a conflict), so a load should bring one. */
+    private var viewStale = false
     private var retryTimer: Job? = null
     private var eventTimer: Job? = null
 
@@ -414,7 +414,7 @@ class CharacterSession internal constructor(
             }
             if (_state.value.save !is SaveState.Saved) _state.update { it.copy(save = SaveState.Saved) }
             // One load per pass: a load that fails waits for the next command instead of repeating at once.
-            if (loadDue || evaluationStale) {
+            if (loadDue || viewStale) {
                 val mode = if (forceLoad) LoadMode.EXPLICIT else LoadMode.REFRESH
                 loadDue = false
                 forceLoad = false
@@ -468,7 +468,7 @@ class CharacterSession internal constructor(
     private suspend fun answered(attempt: Attempt, answer: CharacterAnswer, scope: CoroutineScope) {
         when (answer.status) {
             CharacterStatus.READY -> {
-                if (answer.state != null) adopt(answer) else evaluationStale = true
+                if (answer.state != null) adopt(answer) else viewStale = true
                 finish()
             }
             CharacterStatus.INVALID -> {
@@ -549,7 +549,7 @@ class CharacterSession internal constructor(
         /** Asked for while a sheet is shown: takes the answer even if unchanged. */
         EXPLICIT,
 
-        /** After an event or a change without evaluation: takes only an answer that brings something new. */
+        /** After an event or a change without the current rules' view: takes only an answer that brings something new. */
         REFRESH,
     }
 
@@ -584,7 +584,7 @@ class CharacterSession internal constructor(
         val current = _state.value.answer
         val differs = current == null || answer.revision != current.revision || answer.status != current.status ||
             answer.rulesChanged != current.rulesChanged
-        if (mode == LoadMode.REFRESH && !differs && !evaluationStale && !_state.value.signedOut) return
+        if (mode == LoadMode.REFRESH && !differs && !viewStale && !_state.value.signedOut) return
         if (answer.state == null) {
             noSheet(answer)
             _state.update { it.copy(signedOut = false) }
@@ -596,9 +596,9 @@ class CharacterSession internal constructor(
 
     /** The character has no sheet: the device keeps none either. */
     private suspend fun noSheet(answer: CharacterAnswer) {
-        evaluationStale = false
+        viewStale = false
         forgetCopy()
-        _state.update { it.copy(load = SheetLoad.NoSheet, answer = answer, evaluation = answer.evaluation, copy = null) }
+        _state.update { it.copy(load = SheetLoad.NoSheet, answer = answer, play = null, copy = null) }
     }
 
     /**
@@ -650,21 +650,21 @@ class CharacterSession internal constructor(
     }
 
     /**
-     * Takes [answer]'s saved state as the sheet, with its evaluation or the
+     * Takes [answer]'s saved sheet, with its own current-rules view or the
      * last one until a load brings a new one. The screens' view is read here,
      * once per answer and off the main thread; a sheet that cannot be read
      * fails the load and so stops writing.
      */
     private suspend fun adopt(answer: CharacterAnswer) {
-        evaluationStale = answer.evaluation == null
-        val evaluation = answer.evaluation ?: _state.value.evaluation
+        viewStale = answer.play == null
+        val play = answer.play ?: _state.value.play
         val load = try {
-            SheetLoad.Sheet(withContext(Dispatchers.Default) { CharacterSheet.read(answer, evaluation) })
+            SheetLoad.Sheet(withContext(Dispatchers.Default) { CharacterSheet.read(answer, play) })
         } catch (error: HostFormatException) {
             SheetLoad.Failed(malformed(error))
         }
-        _state.update { it.copy(load = load, answer = answer, evaluation = evaluation, copy = null) }
-        if (load is SheetLoad.Sheet) keepCopy(CharacterCopy(answer, evaluation, clock()))
+        _state.update { it.copy(load = load, answer = answer, play = play, copy = null) }
+        if (load is SheetLoad.Sheet) keepCopy(CharacterCopy(answer, play, clock()))
     }
 
     /** Shows the device's copy, when there is one for this site's role and it can be read; an unreadable one is removed. */
@@ -675,16 +675,16 @@ class CharacterSession internal constructor(
             try {
                 val copy = CharacterCopy.decode(text, key)
                 // A copy received under another role (a DM's, say) is never shown.
-                if (copy.answer.role != role) null else copy to CharacterSheet.read(copy.answer, copy.evaluation)
+                if (copy.answer.role != role) null else copy to CharacterSheet.read(copy.answer, copy.play)
             } catch (error: HostFormatException) {
                 store.removeCharacter(site.id, key)
                 null
             }
         } ?: return
         val (copy, sheet) = shown
-        evaluationStale = copy.evaluation == null
+        viewStale = copy.play == null
         _state.update {
-            it.copy(load = SheetLoad.Sheet(sheet), answer = copy.answer, evaluation = copy.evaluation, copy = DeviceCopy(copy.receivedAt))
+            it.copy(load = SheetLoad.Sheet(sheet), answer = copy.answer, play = copy.play, copy = DeviceCopy(copy.receivedAt))
         }
     }
 

@@ -31,7 +31,7 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   on its way offers to wait for it, and a save keeps going if the screen is
   left anyway.
 - **Character sheet:** on sites running host 2.2.0 or newer with the Character
-  Sheets add-on (6.0.0 or newer) and the Rules Engine, a character's page
+  Sheets add-on (6.6.0 or newer) and the Rules Engine, a character's page
   offers "Open sheet". The sheet is native. Its top bar holds the name, species
   and classes and whether the sheet is saved; each of its five tabs starts with
   a glance card. Combat: hit points with a keypad for damage, healing and
@@ -45,8 +45,8 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   and languages, then features, feats and proficiencies. A tap on an item, an
   attack, a spell, a limited use, a feature switch, a condition, the spell
   being concentrated on, a feature, a feat, the species or the background opens
-  what the rules say about it, with the player's notes on an item; a long rules
-  text is shortened by the site. A value that something temporary changes right
+  what the rules say about it, with the player's notes on an item; the rules
+  text is whole, loads when first opened and is then kept on the phone. A value that something temporary changes right
   now (a condition, a feature switched on, a DM grant that expires) takes a
   colour, green for a bonus, red for a penalty, violet for both or neither,
   with a soft glow and a small marker; tapping it lists what changes it.

@@ -150,7 +150,11 @@ fun SheetScreen(
                     KeepScreenOn()
                     SheetBannerView(sheetBanner(state), name.orEmpty(), state.refreshing, viewModel, website)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        CompositionLocalProvider(LocalMarkDetails provides { causes = it }, LocalSheetDetails provides { detail = it.encode() }) {
+                        CompositionLocalProvider(
+                            LocalMarkDetails provides { causes = it },
+                            LocalSheetDetails provides { detail = it.encode() },
+                            LocalRulesRecords provides viewModel::record,
+                        ) {
                             tabBody(tab, load.sheet, actions)
                         }
                     }
@@ -171,9 +175,9 @@ fun SheetScreen(
     }
     causes?.let { MarkCausesSheet(it) { causes = null } }
     if (sheet != null) {
-        val open = detail?.let(DetailTarget::decode)?.let { detailOf(it, sheet) }
+        val open = detail?.let(DetailTarget::decode)?.takeIf { detailOf(it, sheet) != null }
         if (open != null) {
-            DetailSheet(open, actions) { detail = null }
+            CompositionLocalProvider(LocalRulesRecords provides viewModel::record) { DetailSheet(open, sheet, actions) { detail = null } }
         } else if (detail != null) {
             // The row is gone (a condition ended elsewhere): forget it, so it does not reopen when it returns.
             LaunchedEffect(detail) { detail = null }

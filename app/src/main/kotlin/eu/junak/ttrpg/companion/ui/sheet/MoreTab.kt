@@ -76,8 +76,8 @@ fun MoreTab(sheet: CharacterSheet, actions: SheetActions) {
 private fun IdentityGlance(sheet: CharacterSheet) {
     val identity = sheet.identity
     val details = LocalSheetDetails.current
-    // A row opens its record only when the answer cites one.
-    fun opens(kind: DetailKind): (() -> Unit)? = DetailTarget(kind).takeIf { detailOf(it, sheet) != null }?.let { target -> { details(target) } }
+    // A row opens its record only when the sheet names one.
+    fun opens(kind: DetailKind): (() -> Unit)? = DetailTarget(kind).takeIf { detailRecord(it, sheet) != null }?.let { target -> { details(target) } }
     val size = identity.size?.let { size -> sizeName(size)?.let { stringResource(it) } ?: size }
     val facts = listOfNotNull(
         classFact(sheet.header.classes)?.let { GlanceFact(Icons.Outlined.Flag, stringResource(R.string.sheet_class), it) },

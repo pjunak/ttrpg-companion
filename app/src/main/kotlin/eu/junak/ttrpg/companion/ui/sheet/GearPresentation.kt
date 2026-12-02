@@ -5,7 +5,6 @@ import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.FeatureSource
 import eu.junak.ttrpg.companion.core.model.character.GearItem
 import eu.junak.ttrpg.companion.core.model.character.QuickUseItem
-import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.SheetGear
 import java.text.NumberFormat
 import java.util.Locale
@@ -35,11 +34,10 @@ fun myCharacterAfter(current: String?, key: String, on: Boolean): String? = if (
 
 /**
  * What the character is trained with: armor, weapons and tools, a row for
- * each list the sheet has. A weapon or tool takes its record's name when the
- * answer cites it.
+ * each list the sheet has, named from the sheet's IDs.
  */
 fun trainingRows(sheet: CharacterSheet): List<NamedList> = listOfNotNull(
     idNames(sheet.training.armor)?.let { NamedList(R.string.sheet_training_armor, it) },
-    idNames(sheet.training.weapons) { sheet.records[RecordRef("weapon", it)]?.name }?.let { NamedList(R.string.sheet_training_weapons, it) },
-    idNames(sheet.training.tools) { sheet.records[RecordRef("tool", it)]?.name }?.let { NamedList(R.string.sheet_training_tools, it) },
+    idNames(sheet.training.weapons)?.let { NamedList(R.string.sheet_training_weapons, it) },
+    idNames(sheet.training.tools)?.let { NamedList(R.string.sheet_training_tools, it) },
 )

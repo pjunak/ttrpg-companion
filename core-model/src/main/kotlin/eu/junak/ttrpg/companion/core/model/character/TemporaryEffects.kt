@@ -39,30 +39,28 @@ data class EffectCause(
 )
 
 /**
- * A value that temporary play state changes now, as the Engine measured it:
- * [path] as the explanations name it ("derived.armorClass", "saves.STR.total"),
- * [row] the stable key of a list row (an attack's [Attack.key], a caster's
- * class), its [tone] and [causes].
+ * A value that temporary play state changes now, as the play view marks it:
+ * [entry] is the row's ID ("attack:item:sword", "ability:STR"), null for one
+ * of the sheet's own values; [value] names the value on it ("toHit", "save",
+ * "armorClass"); then its [tone] and [causes].
  */
-data class ValueMark(val path: String, val row: String?, val tone: EffectTone, val causes: List<EffectCause>)
+data class ValueMark(val entry: String?, val value: String, val tone: EffectTone, val causes: List<EffectCause>)
 
 /**
- * Reads `evaluation.sheet.temporaryEffects` (Engine 6.6.0 through Character
- * Sheets 6.5.0). Absent means none: an older site, or an answer without an
- * evaluation. A mark with a tone, kind or shape this app does not know is
- * skipped, so a newer Engine cannot break the sheet.
+ * Reads the `marks` of a play view's row or of its vitals. A mark with a
+ * tone, kind or shape this app does not know is skipped, so a newer Engine
+ * cannot break the sheet.
  */
 object TemporaryEffects {
-    fun read(evaluationSheet: JsonObject?): List<ValueMark> =
-        (evaluationSheet?.get("temporaryEffects") as? JsonArray).orEmpty().mapNotNull(::mark)
+    fun marks(entry: String?, marks: JsonArray?): List<ValueMark> = marks.orEmpty().mapNotNull { mark(entry, it) }
 
-    private fun mark(element: JsonElement): ValueMark? {
+    private fun mark(entry: String?, element: JsonElement): ValueMark? {
         val value = element as? JsonObject ?: return null
         val causes = (value["causes"] as? JsonArray ?: return null).map { cause(it) ?: return null }
         if (causes.isEmpty()) return null
         return ValueMark(
-            path = value.text("path") ?: return null,
-            row = value.text("row")?.takeIf(String::isNotEmpty),
+            entry = entry,
+            value = value.text("value") ?: return null,
             tone = tone(value) ?: return null,
             causes = causes,
         )

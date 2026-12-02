@@ -4,7 +4,6 @@ import eu.junak.ttrpg.companion.core.model.HostFormatException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -15,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The sheet view read from the recordings: Bren Ashcroft (the mockup's
+ * The sheet read from recorded play views: Bren Ashcroft (the mockup's
  * paladin), Corin Vale (a warlock with pact slots) and Mira Quill (a wizard).
  */
 class CharacterSheetTest {
@@ -27,12 +26,19 @@ class CharacterSheetTest {
     private fun sheet(name: String) = CharacterSheet.read(answer(name))
 
     private val bren by lazy { sheet("sheet-bren-load") }
+    private val mira by lazy { sheet("load-sheet") }
+    private val corin by lazy { sheet("sheet-corin-load") }
 
     /** Channel Divinity gives one use back on a short rest and all on a long one. */
     private val channelRecharge = listOf(Recharge("short", "1"), Recharge("long", "full"))
+    private val paladin = FeatureSource("class", "paladin", "Paladin", 5)
+
+    /** The hash is the rules data's; the tests only need it to be there. */
+    private fun RecordRef?.plain() = this?.copy(hash = null)
 
     @Test
     fun theHeaderShowsBrenAsTheMockupDoes() {
+        val header = bren.header
         assertEquals(
             SheetHeader(
                 species = "Human",
@@ -44,75 +50,82 @@ class CharacterSheetTest {
                 speed = 30,
                 initiative = 3,
                 inspiration = true,
-                concentration = Concentration("bless", "Bless"),
+                concentration = Concentration("bless", "Bless", RecordRef("spell", "bless")),
                 conditions = listOf(ActiveCondition("poisoned", "Poisoned", 1, active = true, summary = placeholder)),
             ),
-            bren.header,
+            header.copy(concentration = header.concentration!!.copy(record = header.concentration.record.plain())),
         )
+        assertTrue("records carry the hash the sheet saw them at", header.concentration.record!!.hash!!.length == 64)
     }
 
     @Test
     fun combatHasAttacksLimitedUsesTogglesAndHitDice() {
+        val combat = bren.combat
         assertEquals(
             listOf(
                 Attack("Unarmed Strike", 7, "5", "bludgeoning", null, emptyList(), null, false, null, 5, null, key = "unarmed"),
-                Attack("Longsword", 7, "1d8 +4", "slashing", "1d10 +4", listOf("versatile"), "Sap", true, null, 5, "sword", weapon = RecordRef("weapon", "longsword")),
+                Attack("Longsword", 7, "1d8 +4", "slashing", "1d10 +4", listOf("versatile"), "Sap", true, null, 5, "sword", record = RecordRef("weapon", "longsword")),
             ),
-            bren.combat.attacks,
+            combat.attacks.map { it.copy(record = it.record.plain()) },
         )
-        val paladin = FeatureSource("class", "paladin", "Paladin", 5)
+        // Poisoned puts every attack roll at Disadvantage; it is the sheet's net mark.
+        assertEquals(RollMark.DISADVANTAGE, combat.attackRoll)
+        assertNull(mira.combat.attackRoll)
         assertEquals(
             listOf(
-                LimitedUse("lay-on-hands", "Lay on Hands", "pool", ResourceKind.POOL, 25, 25, 0, listOf(Recharge("long", "full")), paladin),
-                LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 2, 0, channelRecharge, paladin),
+                LimitedUse(
+                    "lay-on-hands", "Lay on Hands", "pool", ResourceKind.POOL, 25, 25, 0, listOf(Recharge("long", "full")), paladin,
+                    featureId = "paladin-lay-on-hands", record = RecordRef("feature", "paladin-lay-on-hands"),
+                ),
+                LimitedUse(
+                    "channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 2, 0, channelRecharge, paladin,
+                    featureId = "paladin-channel-divinity", record = RecordRef("feature", "paladin-channel-divinity"),
+                ),
             ),
-            bren.combat.limitedUses,
+            combat.limitedUses.map { it.copy(record = it.record.plain()) },
         )
         assertEquals(
             listOf(
                 FeatureToggle(
-                    "feature:oath-of-devotion-sacred-weapon:sacred-weapon", "Sacred Weapon", false, true, "channel-divinity",
-                    // The trimmed recording has no record of the feature, so the source has no name.
-                    FeatureSource("feature", "oath-of-devotion-sacred-weapon", null, 5),
+                    "feature:oath-of-devotion-sacred-weapon:sacred-weapon", "Sacred Weapon", active = false, available = true, resourceKey = "channel-divinity",
+                    source = FeatureSource("feature", "oath-of-devotion-sacred-weapon", "Sacred Weapon", 5),
+                    featureId = "oath-of-devotion-sacred-weapon", record = RecordRef("feature", "oath-of-devotion-sacred-weapon"),
                 ),
             ),
-            bren.combat.toggles,
+            combat.toggles.map { it.copy(record = it.record.plain()) },
         )
-        assertEquals(listOf(HitDice("hit-dice-d10", "d10", 5, 4, 1)), bren.combat.hitDice)
+        assertEquals(listOf(HitDice("hit-dice-d10", "d10", 5, 4, 1)), combat.hitDice)
     }
 
     @Test
-    fun aToggledFeatureIsActiveAndSpendsItsResource() {
+    fun aToggledFeatureIsActiveAndSpendsItsUse() {
         val on = sheet("sheet-bren-save-toggle-on").combat
         assertTrue(on.toggles.single().active)
-        assertEquals(
-            LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 1, 1, channelRecharge, FeatureSource("class", "paladin", "Paladin", 5)),
-            on.limitedUses[1],
-        )
+        assertEquals(1 to 1, on.limitedUses[1].let { it.left to it.spent })
     }
 
     @Test
-    fun abilitiesSavesAndSkills() {
+    fun abilitiesSkillsAndSenses() {
         val abilities = bren.abilities
+        assertEquals(listOf("STR", "DEX", "CON", "INT", "WIS", "CHA"), abilities.abilities.map { it.id })
         assertEquals(Ability.entries, abilities.abilities.map { it.ability })
-        assertEquals(AbilityRow("STR", Ability.STR, 18, 4, 4, false), abilities.abilities[0])
-        assertEquals(AbilityRow("WIS", Ability.WIS, 12, 1, 4, true), abilities.abilities[4])
-        assertEquals(AbilityRow("CHA", Ability.CHA, 15, 2, 5, true), abilities.abilities[5])
+        assertEquals(4, abilities.abilities.first().modifier)
+        assertEquals(18, abilities.skills.size)
+        assertTrue(abilities.skills.all { it.skill != null })
         assertEquals(3, abilities.proficiencyBonus)
         assertEquals(11, abilities.passivePerception)
-        assertEquals(Skill.entries.toSet(), abilities.skills.map { it.skill }.toSet())
-        assertEquals(SkillRow("athletics", Skill.ATHLETICS, "STR", 7, Proficiency.PROFICIENT, true), abilities.skills.first { it.id == "athletics" })
-
-        // Before he was poisoned, only his chain mail gave a disadvantage: on Stealth.
-        val unpoisoned = sheet("sheet-bren-save-toggle-on").abilities.skills
-        assertEquals(listOf("stealth"), unpoisoned.filter { it.disadvantage }.map { it.id })
-        assertEquals(SkillRow("arcana", Skill.ARCANA, "INT", 10, Proficiency.EXPERTISE, false), sheet("load-sheet").abilities.skills.first { it.id == "arcana" })
+        // Heavy armour puts Stealth at Disadvantage; proficiency is the sheet's word.
+        assertTrue(abilities.skills.first { it.id == "stealth" }.disadvantage)
+        assertTrue(abilities.skills.any { it.proficiency == Proficiency.PROFICIENT })
+        assertTrue(mira.abilities.skills.any { it.proficiency == Proficiency.EXPERTISE })
+        assertEquals(emptyList<Sense>(), abilities.senses)
+        assertEquals(listOf(Sense("darkvision", 60)), mira.abilities.senses)
     }
 
     @Test
-    fun spellsListEveryWayToCastThem() {
+    fun spellsListEveryWayTheServiceOffers() {
         val spells = bren.spells
-        assertEquals(listOf(SpellCaster("paladin", "Paladin", 5, 13, 5, preparedCount = 6, preparedLimit = 6)), spells.casters)
+        assertEquals(listOf(SpellCaster("paladin", "Paladin", 5, 13, 5, 6, 6)), spells.casters)
         assertEquals(listOf(SpellSlot("slot-1", 1, 4, 3, false), SpellSlot("slot-2", 2, 2, 2, false)), spells.slots)
         assertEquals(
             listOf(
@@ -121,70 +134,57 @@ class CharacterSheetTest {
             ),
             spells.spells.map { it.name },
         )
+        val bless = spells.spells.first { it.ref == "bless" }
         assertEquals(
             CastableSpell(
                 ref = "bless", name = "Bless", level = 1, castingTime = "Action", range = "30 feet",
-                duration = "Concentration, up to 1 minute-", school = "Enchantment", summary = placeholder,
-                concentration = true, ritual = false,
-                classes = listOf(ClassCasting("paladin", listOf("slot-1", "slot-2"))), ritualClasses = emptyList(), grants = emptyList(),
-                components = listOf("V", "S", "M"), material = placeholder,
+                duration = "Concentration, up to 1 minute-", school = "Enchantment", concentration = true, ritual = false,
+                options = listOf(
+                    CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "bless", "slot-1"), "slot-1", 1, 3),
+                    CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "bless", "slot-2"), "slot-2", 2, 2),
+                ),
+                components = listOf("V", "S", "M"), material = placeholder, record = RecordRef("spell", "bless"),
             ),
-            spells.spells.first { it.ref == "bless" },
+            bless.copy(record = bless.record.plain()),
         )
+        // A free cast comes first and counts what is left of it; the class's slot follows once.
         val steed = spells.spells.first { it.ref == "find-steed" }
         val charge = "charge:feature:paladin-faithful-steed:find-steed"
-        assertEquals(listOf(ClassCasting("paladin", listOf("slot-2"))), steed.classes)
         assertEquals(
             listOf(
-                GrantedCasting(
-                    "feature:paladin-faithful-steed:find-steed", listOf(charge, "slot-2"), "1/long",
-                    LimitedUse(
-                        charge, "Find Steed (free cast)", "charge", ResourceKind.CHARGE, 1, 1, 0, listOf(Recharge("long", "full")),
-                        FeatureSource("feature", "paladin-faithful-steed", null, 5),
-                    ),
-                    atWill = false,
-                ),
+                CastOption(CastKind.FREE, PlayChange.CastGrantedSpell("feature:paladin-faithful-steed:find-steed", charge), charge, null, 1),
+                CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "find-steed", "slot-2"), "slot-2", 2, 2),
             ),
-            steed.grants,
+            steed.options,
         )
-        val smite = spells.spells.first { it.ref == "divine-smite" }
-        assertEquals("cast only as granted", emptyList<ClassCasting>(), smite.classes)
-        assertEquals(placeholder, smite.castingTime)
-        assertEquals(0, sheet("sheet-bren-save-cast-granted").spells.spells.first { it.ref == "find-steed" }.grants.single().freeUses!!.left)
+        // Once the free cast is spent it stays listed, unavailable.
+        val spent = sheet("sheet-bren-save-cast-granted").spells.spells.first { it.ref == "find-steed" }.options.first()
+        assertEquals(CastKind.FREE to false, spent.kind to spent.available)
+        assertEquals(0, spent.left)
     }
 
     @Test
-    fun pactSlotsCantripsAndAtWillGrants() {
-        val corin = sheet("sheet-corin-load")
-        assertEquals(listOf(SpellSlot("pact-slot", 1, 2, 2, true)), corin.spells.slots)
-        assertEquals(listOf(SpellCaster("warlock", "Warlock", 2, 12, 4, preparedCount = 3, preparedLimit = 3)), corin.spells.casters)
-        val blast = corin.spells.spells.first { it.ref == "eldritch-blast" }
-        assertEquals(0, blast.level)
-        assertEquals(listOf(ClassCasting("warlock", listOf(""))), blast.classes)
-        val armor = corin.spells.spells.first { it.ref == "mage-armor" }.grants.single()
-        assertTrue(armor.atWill)
-        assertEquals(listOf("", "pact-slot"), armor.slots)
-        assertEquals(1, corin.spells.spells.first { it.ref == "burning-hands" }.grants.single().freeUses!!.left)
-        assertEquals(
-            Attack(
-                "Dagger", 4, "1d4 +2", "piercing", null, listOf("finesse", "light", "thrown"), "Nick", false, AttackRange(20, 60, true), 5, "dagger",
-                weapon = RecordRef("weapon", "dagger"),
-            ),
-            corin.combat.attacks.last(),
-        )
-    }
-
-    @Test
-    fun ritualsComeFromTheSpellbook() {
-        val mira = sheet("load-sheet").spells.spells
-        val familiar = mira.first { it.ref == "find-familiar" }
-        assertEquals(listOf("wizard"), familiar.ritualClasses)
-        assertTrue("prepared spells only", familiar.classes.isEmpty())
+    fun ritualsPactSlotsCantripsAndAtWillCasts() {
+        val detect = mira.spells.spells.first { it.ref == "detect-magic" }
+        assertEquals(listOf(CastKind.FREE, CastKind.SLOT, CastKind.SLOT, CastKind.SLOT, CastKind.RITUAL), detect.options.map { it.kind })
+        assertEquals(PlayChange.CastRitual("wizard", "detect-magic"), detect.options.last().change)
+        assertEquals(listOf(1, 2, 3), detect.options.filter { it.kind == CastKind.SLOT }.map { it.level })
+        // A spell in the spellbook that is not prepared can only be cast as a ritual.
+        val familiar = mira.spells.spells.first { it.ref == "find-familiar" }
+        assertEquals(listOf(CastKind.RITUAL), familiar.options.map { it.kind })
         assertTrue(familiar.ritual)
-        val detect = mira.first { it.ref == "detect-magic" }
-        assertEquals(listOf("wizard"), detect.ritualClasses)
-        assertEquals(listOf("wizard"), detect.classes.map { it.classId })
-        assertEquals("charge:species:elf:detect-magic", detect.grants.single().freeUses!!.key)
+
+        assertEquals(listOf(SpellSlot("pact-slot", 1, 2, 2, pact = true)), corin.spells.slots)
+        val byName = corin.spells.spells.associateBy { it.name }
+        assertEquals(listOf(CastOption(CastKind.NO_SLOT, PlayChange.CastSpell("warlock", "eldritch-blast", ""))), byName.getValue("Eldritch Blast").options)
+        assertEquals(0, byName.getValue("Eldritch Blast").level)
+        assertEquals(listOf(CastKind.AT_WILL, CastKind.PACT_SLOT), byName.getValue("Mage Armor").options.map { it.kind })
+        assertEquals(PlayChange.CastSpell("warlock", "hex", "pact-slot"), byName.getValue("Hex").options.single().change)
+        assertEquals(CastKind.PACT_SLOT, byName.getValue("Hex").options.single().kind)
+        // Corin's dagger can be thrown; a warlock cannot use its mastery.
+        val dagger = corin.combat.attacks.first { it.itemId == "dagger" }
+        assertEquals(AttackRange(20, 60, true), dagger.range)
+        assertEquals("Nick" to false, dagger.mastery to dagger.masteryActive)
     }
 
     @Test
@@ -196,315 +196,245 @@ class CharacterSheetTest {
         assertEquals(listOf(Coins("pp", 2), Coins("gp", 87), Coins("ep", 0), Coins("sp", 30), Coins("cp", 12)), gear.coins)
         assertEquals(97.62, gear.carriedPounds!!, 0.001)
         assertEquals(270.0, gear.capacityPounds!!, 0.001)
-        assertEquals(GearItem("rations", "Rations", 6, "carried", "Backpack", RecordRef("gear", "rations")), gear.items.first { it.id == "rations" })
-        assertEquals(GearItem("javelins", "Javelin", 4, "carried", null, RecordRef("weapon", "javelin")), gear.items.first { it.id == "javelins" })
-        assertNull(sheet("sheet-corin-load").gear.offHand)
-    }
-
-    @Test
-    fun theGlanceValuesComeFromTheAnswer() {
-        val mira = sheet("load-sheet")
-        assertEquals(listOf(Sense("darkvision", 60)), mira.abilities.senses)
-        assertEquals(Attunement(count = 0, limit = 3), mira.gear.attunement)
-        assertEquals(9 to 9, mira.spells.casters.single().let { it.preparedCount to it.preparedLimit })
-        // The background's name comes from the answer's evidence; the languages list is there but empty.
-        assertEquals(SheetIdentity(size = "Medium", background = "Sage", languages = emptyList(), speciesId = "elf", backgroundId = "sage"), mira.identity)
-
-        // The trimmed recordings lack these parts: nothing is made up for them.
-        assertEquals(emptyList<Sense>(), bren.abilities.senses)
-        assertNull(bren.gear.attunement)
-    }
-
-    @Test
-    fun featuresSayWhereTheyComeFrom() {
-        assertEquals(SheetFeature("paladin-lay-on-hands", "Lay on Hands", FeatureSource("class", "paladin", "Paladin", 1)), bren.features.first())
-        assertEquals(
-            SheetFeature("oath-of-devotion-sacred-weapon", "Sacred Weapon", FeatureSource("subclass", "oath-of-devotion", "Oath of Devotion", 3)),
-            bren.features.last(),
-        )
-    }
-
-    @Test
-    fun aChosenSubclassIsAFeatureOfItsOwnKind() {
-        assertEquals("subclass", bren.features.first { it.id == "oath-of-devotion" }.kind)
-        assertEquals("feature", bren.features.first().kind)
-    }
-
-    @Test
-    fun theRecordsAnAnswerCitesCarryTheirTextAndFacts() {
-        val mira = sheet("load-sheet")
-        val dagger = RecordRef("weapon", "dagger")
-        assertEquals(RulesRecord(dagger, "Dagger", placeholder, weight = "1 lb.", cost = "2 GP"), mira.records[dagger])
-        assertEquals(placeholder, mira.records.getValue(RecordRef("feat", "magic-initiate")).excerpt)
-        assertEquals("a magic item has neither weight nor cost", null, mira.records.getValue(RecordRef("magic-item", "potion-of-healing")).weight)
-        // Items, attacks, features and feats name their records.
-        assertEquals(RecordRef("weapon", "quarterstaff"), mira.gear.items.first { it.id == "staff" }.reference)
-        assertEquals(RecordRef("weapon", "quarterstaff"), mira.combat.attacks.first { it.itemId == "staff" }.weapon)
-        assertNull("an unarmed strike has no weapon", mira.combat.attacks.first().weapon)
-        assertTrue(mira.features.all { RecordRef(it.kind, it.id) in mira.records })
-        assertEquals(listOf(SheetFeat("magic-initiate", "Magic Initiate", 1)), mira.feats)
-        // A free cast names the feat that grants it, as the sheet words it.
-        val featherFall = mira.spells.spells.first { it.ref == "feather-fall" }.grants.single().freeUses!!
-        assertEquals(FeatureSource("feat", "magic-initiate", "Magic Initiate", 5), featherFall.source)
-    }
-
-    @Test
-    fun trainingAndDefencesAreTheSheetsLists() {
-        val mira = sheet("load-sheet")
-        assertEquals(SheetTraining(armor = emptyList(), weapons = listOf("simple"), tools = listOf("calligraphers-supplies")), mira.training)
-        assertEquals(SheetDefences(), mira.defences)
-        val warded = CharacterSheet.read(
-            edited("sheet-bren-load") {
-                it + mapOf(
-                    "resistances" to JsonArray(listOf(JsonPrimitive("fire"))),
-                    "conditionImmunities" to JsonArray(listOf(JsonPrimitive("frightened"))),
-                )
-            },
-        )
-        assertEquals(SheetDefences(resistances = listOf("fire"), conditionImmunities = listOf("frightened")), warded.defences)
-        // The trimmed recording has no training: nothing is made up for it.
-        assertEquals(SheetTraining(), bren.training)
-    }
-
-    @Test
-    fun anItemKeepsItsAttunementAndNotes() {
-        val answer = Recordings.read("sheet-bren-load").result.jsonObject
-        val state = answer.getValue("state").jsonObject
-        val inputs = state.getValue("inputs").jsonObject
-        val play = inputs.getValue("play").jsonObject
-        val items = (play.getValue("inventory") as JsonArray).map { item ->
-            val entry = item.jsonObject
-            if ((entry.getValue("id") as JsonPrimitive).content == "sword") {
-                JsonObject(entry + mapOf("attuned" to JsonPrimitive(true), "notes" to JsonPrimitive(" Found in the crypt. "), "reference" to JsonNull))
-            } else {
+        assertEquals(Attunement(count = 0, limit = 3), gear.attunement)
+        val rations = gear.items.first { it.id == "rations" }
+        assertEquals(GearItem("rations", "Rations", 6, "carried", "Backpack", RecordRef("gear", "rations")), rations.copy(reference = rations.reference.plain()))
+        assertEquals(RecordRef("weapon", "javelin"), gear.items.first { it.id == "javelins" }.reference.plain())
+        assertNull(gear.items.first { it.id == "javelins" }.container)
+        assertNull(corin.gear.offHand)
+        // An item's notes and attunement are the player's own.
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val noted = edited(result) { entry ->
+            if (id(entry) != "item:sword") {
                 entry
+            } else {
+                entry + ("item" to JsonObject(entry.getValue("item").jsonObject + mapOf("attuned" to JsonPrimitive(true), "notes" to JsonPrimitive(" Found in the crypt. "))))
             }
         }
-        val changed = JsonObject(answer + ("state" to JsonObject(state + ("inputs" to JsonObject(inputs + ("play" to JsonObject(play + ("inventory" to JsonArray(items)))))))))
-        val sword = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft")).gear.items.first { it.id == "sword" }
-        assertEquals(GearItem("sword", "Longsword", 1, "equipped", null, reference = null, attuned = true, notes = "Found in the crypt."), sword)
+        val sword = CharacterSheet.read(noted).gear.items.first { it.id == "sword" }
+        assertEquals(true to "Found in the crypt.", sword.attuned to sword.notes)
     }
 
     @Test
-    fun aRechargeTheRulesWorkOutAnotherWayHasNoAmount() {
-        val read = CharacterSheet.read(
-            edited("sheet-bren-load") { sheet ->
-                sheet + ("resources" to JsonArray(listOf(json("""{"key":"x","name":"X","kind":"pool","max":2,"remaining":2,"spent":0,"recharge":[{"on":"long","amount":{"abilityMod":"CHA"}},{"on":"short","amount":"halfLevel"}]}"""))))
-            },
+    fun identityFeaturesFeatsTrainingAndDefences() {
+        val identity = mira.identity
+        assertEquals(
+            SheetIdentity("Medium", "Sage", emptyList(), "elf", "sage", RecordRef("species", "elf"), RecordRef("background", "sage")),
+            identity.copy(speciesRecord = identity.speciesRecord.plain(), backgroundRecord = identity.backgroundRecord.plain()),
         )
-        assertEquals(listOf(Recharge("long", null), Recharge("short", "halfLevel")), read.combat.limitedUses.single().recharge)
+        val first = bren.features.first()
+        assertEquals(
+            SheetFeature("paladin-lay-on-hands", "Lay on Hands", FeatureSource("class", "paladin", "Paladin", 1), "feature", RecordRef("feature", "paladin-lay-on-hands")),
+            first.copy(record = first.record.plain()),
+        )
+        assertEquals(FeatureSource("subclass", "oath-of-devotion", "Oath of Devotion", 3), bren.features.last().source)
+        // A chosen subclass is a feature whose record is the subclass.
+        assertEquals("subclass", bren.features.first { it.id == "oath-of-devotion" }.kind)
+        assertTrue(bren.features.all { it.record != null })
+        assertEquals(listOf("savage-attacker", "defense", "alert"), bren.feats.map { it.id })
+        assertEquals(SheetFeat("alert", "Alert", 1, RecordRef("feat", "alert")), bren.feats.last().let { it.copy(record = it.record.plain()) })
+        assertEquals(SheetTraining(listOf("light", "medium", "heavy", "shield"), listOf("simple", "martial"), listOf("playing-cards")), bren.training)
+        assertEquals(SheetTraining(emptyList(), listOf("simple"), listOf("calligraphers-supplies")), mira.training)
+        assertEquals(SheetDefences(), bren.defences)
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        val warded = JsonObject(view + ("defences" to json("""{"resistances":["fire"],"damageImmunities":[],"conditionImmunities":["frightened"]}""")))
+        assertEquals(
+            SheetDefences(resistances = listOf("fire"), conditionImmunities = listOf("frightened")),
+            CharacterSheet.read(CharacterAnswer.parse(JsonObject(result + ("view" to warded)), "bren-ashcroft")).defences,
+        )
     }
 
     @Test
-    fun aRecordsTextIsKnownToBeCut() {
-        val ref = RecordRef("spell", "wish")
-        assertTrue(RulesRecord(ref, "Wish", "a".repeat(RULES_TEXT_LIMIT) + "…").cut)
-        assertTrue("characters, not UTF-16 units", RulesRecord(ref, "Wish", "😀".repeat(RULES_TEXT_LIMIT) + "…").cut)
-        assertTrue("a short text may end in an ellipsis of its own", !RulesRecord(ref, "Wish", "And then…").cut)
-        assertTrue(!RulesRecord(ref, "Wish", "a".repeat(RULES_TEXT_LIMIT)).cut)
-        assertTrue(!RulesRecord(ref, "Wish").cut)
-    }
-
-    @Test
-    fun conditionOptionsComeFromTheEvaluation() {
+    fun conditionOptionsComeFromTheCurrentRules() {
         assertEquals(15, bren.conditionOptions.size)
         assertEquals(ConditionOption("blinded", "Blinded", 1, true, placeholder), bren.conditionOptions.first())
         assertEquals(6, bren.conditionOptions.first { it.id == "exhaustion" }.maximumLevel)
     }
 
     @Test
-    fun anAnswerWithoutEvaluationKeepsTheLastOptions() {
+    fun anAnswerWithoutTheCurrentRulesShowsTheSavedSheetAndBorrowsTheLastOptions() {
         val refused = answer("sheet-bren-save-refused")
-        assertNull(refused.evaluation)
+        assertNull(refused.play)
         val alone = CharacterSheet.read(refused)
-        assertTrue(alone.spells.spells.isEmpty() && alone.conditionOptions.isEmpty())
-        assertEquals("the saved sheet still reads", bren.header, alone.header)
+        assertTrue(alone.spells.spells.isEmpty() && alone.conditionOptions.isEmpty() && alone.marks.isEmpty())
+        // The saved rows are all there: slots, uses and hit dice as they were saved.
+        val before = sheet("sheet-bren-save-cast-granted")
+        assertEquals(before.header, alone.header)
+        assertEquals(before.spells.slots, alone.spells.slots)
+        assertEquals(before.combat.limitedUses, alone.combat.limitedUses)
+        assertEquals(before.gear.items, alone.gear.items)
+        // Nothing can be switched or used from a sheet shown without the rules.
+        assertTrue(alone.combat.toggles.none { it.available } && alone.gear.quickUse.none { it.available })
 
-        val withLast = CharacterSheet.read(refused, answer("sheet-bren-load").evaluation)
-        assertEquals(bren, withLast)
+        val lent = CharacterSheet.read(refused, answer("sheet-bren-save-cast-granted").play)
+        assertEquals(before.spells, lent.spells)
+        assertEquals(before.conditionOptions, lent.conditionOptions)
+        assertTrue("a lent view's marks are of another moment", lent.marks.isEmpty())
     }
 
     @Test
-    fun unknownFieldsAndIdsAreKept() {
-        val read = CharacterSheet.read(
-            edited("sheet-bren-load") { sheet ->
-                sheet + mapOf(
-                    "newPart" to JsonPrimitive(1),
-                    "abilities" to JsonObject(sheet.getValue("abilities").jsonObject + ("LCK" to json("""{"score":11,"mod":0,"base":11,"bonus":0}"""))),
-                    "skills" to JsonObject(sheet.getValue("skills").jsonObject + ("astrology" to json("""{"ability":"INT","mod":-1,"total":-1,"proficient":false,"expertise":false,"glow":true}"""))),
-                    "resources" to JsonArray(sheet.getValue("resources") as JsonArray + json("""{"key":"rage","name":"Rage","kind":"fury","max":3,"remaining":3,"spent":0,"recharge":[],"source":{"type":"class"}}""")),
-                    "conditions" to JsonArray(listOf(json("""{"id":"dazed","name":"Dazed","level":1,"status":"active","summary":"x","aura":"red"}"""))),
-                )
-            },
-        )
-        assertEquals(AbilityRow("LCK", null, 11, 0, 0, false), read.abilities.abilities.last())
-        assertEquals(SkillRow("astrology", null, "INT", -1, Proficiency.NONE, false), read.abilities.skills.last())
-        assertEquals(LimitedUse("rage", "Rage", "fury", null, 3, 3, 0, source = FeatureSource("class", null, null, null)), read.combat.limitedUses.last())
-        assertEquals(listOf(ActiveCondition("dazed", "Dazed", 1, true, "x")), read.header.conditions)
-    }
-
-    @Test
-    fun absentPartsAreEmpty() {
-        val read = CharacterSheet.read(
-            edited("sheet-bren-load") { it - setOf("weapons", "resources", "activations", "spellcasting", "storage", "features", "quickUse", "concentration") },
-        )
-        assertTrue(read.combat.attacks.isEmpty() && read.combat.limitedUses.isEmpty() && read.combat.hitDice.isEmpty())
-        assertTrue(read.spells.casters.isEmpty() && read.spells.slots.isEmpty() && read.features.isEmpty() && read.gear.quickUse.isEmpty())
-        assertNull(read.header.concentration)
-        assertEquals("Backpack is only a container name the sheet has", "backpack", read.gear.items.first { it.id == "rations" }.container)
-    }
-
-    @Test
-    fun aPartOfTheWrongShapeIsAFormatError() {
-        val broken = listOf<(JsonObject) -> Map<String, JsonElement>>(
-            { it + ("weapons" to JsonObject(emptyMap())) },
-            { it + ("skills" to JsonObject(mapOf("stealth" to JsonPrimitive(3)))) },
-            { it + ("resources" to JsonArray(listOf(json("""{"key":"x","name":"X","kind":"pool","max":"2","remaining":2,"spent":0}""")))) },
-            { it + ("resources" to JsonArray(listOf(json("""{"name":"X","kind":"pool","max":2,"remaining":2,"spent":0}""")))) },
-            { it + ("inspiration" to JsonPrimitive("yes")) },
-            { it + ("hands" to json("""{"main":"sword","off":{},"grip":"one"}""")) },
-        )
-        for (edit in broken) assertThrows(HostFormatException::class.java) { CharacterSheet.read(edited("sheet-bren-load", edit)) }
-        val badSlots = Recordings.read("sheet-bren-load").result.jsonObject.let { result ->
-            val evaluation = result.getValue("evaluation").jsonObject
-            val options = evaluation.getValue("spellOptions").jsonObject
-            val caster = (options.getValue("classes") as JsonArray).first().jsonObject
-            val broken = JsonObject(caster + ("castSlots" to json("""{"bless":"slot-1"}""")))
-            JsonObject(result + ("evaluation" to JsonObject(evaluation + ("spellOptions" to JsonObject(options + ("classes" to JsonArray(listOf(broken))))))))
-        }
-        assertThrows(HostFormatException::class.java) { CharacterSheet.read(CharacterAnswer.parse(badSlots, "bren-ashcroft")) }
-    }
-
-    @Test
-    fun marksComeFromTheEvaluationOnly() {
-        val answer = answer("sheet-bren-marks")
-        val marks = CharacterSheet.read(answer).marks
-        assertEquals(37, marks.size)
+    fun marksNameTheRowAndTheValueTheyChange() {
+        val marks = sheet("sheet-bren-marks").marks
+        assertEquals(36, marks.size)
         assertEquals(
-            ValueMark("derived.speed", null, EffectTone.PENALTY, listOf(
+            ValueMark(null, "speed", EffectTone.PENALTY, listOf(
                 EffectCause(CauseKind.CONDITION, "exhaustion", "Exhaustion", "Exhaustion", 2, EffectTone.PENALTY, listOf(EffectChange(ChangeKind.ADD, -10, true))),
             )),
-            marks.single { it.path == "derived.speed" },
+            marks.single { it.entry == null && it.value == "speed" },
         )
-        val sword = marks.single { it.path == "weapons.attackBonus" && it.row == "item:sword" }
+        val sword = marks.single { it.entry == "attack:item:sword" && it.value == "toHit" }
         assertEquals(EffectTone.MIXED, sword.tone)
         assertEquals(listOf(CauseKind.CONDITION, CauseKind.CONDITION, CauseKind.ACTIVE_FEATURE), sword.causes.map { it.kind })
         assertEquals(EffectChange(ChangeKind.ADD, -4, false), sword.causes.single { it.id == "exhaustion" }.changes.single())
-        assertEquals(CauseKind.TIMED_GRANT, marks.single { it.path == "derived.armorClass" }.causes.single().kind)
-        // Rows are named by the Engine's key, which the attacks carry too.
-        assertEquals(listOf("unarmed", "item:sword"), CharacterSheet.read(answer).combat.attacks.map { it.key })
-        // Poisoned puts every attack roll at Disadvantage; the net mark is the sheet's, not a mark's.
-        assertEquals(RollMark.DISADVANTAGE, CharacterSheet.read(answer).combat.attackRoll)
-        assertEquals(null, sheet("load-sheet").combat.attackRoll)
-        // The saved projection never holds marks; an answer without them reads none.
-        assertEquals(null, answer.state!!.projection.sheet["temporaryEffects"])
-        assertEquals(emptyList<ValueMark>(), sheet("load-sheet").marks)
-        // The phone's copy keeps the answer with its evaluation, so a copy shown offline keeps its marks.
-        assertEquals(CharacterSheet.read(answer).marks, CharacterSheet.read(CharacterAnswer.parse(answer.toJson(), answer.key)).marks)
-        // An answer without its own evaluation shows none, even when the caller lends the last one.
-        assertEquals(emptyList<ValueMark>(), CharacterSheet.read(answer.copy(evaluation = null), answer.evaluation).marks)
-    }
-
-    @Test
-    fun theAttackRollMarkIsTheSheetsNetMark() {
-        fun roll(advantage: Boolean, disadvantage: Boolean) = CharacterSheet.read(
-            edited("sheet-bren-load") { it + mapOf("attackAdvantage" to JsonPrimitive(advantage), "attackDisadvantage" to JsonPrimitive(disadvantage)) },
-        ).combat.attackRoll
-        assertEquals(RollMark.ADVANTAGE, roll(advantage = true, disadvantage = false))
-        assertEquals(RollMark.DISADVANTAGE, roll(advantage = false, disadvantage = true))
-        assertEquals(null, roll(advantage = false, disadvantage = false))
-        assertEquals("the Engine cancels them; both would be no mark", null, roll(advantage = true, disadvantage = true))
+        assertEquals(CauseKind.TIMED_GRANT, marks.single { it.entry == null && it.value == "armorClass" }.causes.single().kind)
+        assertTrue(marks.any { it.entry == "ability:STR" && it.value == "modifier" })
+        assertTrue(marks.any { it.entry == "caster:paladin" && it.value == "spellAttack" })
+        assertEquals(emptyList<ValueMark>(), mira.marks)
+        // The phone's copy keeps the answer with its view, so a copy shown offline keeps its marks.
+        val answer = answer("sheet-bren-marks")
+        assertEquals(marks, CharacterSheet.read(CharacterAnswer.parse(answer.toJson(), answer.key)).marks)
     }
 
     @Test
     fun aMarkThisAppCannotReadIsSkipped() {
         fun mark(tone: String, kind: String, change: String) = Json.parseToJsonElement(
-            """{"path":"derived.speed","tone":"$tone","causes":[{"kind":"$kind","id":"a","name":"A","tone":"penalty","changes":[{"kind":"$change","value":-5,"included":true}]}]}""",
+            """{"value":"speed","tone":"$tone","causes":[{"kind":"$kind","id":"a","name":"A","tone":"penalty","changes":[{"kind":"$change","value":-5,"included":true}]}]}""",
         )
-        val sheet = JsonObject(mapOf("temporaryEffects" to JsonArray(listOf(
+        val marks = JsonArray(listOf(
             mark("penalty", "condition", "add"),
             mark("radiant", "condition", "add"),
             mark("penalty", "weather", "add"),
             mark("penalty", "condition", "halve"),
             JsonPrimitive("broken"),
-        ))))
-        assertEquals(listOf("derived.speed"), TemporaryEffects.read(sheet).map { it.path })
-        assertEquals(emptyList<ValueMark>(), TemporaryEffects.read(JsonObject(mapOf("temporaryEffects" to JsonPrimitive(3)))))
-        assertEquals(emptyList<ValueMark>(), TemporaryEffects.read(null))
+            json("""{"value":"speed","tone":"penalty","causes":[]}"""),
+        ))
+        assertEquals(
+            listOf(ValueMark("attack:unarmed", "speed", EffectTone.PENALTY, listOf(
+                EffectCause(CauseKind.CONDITION, "a", "A", null, null, EffectTone.PENALTY, listOf(EffectChange(ChangeKind.ADD, -5, true))),
+            ))),
+            TemporaryEffects.marks("attack:unarmed", marks),
+        )
+        assertEquals(emptyList<ValueMark>(), TemporaryEffects.marks(null, null))
     }
 
-    /** Every field the view reads is declared in the pinned schemas. */
     @Test
-    fun theViewReadsOnlyDeclaredFields() {
-        val response = Recordings.responseSchema().getValue("\$defs").jsonObject
-        val request = Recordings.schema().getValue("\$defs").jsonObject
-        val read = mapOf(
-            response to mapOf(
-                "Sheet" to listOf("species", "classes", "derived", "inspiration", "concentration", "conditions", "weapons", "resources", "activations", "abilities", "saves", "skills", "spellcasting", "quickUse", "hands", "storage", "carrying", "features", "feats", "proficiencies", "resistances", "damageImmunities", "conditionImmunities", "temporaryEffects", "attackAdvantage", "attackDisadvantage"),
-                "RecordIdentity" to listOf("id", "name"),
-                "SheetClass" to listOf("classId", "name", "level", "subclass"),
-                "Derived" to listOf("maxHp", "armorClass", "speed", "initiative", "proficiencyBonus", "passivePerception"),
-                "SheetConcentration" to listOf("ref", "name"),
-                "SheetCondition" to listOf("id", "name", "level", "status", "summary"),
-                "Attack" to listOf("name", "attackBonus", "damage", "damageType", "versatileDamage", "properties", "mastery", "masteryActive", "range", "reach", "itemId", "featureAttack", "unarmed", "ref"),
-                "WeaponRange" to listOf("normal", "long", "thrown"),
-                "TemporaryEffect" to listOf("path", "row", "tone", "causes"),
-                "EffectCause" to listOf("kind", "id", "name", "labelKey", "level", "tone", "changes"),
-                "EffectChange" to listOf("kind", "value", "included"),
-                "Resource" to listOf("key", "name", "kind", "max", "remaining", "spent", "die", "level", "source", "recharge"),
-                "Recharge" to listOf("on", "amount"),
-                "Source" to listOf("type", "id", "level", "name"),
-                "Activation" to listOf("key", "name", "active", "available", "resource", "source"),
-                "ActivationResource" to listOf("key"),
-                "AbilityScore" to listOf("score", "mod"),
-                "SaveRow" to listOf("total", "proficient"),
-                "SkillRow" to listOf("ability", "total", "proficient", "expertise", "disadvantage"),
-                "Spellcasting" to listOf("perClass"),
-                "Caster" to listOf("classId", "level", "saveDC", "spellAttack"),
-                "QuickUsePin" to listOf("itemId", "name", "quantity", "available", "location"),
-                "SheetHands" to listOf("main", "off"),
-                "HandSlot" to listOf("itemId", "name", "active"),
-                "SheetStorage" to listOf("containers"),
-                "StorageContainer" to listOf("id", "name", "itemIds"),
-                "Carrying" to listOf("weightLb", "capacityLb"),
-                "SheetFeature" to listOf("id", "name", "source", "kind"),
-                "SheetFeat" to listOf("id", "name", "count"),
-                "Proficiencies" to listOf("armor", "weapons", "tools"),
-                "Evidence" to listOf("reference", "name", "summary", "facts"),
-                "Reference" to listOf("kind", "id"),
-                "Result" to listOf("spellOptions", "guidance"),
-                "SpellOptions" to listOf("classes", "granted"),
-                "CasterOptions" to listOf("classId", "castSlots", "ritualIds"),
-                "SpellGrantOptions" to listOf("ref", "key", "name", "level", "slots", "free", "atWill"),
-                "Guidance" to listOf("conditions"),
-                "ConditionGuidance" to listOf("options"),
-                "ConditionOption" to listOf("id", "name", "maximumLevel", "canAdd", "summary"),
-            ),
-            request to mapOf(
-                "Inputs" to listOf("play", "build"),
-                "Build" to listOf("background"),
-                "Play" to listOf("hp", "temporaryHp", "currency", "inventory"),
-                "Item" to listOf("id", "name", "quantity", "location", "containerId", "reference", "attuned", "notes"),
-                "Reference" to listOf("kind", "id"),
+    fun unknownRowsAndIdsAreKeptOrSkippedNotFatal() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        val entries = view.getValue("entries") as JsonArray
+        val more = JsonArray(
+            entries + listOf(
+                json("""{"id":"mount:steed","kind":"mount","name":"Steed","mount":{"speed":60}}"""),
+                json("""{"id":"ability:LCK","kind":"ability","name":"LCK","ability":{"score":11,"modifier":0,"save":0,"saveProficient":false}}"""),
+                json("""{"id":"skill:astrology","kind":"skill","name":"astrology","skill":{"ability":"INT","bonus":-1,"training":"none","glow":true}}"""),
+                json("""{"id":"use:rage","kind":"use","name":"Rage","use":{"resource":"fury","maximum":3,"left":3,"spent":0,"recharge":[{"on":"long","amount":{"abilityMod":"CHA"}},{"on":"dawn","amount":"halfLevel"}],"source":{"type":"class"}}}"""),
             ),
         )
-        for ((defs, types) in read) {
-            for ((type, fields) in types) {
-                val declared = defs.getValue(type).jsonObject.getValue("properties").jsonObject.keys
-                assertTrue("$type lacks ${fields - declared}", declared.containsAll(fields))
-            }
+        val changed = JsonObject(result + ("view" to JsonObject(view + mapOf("entries" to more, "newPart" to JsonPrimitive(1)))))
+        val read = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft"))
+        assertEquals(AbilityRow("LCK", null, 11, 0, 0, false), read.abilities.abilities.last())
+        assertEquals(SkillRow("astrology", null, "INT", -1, Proficiency.NONE, false), read.abilities.skills.last())
+        // A use of a kind the app does not know stays a limited use; a recharge the rules work out another way has no amount.
+        assertEquals(
+            LimitedUse("rage", "Rage", "fury", null, 3, 3, 0, listOf(Recharge("long", null), Recharge("dawn", "halfLevel")), FeatureSource("class", null, null, null)),
+            read.combat.limitedUses.last(),
+        )
+        assertEquals(bren.combat.attacks, read.combat.attacks)
+    }
+
+    @Test
+    fun absentPartsAreEmpty() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        val bare = JsonObject(view - setOf("gear", "training", "defences", "identity", "conditionOptions") + ("entries" to JsonArray(emptyList())))
+        val read = CharacterSheet.read(CharacterAnswer.parse(JsonObject(result + ("view" to bare)), "bren-ashcroft"))
+        assertTrue(read.combat.attacks.isEmpty() && read.combat.limitedUses.isEmpty() && read.combat.hitDice.isEmpty() && read.combat.toggles.isEmpty())
+        assertTrue(read.spells.casters.isEmpty() && read.spells.slots.isEmpty() && read.features.isEmpty() && read.gear.quickUse.isEmpty())
+        assertNull(read.header.concentration)
+        assertNull(read.gear.carriedPounds)
+        assertNull(read.gear.attunement)
+        assertEquals(SheetIdentity(null, null, emptyList()), read.identity)
+        assertEquals(31, read.header.hitPoints)
+    }
+
+    @Test
+    fun aPartOfTheWrongShapeIsAFormatError() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        fun read(changed: Map<String, JsonElement>) = CharacterSheet.read(CharacterAnswer.parse(JsonObject(result + ("view" to JsonObject(changed))), "bren-ashcroft"))
+        val broken = listOf(
+            view + ("entries" to JsonObject(emptyMap())),
+            view - "vitals",
+            view + ("vitals" to JsonObject(view.getValue("vitals").jsonObject + ("hitPoints" to JsonPrimitive("31")))),
+            view + ("entries" to JsonArray(listOf(json("""{"kind":"attack","name":"X","attack":{}}""")))),
+            view + ("entries" to JsonArray(listOf(json("""{"id":"use:x","kind":"use","name":"X","use":{"resource":"pool","maximum":"2","left":2}}""")))),
+            view + ("entries" to JsonArray(listOf(json("""{"id":"use:x","kind":"use","name":"X"}""")))),
+            view + ("entries" to JsonArray(listOf(json("""{"id":"item:x","kind":"item","name":"X","item":{"quantity":1,"location":"carried"},"record":{"kind":"gear"}}""")))),
+        )
+        for (changed in broken) assertThrows(HostFormatException::class.java) { read(changed) }
+    }
+
+    /** Every member the reader takes from a play answer is declared in the pinned response schema. */
+    @Test
+    fun theReaderTakesOnlyDeclaredMembers() {
+        val schema = Recordings.responseSchema()
+        val defs = schema.getValue("\$defs").jsonObject
+        assertTrue(schema.getValue("properties").jsonObject.keys.containsAll(listOf("contractVersion", "status", "message", "key", "revision", "role", "rulesChanged", "view", "inputs")))
+        val read = mapOf(
+            "View" to listOf("contractVersion", "playable", "ready", "identity", "vitals", "gear", "training", "defences", "entries", "conditionOptions"),
+            "ViewEntry" to listOf(
+                "id", "kind", "name", "record", "links", "marks", "commands", "ability", "skill", "sense", "attack", "use", "slot", "hitDice", "switch",
+                "concentration", "condition", "caster", "spell", "item", "feature", "feat", "coin",
+            ),
+            "ViewRecord" to listOf("kind", "id", "hash"),
+            "ViewMark" to listOf("value", "tone", "causes"),
+            "ViewCommand" to listOf("operation", "key", "classId", "ref", "slot", "way", "spends", "available"),
+            "ViewIdentity" to listOf("species", "background", "size", "classes", "languages"),
+            "ViewNamed" to listOf("id", "name", "record"),
+            "ViewClass" to listOf("classId", "name", "level", "subclass"),
+            "ViewVitals" to listOf("hitPoints", "maxHitPoints", "temporaryHitPoints", "armorClass", "speed", "initiative", "proficiencyBonus", "passivePerception", "inspiration", "marks"),
+            "ViewGear" to listOf("carrying", "attunement"),
+            "ViewCarrying" to listOf("weightLb", "capacityLb"),
+            "ViewAttunement" to listOf("count", "limit"),
+            "ViewTraining" to listOf("armor", "weapons", "tools"),
+            "ViewDefences" to listOf("resistances", "damageImmunities", "conditionImmunities"),
+            "ViewConditionOption" to listOf("id", "name", "summary", "maximumLevel", "canAdd"),
+            "ViewSource" to listOf("type", "id", "name", "level"),
+            "ViewAbility" to listOf("score", "modifier", "save", "saveProficient"),
+            "ViewSkill" to listOf("ability", "bonus", "training", "roll"),
+            "ViewSense" to listOf("range"),
+            "ViewAttack" to listOf("toHit", "roll", "damage", "damageType", "versatileDamage", "properties", "mastery", "masteryUsable", "reach", "range"),
+            "ViewRange" to listOf("normal", "long", "thrown"),
+            "ViewUse" to listOf("resource", "maximum", "left", "spent", "recharge", "source"),
+            "ViewSlot" to listOf("level", "maximum", "left", "pact"),
+            "ViewHitDice" to listOf("die", "maximum", "left", "spent"),
+            "ViewSwitch" to listOf("active", "source"),
+            "ViewConcentration" to listOf("ref"),
+            "ViewCondition" to listOf("level", "active", "summary"),
+            "ViewCaster" to listOf("level", "saveDC", "spellAttack", "preparedCount", "preparedLimit"),
+            "ViewSpell" to listOf("level", "school", "castingTime", "range", "duration", "components", "material", "concentration", "ritual"),
+            "ViewItem" to listOf("quantity", "location", "hand", "container", "attuned", "quickUse", "notes"),
+            "ViewFeature" to listOf("source"),
+            "ViewFeat" to listOf("count"),
+            "ViewCoin" to listOf("amount"),
+            "Recharge" to listOf("on", "amount"),
+        )
+        for ((type, fields) in read) {
+            val declared = defs.getValue(type).jsonObject.getValue("properties").jsonObject.keys
+            assertTrue("$type lacks ${fields - declared}", declared.containsAll(fields))
         }
     }
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
 
-    /** [name]'s answer with its saved sheet changed by [edit]. */
-    private fun edited(name: String, edit: (JsonObject) -> Map<String, JsonElement>): CharacterAnswer {
-        val result = Recordings.read(name).result.jsonObject
-        val state = result.getValue("state").jsonObject
-        val projection = state.getValue("projection").jsonObject
-        val sheet = JsonObject(edit(projection.getValue("sheet").jsonObject))
-        val changed: JsonElement = JsonObject(result + ("state" to JsonObject(state + ("projection" to JsonObject(projection + ("sheet" to sheet))))))
-        return CharacterAnswer.parse(changed, result.getValue("key").let { (it as JsonPrimitive).content })
+    private fun id(entry: JsonObject): String = (entry.getValue("id") as JsonPrimitive).content
+
+    /** [result]'s answer with each row of its view changed by [edit]. */
+    private fun edited(result: JsonObject, edit: (JsonObject) -> Map<String, JsonElement>): CharacterAnswer {
+        val view = result.getValue("view").jsonObject
+        val entries = JsonArray((view.getValue("entries") as JsonArray).map { JsonObject(edit(it.jsonObject)) })
+        val key = (result.getValue("key") as JsonPrimitive).content
+        return CharacterAnswer.parse(JsonObject(result + ("view" to JsonObject(view + ("entries" to entries)))), key)
     }
 }

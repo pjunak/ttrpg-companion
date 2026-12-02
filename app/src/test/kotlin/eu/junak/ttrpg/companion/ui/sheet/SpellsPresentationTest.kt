@@ -1,12 +1,10 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
+import eu.junak.ttrpg.companion.core.model.character.CastKind
+import eu.junak.ttrpg.companion.core.model.character.CastOption
 import eu.junak.ttrpg.companion.core.model.character.CastableSpell
-import eu.junak.ttrpg.companion.core.model.character.ClassCasting
 import eu.junak.ttrpg.companion.core.model.character.Concentration
-import eu.junak.ttrpg.companion.core.model.character.GrantedCasting
-import eu.junak.ttrpg.companion.core.model.character.LimitedUse
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
-import eu.junak.ttrpg.companion.core.model.character.ResourceKind
 import eu.junak.ttrpg.companion.core.model.character.SheetSpells
 import eu.junak.ttrpg.companion.core.model.character.SpellCaster
 import eu.junak.ttrpg.companion.core.model.character.SpellSlot
@@ -21,16 +19,11 @@ class SpellsPresentationTest {
     private val paladin = SpellCaster("paladin", "Paladin", 5, 13, 5)
     private val slots = listOf(SpellSlot("slot-1", 1, 4, 3, false), SpellSlot("slot-2", 2, 2, 0, false))
 
-    private fun spell(
-        ref: String,
-        level: Int = 1,
-        concentration: Boolean = false,
-        classes: List<ClassCasting> = emptyList(),
-        rituals: List<String> = emptyList(),
-        grants: List<GrantedCasting> = emptyList(),
-    ) = CastableSpell(ref, ref, level, "Action", "30 feet", null, null, null, concentration, rituals.isNotEmpty(), classes, rituals, grants)
+    private fun spell(ref: String, level: Int = 1, concentration: Boolean = false, options: List<CastOption> = emptyList()) =
+        CastableSpell(ref, ref, level, "Action", "30 feet", null, null, concentration, ritual = false, options = options)
 
-    private fun charge(key: String, left: Int) = LimitedUse(key, "free cast", "charge", ResourceKind.CHARGE, 1, left, 1 - left)
+    private fun slot(ref: String, key: String, level: Int, left: Int) =
+        CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", ref, key), key, level, left, available = left > 0)
 
     @Test
     fun levelsReadAsRomanNumeralsAndTriggersAreShortened() {
@@ -42,68 +35,20 @@ class SpellsPresentationTest {
     }
 
     @Test
-    fun aClassSpellOffersEachSlotWithWhatIsLeft() {
-        val cure = spell("cure-wounds", classes = listOf(ClassCasting("paladin", listOf("slot-1", "slot-2"))))
-        val options = castOptions(cure, slots, listOf(paladin))
-        assertEquals(
-            listOf(
-                CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "cure-wounds", "slot-1"), "slot-1", 1, 3),
-                CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "cure-wounds", "slot-2"), "slot-2", 2, 0),
-            ),
-            options,
-        )
-        assertFalse("no level II slot is left", options[1].available)
-        assertEquals("the only usable one starts chosen", options[0], preselectedOption(options))
+    fun theOnlyUsableWayToCastStartsChosen() {
+        val options = listOf(slot("cure-wounds", "slot-1", 1, 3), slot("cure-wounds", "slot-2", 2, 0))
+        assertEquals("no level II slot is left", options[0], preselectedOption(options))
+        assertNull("two can be used: the player chooses", preselectedOption(listOf(options[0], slot("cure-wounds", "slot-2", 2, 1))))
+        assertNull(preselectedOption(emptyList()))
     }
 
     @Test
-    fun aGrantedFreeCastComesFirstAndAClassSlotIsOfferedOnce() {
-        val charge = charge("charge:find-steed", 1)
-        val steed = spell(
-            "find-steed",
-            level = 2,
-            classes = listOf(ClassCasting("paladin", listOf("slot-2"))),
-            grants = listOf(GrantedCasting("feature:find-steed", listOf(charge.key, "slot-2"), "1/long", charge, atWill = false)),
-        )
-        val options = castOptions(steed, listOf(SpellSlot("slot-2", 2, 2, 2, false)), listOf(paladin))
-        assertEquals(
-            listOf(
-                CastOption(CastKind.FREE, PlayChange.CastGrantedSpell("feature:find-steed", charge.key), left = 1),
-                CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "find-steed", "slot-2"), "slot-2", 2, 2),
-            ),
-            options,
-        )
-        assertNull("two can be used: the player chooses", preselectedOption(options))
+    fun freeCastsAreCountedForTheListsTag() {
+        val free = CastOption(CastKind.FREE, PlayChange.CastGrantedSpell("feature:find-steed", "charge:find-steed"), left = 1)
+        val steed = spell("find-steed", level = 2, options = listOf(free, slot("find-steed", "slot-2", 2, 2)))
         assertEquals(1, freeCastsLeft(steed))
-        assertNull("the free cast is spent", freeCastsLeft(steed.copy(grants = listOf(steed.grants[0].copy(freeUses = charge(charge.key, 0))))))
-    }
-
-    @Test
-    fun cantripsAtWillPactSlotsAndRituals() {
-        val pact = SpellSlot("pact-slot", 1, 2, 2, true)
-        val warlock = SpellCaster("warlock", "Warlock", 2, 12, 4)
-        val blast = castOptions(spell("eldritch-blast", level = 0, classes = listOf(ClassCasting("warlock", listOf("")))), listOf(pact), listOf(warlock))
-        assertEquals(listOf(CastOption(CastKind.NO_SLOT, PlayChange.CastSpell("warlock", "eldritch-blast", ""))), blast)
-
-        val armor = spell("mage-armor", grants = listOf(GrantedCasting("invocation:armor", listOf("", "pact-slot"), null, null, atWill = true)))
-        assertEquals(
-            listOf(
-                CastOption(CastKind.AT_WILL, PlayChange.CastGrantedSpell("invocation:armor", "")),
-                CastOption(CastKind.PACT_SLOT, PlayChange.CastGrantedSpell("invocation:armor", "pact-slot"), "pact-slot", 1, 2),
-            ),
-            castOptions(armor, listOf(pact), listOf(warlock)),
-        )
-
-        val wizard = SpellCaster("wizard", "Wizard", 5, 15, 7)
-        val familiar = spell("find-familiar", rituals = listOf("wizard"))
-        assertEquals(listOf(CastOption(CastKind.RITUAL, PlayChange.CastRitual("wizard", "find-familiar"))), castOptions(familiar, emptyList(), listOf(wizard)))
-    }
-
-    @Test
-    fun severalClassesNameTheirOptions() {
-        val bless = spell("bless", classes = listOf(ClassCasting("paladin", listOf("slot-1")), ClassCasting("cleric", listOf("slot-1"))))
-        val cleric = SpellCaster("cleric", "Cleric", 1, 12, 4)
-        assertEquals(listOf("Paladin", "Cleric"), castOptions(bless, slots, listOf(paladin, cleric)).map { it.source })
+        assertNull("the free cast is spent", freeCastsLeft(steed.copy(options = listOf(free.copy(left = 0, available = false)))))
+        assertNull("a slot is not a free cast", freeCastsLeft(spell("aid", options = listOf(slot("aid", "slot-2", 2, 2)))))
     }
 
     @Test

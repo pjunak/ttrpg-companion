@@ -160,6 +160,14 @@ class SiteStore internal constructor(
         withSiteLock(id) { characterFile(id, key).delete() }
     }
 
+    /** The rules record of [kind] and [recordId] kept for site [id], as [writeRule] wrote it. */
+    fun readRule(id: String, kind: String, recordId: String): String? = withSiteLock(id) {
+        ruleFile(id, kind, recordId).takeIf(File::isFile)?.readText()
+    }
+
+    /** Replaces the kept rules record of [kind] and [recordId] atomically; nothing is written once the site is removed. */
+    fun writeRule(id: String, kind: String, recordId: String, json: String) = writeAtomically(id, ruleFile(id, kind, recordId), json)
+
     /** What the site's maps need offline (the world map's image and tile manifests), as JSON. */
     override fun readMaps(id: String): String? = withSiteLock(id) {
         mapsFile(id).takeIf(File::isFile)?.readText()
@@ -189,7 +197,12 @@ class SiteStore internal constructor(
 
     /** Record keys are encoded so that any key is one plain file name. */
     private fun characterFile(id: String, key: String) =
-        File(siteDirectory(id), "characters/" + URLEncoder.encode(key, "UTF-8").replace("*", "%2A").replace(".", "%2E") + ".json")
+        File(siteDirectory(id), "characters/" + fileName(key) + ".json")
+
+    private fun ruleFile(id: String, kind: String, recordId: String) =
+        File(siteDirectory(id), "rules/" + fileName(kind) + "/" + fileName(recordId) + ".json")
+
+    private fun fileName(text: String) = URLEncoder.encode(text, "UTF-8").replace("*", "%2A").replace(".", "%2E")
 
     private fun readSites(): List<Site> {
         val text = preferences.getString(KEY_SITES, null) ?: return emptyList()

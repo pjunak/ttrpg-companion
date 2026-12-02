@@ -26,7 +26,7 @@ import org.junit.Test
 class SheetPresentationTest {
 
     private fun answer(status: CharacterStatus = CharacterStatus.READY, rulesChanged: Boolean = false) =
-        CharacterAnswer("bren-ashcroft", status, 10, rulesChanged, "", Role.PLAYER, state = null, evaluation = null)
+        CharacterAnswer("bren-ashcroft", status, 10, rulesChanged, "", Role.PLAYER, state = null)
 
     private fun header(hp: Int = 31, max: Int = 44, temporary: Int = 0, species: String? = "Human", classes: List<ClassLevel> = listOf(paladin(5))) =
         SheetHeader(species, classes, hp, max, temporary, 19, 30, 3, inspiration = false, concentration = null, conditions = emptyList())

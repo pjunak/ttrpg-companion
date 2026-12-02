@@ -1,0 +1,1 @@
+{"method":"get-record","params":{"contractVersion":"rules-engine-get.v1","kind":"spell","id":"no-such-spell"},"http":500,"ms":2,"response":{"error":{"kind":"INTERNAL","message":"the add-on service request failed"}}}

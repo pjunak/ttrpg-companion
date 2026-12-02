@@ -51,8 +51,7 @@ class CharacterRequestTest {
 
     @Test
     fun playSavesMatchTheRecordings() {
-        // The app never adopts changed rules, so it cannot send the recorded adoption.
-        val plays = Recordings.calls().filter { it.operation == "play" && "adoptRules" !in it.params }
+        val plays = Recordings.calls().filter { it.operation == "play" }
         assertEquals(recordedChanges.keys, plays.map { it.name }.toSet())
         for (recording in plays) {
             val request = CharacterRequest.play(recording.key, recording.expectedRevision, recording.operationId, recordedChanges.getValue(recording.name))
@@ -108,7 +107,12 @@ class CharacterRequestTest {
             CharacterRequest.build("mira-quill", 3, "mira-build-0004", JsonObject(emptyMap())),
         )
         for (request in requests) assertTrue("${request.params.keys}", members.containsAll(request.params.keys))
-        assertEquals(setOf("contractVersion", "key"), requests[0].params.keys)
+        // Every call asks for the play view; the app never adopts changed rules.
+        assertEquals(setOf("contractVersion", "key", "view"), requests[0].params.keys)
+        for (request in requests) {
+            assertEquals(JsonPrimitive(true), request.params["view"])
+            assertTrue("adoptRules" !in request.params)
+        }
     }
 
     @Test
