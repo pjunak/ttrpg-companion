@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
 
 /**
  * One open character sheet: its session, which lives as long as this
@@ -84,10 +83,6 @@ class SheetViewModel @Inject constructor(
 
     /** The whole rules record a sheet row names, from the phone's copy or the site; null when neither has it. */
     suspend fun record(ref: RecordRef): RulesRecord? = site?.let { records.record(it, ref) }
-
-    fun edit(edit: (JsonObject) -> JsonObject) {
-        session?.edit(edit)
-    }
 
     fun retry() {
         session?.retry()

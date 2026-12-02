@@ -187,7 +187,7 @@ class FakeHost : Dispatcher() {
         }
 
         /** A provider as the host lists it, with a generation made from [mark]. */
-        fun provider(addonId: String, version: String = "4.1.0", mark: Char = 'a') =
+        fun provider(addonId: String, version: String = "4.2.0", mark: Char = 'a') =
             ClientServiceProvider(addonId, version, mark.toString().repeat(64))
 
         /** A `campaign-data.v1` body named Asurai with these [events] (see [event]). */

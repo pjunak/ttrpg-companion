@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -176,13 +175,14 @@ class CharacterSessions @Inject constructor(private val services: AddonServices,
  * One open character: it loads the sheet, sends changes one at a time and says
  * what is saved, as the website's character session does for commands.
  *
- * A change is built when it is sent, on the newest saved revision: a
- * [PlayChange], or an edit of the newest raw inputs (so edits made in a row
- * build on each other). A change whose answer is lost is kept exactly as sent
- * (operation ID, revision and body) and sent again until an answer settles it;
- * the service recognises its last operation, so a repeat never applies twice.
- * Every later change waits behind it. Changes made elsewhere are followed
- * through [events] while nothing is waiting.
+ * Every change is a [PlayChange], a command that says what to change, so the
+ * service makes it on the character as it is now and a change made elsewhere
+ * meanwhile does not refuse it. A change whose answer is lost is kept and sent
+ * again, with its operation ID and the revision it was made on, until an
+ * answer settles it; the service then makes it only if nothing else was saved
+ * since, so a repeat never applies twice. Every later change waits behind it.
+ * Changes made elsewhere are followed through [events] while nothing is
+ * waiting.
  *
  * The newest sheet the session took is kept on the device for its site, key
  * and role. Opening shows that copy at once (it cannot be changed) and then
@@ -204,23 +204,17 @@ class CharacterSession internal constructor(
     private val timing: CharacterSessionTiming,
     private val clock: () -> Long,
 ) {
-    private sealed interface Change {
-        class Play(val change: PlayChange) : Change
-
-        class Edit(val edit: (JsonObject) -> JsonObject) : Change
-    }
-
-    /** A change as sent; [resent] once its first answer was lost, [reapplied] once an edit met a conflict. */
+    /** A change as sent, made on [revision]; [resent] once its first answer was lost. */
     private data class Attempt(
-        val change: Change,
-        val request: CharacterRequest,
+        val change: PlayChange,
+        val operationId: String,
+        val revision: Long,
         val resent: Boolean = false,
-        val reapplied: Boolean = false,
         val failures: Int = 0,
     )
 
     private sealed interface Command {
-        class Submit(val change: Change) : Command
+        class Submit(val change: PlayChange) : Command
 
         data object Retry : Command
 
@@ -252,7 +246,7 @@ class CharacterSession internal constructor(
     private val commands = Channel<Command>(Channel.UNLIMITED)
 
     // Owned by the session's loop.
-    private val queue = ArrayDeque<Change>()
+    private val queue = ArrayDeque<PlayChange>()
     private var held: Attempt? = null
     /** A load was asked for (an event, a discard, a reload); [forceLoad] takes its answer even if unchanged. */
     private var loadDue = false
@@ -284,14 +278,7 @@ class CharacterSession internal constructor(
     }
 
     /** Sends [change] after the changes before it; false (nothing queued) while writing is not possible. */
-    fun play(change: PlayChange): Boolean = submit(Change.Play(change))
-
-    /**
-     * Saves the inputs [edit] makes from the newest saved inputs, after the
-     * changes before it; an edit that returns its input sends nothing. False
-     * (nothing queued) while writing is not possible.
-     */
-    fun edit(edit: (JsonObject) -> JsonObject): Boolean = submit(Change.Edit(edit))
+    fun play(change: PlayChange): Boolean = submit(change)
 
     /** Sends a change whose answer was lost again now, or loads now while the device's copy is shown. */
     fun retry() {
@@ -318,7 +305,7 @@ class CharacterSession internal constructor(
         noticeChannel.close()
     }
 
-    private fun submit(change: Change): Boolean {
+    private fun submit(change: PlayChange): Boolean {
         if (!_state.value.canWrite) return false
         _state.update { it.copy(pending = it.pending + 1) }
         if (commands.trySend(Command.Submit(change)).isFailure) {
@@ -424,29 +411,10 @@ class CharacterSession internal constructor(
         }
     }
 
-    private suspend fun send(change: Change, scope: CoroutineScope) {
+    private suspend fun send(change: PlayChange, scope: CoroutineScope) {
         val answer = _state.value.answer
         if (answer?.state == null || !_state.value.canWrite) return finish()
-        val request = try {
-            build(change, answer) ?: return finish()
-        } catch (error: IllegalArgumentException) {
-            // The received inputs did not have what the edit changes.
-            notice(CharacterNotice.NotSaved(ServiceFailure.Failed(HostFailure(HostFailure.Reason.MALFORMED, error.message.orEmpty()))))
-            return finish()
-        }
-        attempt(Attempt(change, request), scope)
-    }
-
-    /** The request for [change] on [answer]'s saved state, or null when an edit changes nothing. */
-    private fun build(change: Change, answer: CharacterAnswer): CharacterRequest? {
-        val state = checkNotNull(answer.state)
-        return when (change) {
-            is Change.Play -> CharacterRequest.play(key, answer.revision, newOperationId(), change.change)
-            is Change.Edit -> {
-                val edited = change.edit(state.inputs)
-                if (edited == state.inputs) null else CharacterRequest.build(key, answer.revision, newOperationId(), edited)
-            }
-        }
+        attempt(Attempt(change, newOperationId(), answer.revision), scope)
     }
 
     private suspend fun resend(attempt: Attempt, scope: CoroutineScope) {
@@ -458,8 +426,10 @@ class CharacterSession internal constructor(
     private suspend fun attempt(attempt: Attempt, scope: CoroutineScope) {
         val save = _state.value.save
         _state.update { it.copy(save = if (attempt.resent && save is SaveState.NotSaved) save.copy(retrying = true) else SaveState.Saving) }
+        // First it is made on the character as it is now; sent again, only on the revision it was made on.
+        val request = CharacterRequest.play(key, attempt.operationId, attempt.change, attempt.revision.takeIf { attempt.resent })
         // An unreadable answer is an uncertain failure: the change may have been saved, so it is kept.
-        when (val result = ask(attempt.request)) {
+        when (val result = ask(request)) {
             is ServiceResult.Failure -> failed(attempt, result.failure, scope)
             is ServiceResult.Success -> answered(attempt, result.value, scope)
         }
@@ -476,21 +446,9 @@ class CharacterSession internal constructor(
                 finish()
             }
             CharacterStatus.CONFLICT -> {
+                // Only a change sent again names a revision, so only it can meet a sheet changed elsewhere.
                 if (answer.state != null) adopt(answer)
-                val edit = attempt.change as? Change.Edit
-                when {
-                    attempt.resent -> notice(CharacterNotice.CouldNotConfirm)
-                    edit != null && !attempt.reapplied && answer.state != null && _state.value.load is SheetLoad.Sheet -> {
-                        // Nothing was saved: make the same edit on the inputs saved elsewhere.
-                        val request = try {
-                            build(edit, answer)
-                        } catch (error: IllegalArgumentException) {
-                            null
-                        }
-                        if (request != null) return attempt(Attempt(edit, request, reapplied = true), scope)
-                    }
-                    else -> notice(CharacterNotice.ChangedElsewhere)
-                }
+                notice(if (attempt.resent) CharacterNotice.CouldNotConfirm else CharacterNotice.ChangedElsewhere)
                 finish()
             }
             CharacterStatus.RULES_CHANGED, CharacterStatus.UNAVAILABLE -> {

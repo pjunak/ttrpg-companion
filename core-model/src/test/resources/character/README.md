@@ -1,6 +1,6 @@
 # Character service recordings
 
-Real answers of the `dnd5e.character` **4.1.0** service (requests
+Real answers of the `dnd5e.character` **4.2.0** service (requests
 `character.v3` with `view: true`, answers `character-response.v3` carrying a
 `character-view.v1` play view) and of `dnd5e.rules-engine` 6.1.0 `get-record`,
 recorded on 2026-12-02 through the host's client service routes against a
@@ -8,8 +8,8 @@ throwaway local host.
 
 | Part | Version | Commit |
 | --- | --- | --- |
-| Host (`ttrpg-codex`) | 2.2.0 | `84e2b24` |
-| Character Sheets (`dnd-sheets`, provides `dnd5e.character`) | 6.6.0 | `5dc7188` |
+| Host (`ttrpg-codex`) | 2.2.0 | `148623b` |
+| Character Sheets (`dnd-sheets`, provides `dnd5e.character`) | 6.7.0 | `ae9e1a6` |
 | Engine (`dnd-engine`, provides `dnd5e.rules-engine`) | 6.6.0 | `03cc68b` |
 | D&D 2024 Compendium | 3.8.0 | `6b0f079` |
 
@@ -23,7 +23,7 @@ Mira Quill (`mira-quill`, public) is a made-up level 5 High Elf wizard
 pinned for quick use, coins, prepared spells and ritual spells in her
 spellbook. Hollow Agent (`hollow-agent`) is a DM-only record without a sheet.
 The `load-*` and `save-*` files follow one session of play on her sheet,
-revisions 1 to 19.
+revisions 1 to 20.
 
 Bren Ashcroft (`bren-ashcroft`) is the companion mockup's made-up Human
 Paladin 5 (Oath of Devotion): chain mail, shield, a longsword with Sap,
@@ -46,22 +46,24 @@ and the host's body (the `client-service-result.v1` envelope, or
 - `connect-present.json` and `connect-rules-engine.json` are answers to
   `POST /api/services/connect`. `connect-absent.json` is that answer when no
   add-on provides the contract, written by hand in the same shape.
-- `load-sheet.json`, then `save-play-*` and `save-build-*`, are Mira's
-  session. A build save's `params.inputs` are the answer before it with one
-  field changed. `save-play-refused` is a change the rules refuse (`invalid`),
-  `save-play-conflict` one made on an old revision (`conflict`), and
-  `save-play-repeat-second` the same operation sent again: its answer is the
-  first one's receipt, a saved sheet whose view is not playable.
+- `load-sheet.json`, then `save-play-*`, are Mira's session. Every save is a
+  play command and names no revision, as the app sends one first.
+  `save-play-refused` and `save-play-overspend-use` are commands the rules
+  refuse (`invalid`, with their reason). `save-play-conflict` names a revision
+  that is no longer the saved one, as a command sent again after a lost
+  answer does (`conflict`), and `save-play-repeat-second` is such a repeat of
+  the command saved last: its answer is the first one's receipt, a saved sheet
+  whose view is not playable.
 - `load-rules-adopted` was read after the DM removed a book no character
   uses: the change is adopted quietly and the sheet stays playable.
-  `load-rules-changed`, `save-play-rules-changed` and
-  `save-build-rules-changed` were recorded after the DM removed the book of
-  Mira's potion, a change that needs a review on the website.
+  `load-rules-changed` and `save-play-rules-changed` were recorded after the
+  DM removed the book of Mira's potion, a change that needs a review on the
+  website.
 - `load-engine-disabled` and `save-play-engine-disabled` are answers without
   a rules engine (`unavailable`, with the saved sheet).
-- `load-dm-agent-no-sheet` and `load-player-missing` have no sheet;
-  `load-player-dm-only` and `save-build-missing-key` are refused (403) and
-  `save-build-unknown-field` is not a valid request (400).
+- `load-dm-agent-no-sheet` and `load-player-missing` have no sheet,
+  `save-play-missing-key` is a command for a character without one
+  (`invalid`) and `load-player-dm-only` is refused (403).
 - `sheet-bren-*.json` and `sheet-corin-load.json` are the other two
   characters, as described above.
 - `rules-get-record-item.json` and `rules-get-record-spell.json` are whole

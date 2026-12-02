@@ -272,7 +272,7 @@ fun conditionDetail(condition: ActiveCondition): Detail = Detail(
     ),
     tags = listOfNotNull(Word.Named(R.string.detail_condition_inactive).takeUnless { condition.active }),
     text = condition.summary?.let { rulesText(it, condition.name) }?.ifEmpty { null },
-    action = DetailAction.EndCondition(condition.id),
+    action = DetailAction.EndCondition(condition.id).takeIf { condition.canEnd },
 )
 
 /**

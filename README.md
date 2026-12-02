@@ -31,7 +31,7 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   on its way offers to wait for it, and a save keeps going if the screen is
   left anyway.
 - **Character sheet:** on sites running host 2.2.0 or newer with the Character
-  Sheets add-on (6.6.0 or newer) and the Rules Engine, a character's page
+  Sheets add-on (6.7.0 or newer) and the Rules Engine, a character's page
   offers "Open sheet". The sheet is native. Its top bar holds the name, species
   and classes and whether the sheet is saved; each of its five tabs starts with
   a glance card. Combat: hit points with a keypad for damage, healing and

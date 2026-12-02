@@ -82,7 +82,7 @@ Dependencies point inward: `app` uses everything, `core-network` uses
 
 ## Character sheet
 
-- Service `dnd5e.character` `^4.1.0` (Character Sheets 6.6.0), found by
+- Service `dnd5e.character` `^4.2.0` (Character Sheets 6.7.0), found by
   contract through `CharacterService`, never by the add-on's ID; the sheet
   hides itself without a provider. Every request asks for the play view
   (`character.v3` with `view: true`); the answer (`character-response.v3`)
@@ -96,16 +96,19 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   change, a repeated save's receipt) shows the saved sheet without spells to
   cast.
 - The readers are hand-written: `core-model` `character/`
-  (`CharacterAnswer`, `CharacterSheet`, `CharacterRequest`,
-  `CharacterInputs`, `RulesRecord`). Their tests check requests and readers
+  (`CharacterAnswer`, `CharacterSheet`, `CharacterRequest`, `RulesRecord`).
+  Their tests check requests and readers
   against pinned copies of the contract's schemas and recorded answers in
   `core-model/src/test/resources/character/` (its README says from which
   versions and how they were recorded).
-- `core-network` `CharacterSession` owns the rules. Saves go one at a time on
-  the newest revision. A save whose answer was lost is sent again unchanged,
-  with the same operation ID, and later changes wait behind it. A conflict
-  drops a play change; an edit is made once more on the inputs saved
-  elsewhere. The app never adopts rules: changed or unavailable rules make the
+- Every change is a play command (`PlayChange`): damage and casts, and also
+  conditions, Inspiration and spent uses. The app never edits or sends the
+  raw inputs. `core-network` `CharacterSession` owns the rules. Commands go
+  one at a time and name no revision, so the service makes each on the
+  character as it is now. A command whose answer was lost is sent again with
+  the same operation ID and the revision it was made on, so it is never made
+  twice; later changes wait behind it, and one that then meets a sheet
+  changed elsewhere is given up with a notice. The app never adopts rules: changed or unavailable rules make the
   sheet read-only and send the player to the website. The sheet loads again
   when the add-on's data changes and when its screen returns.
 - The device copy (`SiteStore`, `character-copy.v2`) is the newest answer,

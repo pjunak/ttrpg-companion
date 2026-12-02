@@ -9,7 +9,6 @@ import eu.junak.ttrpg.companion.core.network.character.CharacterSessionState
 import eu.junak.ttrpg.companion.core.network.character.SaveState
 import eu.junak.ttrpg.companion.core.network.services.ServiceAvailability
 import eu.junak.ttrpg.companion.core.network.services.ServiceFailure
-import kotlinx.serialization.json.JsonObject
 
 /** The sheet's five tabs, in the bottom bar's order. */
 enum class SheetTab { COMBAT, ABILITIES, SPELLS, GEAR, MORE }
@@ -23,7 +22,6 @@ class SheetActions(
     /** The rules changed or are unavailable: the Combat glance is dimmed, readable but not usable. */
     val dimmed: Boolean = false,
     val play: (PlayChange) -> Unit,
-    val edit: ((JsonObject) -> JsonObject) -> Unit,
     /** Opens the character's page on the website, where the sheet is built. */
     val openWebsite: () -> Unit,
     /** Shows a short message, such as what the phone rolled. */

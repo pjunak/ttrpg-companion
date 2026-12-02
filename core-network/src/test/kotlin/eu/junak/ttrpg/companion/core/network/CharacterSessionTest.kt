@@ -2,7 +2,6 @@ package eu.junak.ttrpg.companion.core.network
 
 import eu.junak.ttrpg.companion.core.model.ClientServiceProvider
 import eu.junak.ttrpg.companion.core.model.HostEvent
-import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.RestLength
@@ -201,7 +200,7 @@ class CharacterSessionTest {
     }
 
     @Test
-    fun changesGoOneAtATimeOnTheNewestRevision() = runTest {
+    fun changesGoOneAtATimeAndNameNoRevision() = runTest {
         ids += listOf("mira-play-0001", "mira-play-0002")
         val session = open(answer("load-sheet"), answer("save-play-rest-long"), answer("save-play-damage"))
         session.loaded()
@@ -213,31 +212,51 @@ class CharacterSessionTest {
 
         assertEquals(SaveState.Saved, done.save)
         assertEquals(params("save-play-rest-long"), sent(1))
-        assertEquals("built on the first answer's revision", params("save-play-damage"), sent(2))
+        assertEquals(params("save-play-damage"), sent(2))
+        // A command is made on the sheet as it is now, whatever was saved elsewhere meanwhile.
+        assertTrue(calls().drop(1).none { "expectedRevision" in it.getValue("params").jsonObject })
     }
 
     @Test
-    fun anEditBuildsOnTheEditBeforeIt() = runTest {
-        ids += listOf("mira-build-0014", "mira-build-0015")
-        val session = open(answer("save-play-repeat-first"), answer("save-build-condition-add"), answer("save-build-condition-raise"))
+    fun conditionsInspirationAndUsesAreCommandsToo() = runTest {
+        ids += listOf("mira-play-0014", "mira-play-0015", "mira-play-0016", "mira-play-0017", "mira-play-0018")
+        val session = open(
+            answer("save-play-repeat-first"),
+            answer("save-play-condition-add"),
+            answer("save-play-condition-raise"),
+            answer("save-play-condition-remove"),
+            answer("save-play-inspiration"),
+            answer("save-play-spend-use"),
+        )
         session.loaded()
 
-        session.edit { CharacterInputs.setCondition(it, "exhaustion", 1) }
-        session.edit { CharacterInputs.setCondition(it, "exhaustion", 2) }
-        session.until { it.answer?.revision == 16L && it.pending == 0 }
+        session.play(PlayChange.SetCondition("exhaustion", 1))
+        session.play(PlayChange.SetCondition("exhaustion", 2))
+        session.play(PlayChange.SetCondition("exhaustion", 0))
+        session.play(PlayChange.SetInspiration(true))
+        session.play(PlayChange.SpendResource("arcane-recovery", 1))
+        val done = session.until { it.answer?.revision == 19L && it.pending == 0 }
 
-        assertEquals(params("save-build-condition-add"), sent(1))
-        assertEquals(params("save-build-condition-raise"), sent(2))
+        val names = listOf("condition-add", "condition-raise", "condition-remove", "inspiration", "spend-use")
+        names.forEachIndexed { index, name -> assertEquals(name, params("save-play-$name"), sent(index + 1)) }
+        assertTrue(done.sheet.header.inspiration)
+        assertEquals(emptyList<String>(), done.sheet.header.conditions.map { it.id })
     }
 
     @Test
-    fun anEditThatChangesNothingSendsNothing() = runTest {
-        val session = open(answer("load-sheet"))
+    fun theRulesReasonForARefusedCommandIsTold() = runTest {
+        ids += "mira-play-0019"
+        val session = open(answer("save-play-spend-use"), answer("save-play-overspend-use"))
+        val notices = noticesOf(session)
         session.loaded()
-        assertTrue(session.edit { it })
+        session.play(PlayChange.SpendResource("arcane-recovery", 5))
+
         session.until { it.pending == 0 }
-        runCurrent()
-        assertEquals(listOf("load"), methods())
+        assertEquals(params("save-play-overspend-use"), sent(1))
+        assertEquals(
+            listOf<CharacterNotice>(CharacterNotice.Refused("Resolve the spent resource against its current capacity: arcane-recovery")),
+            received(notices),
+        )
     }
 
     @Test
@@ -268,7 +287,7 @@ class CharacterSessionTest {
     }
 
     @Test
-    fun aConflictDropsAPlayChangeAndLoads() = runTest {
+    fun aConflictDropsTheChangeAndLoads() = runTest {
         ids += "mira-play-0001"
         val session = open(answer("load-sheet"), answer("save-play-conflict"), answer("save-play-consume-item"))
         val notices = noticesOf(session)
@@ -281,40 +300,12 @@ class CharacterSessionTest {
     }
 
     @Test
-    fun aConflictingEditIsMadeAgainOnTheInputsSavedElsewhere() = runTest {
-        ids += listOf("mira-build-0001", "mira-build-0002")
-        val session = open(answer("load-sheet"), answer("save-play-conflict"), answer("save-build-condition-add"))
-        val notices = noticesOf(session)
-        session.loaded()
-        session.edit { CharacterInputs.setCondition(it, "exhaustion", 1) }
-
-        session.until { it.answer?.revision == 15L && it.pending == 0 }
-        val elsewhere = result("save-play-conflict").getValue("inputs").jsonObject
-        val again = sent(2)
-        assertEquals(13L, again.getValue("expectedRevision").jsonPrimitive.content.toLong())
-        assertEquals(CharacterInputs.setCondition(elsewhere, "exhaustion", 1), again.getValue("inputs"))
-        assertTrue(received(notices).isEmpty())
-    }
-
-    @Test
-    fun aSecondConflictDropsTheEdit() = runTest {
-        ids += listOf("mira-build-0001", "mira-build-0002")
-        val session = open(answer("load-sheet"), answer("save-play-conflict"), answer("save-play-conflict"), answer("save-play-consume-item"))
-        val notices = noticesOf(session)
-        session.loaded()
-        session.edit { CharacterInputs.setInspiration(it, true) }
-
-        session.until { it.pending == 0 && it.answer?.play != null && it.answer.revision == 13L }
-        assertEquals(listOf<CharacterNotice>(CharacterNotice.ChangedElsewhere), received(notices))
-        assertEquals(listOf("load", "save", "save", "load"), methods())
-    }
-
-    @Test
     fun changedRulesStopWritingAndDropWaitingChanges() = runTest {
         ids += listOf("mira-play-0001", "mira-play-0002")
         // A save that would go through but meets rules needing a review answers "rules-changed". The
-        // recorded save under such rules was refused for the character itself, so the status is set here.
-        val waiting = JsonObject(result("save-build-rules-changed") + ("status" to JsonPrimitive("rules-changed")))
+        // recorded save under such rules was refused for the character itself, so the answer is the
+        // recorded load under them with that status.
+        val waiting = JsonObject(result("load-rules-changed") + ("status" to JsonPrimitive("rules-changed")))
         val session = open(answer("load-sheet"), wrap(waiting))
         val notices = noticesOf(session)
         session.loaded()
@@ -404,7 +395,7 @@ class CharacterSessionTest {
     }
 
     @Test
-    fun anUncertainChangeIsSentAgainExactlyAndHoldsLaterOnes() = runTest {
+    fun anUncertainChangeIsSentAgainOnItsRevisionAndHoldsLaterOnes() = runTest {
         val uncertain = listOf(
             error(409, "CONFLICT") to ServiceFailure.Conflict,
             error(409, "STALE_BINDING") to ServiceFailure.StaleBinding,
@@ -424,9 +415,10 @@ class CharacterSessionTest {
 
             session.retry()
             session.until { it.pending == 0 && it.answer?.revision == 3L }
-            val bodies = f.host.serviceRequests.filter { it.url.encodedPath.endsWith("/call") }.map { it.body!!.utf8() }
-            assertEquals("$failure: the same request again", bodies[1], bodies[2])
-            assertEquals("$failure: the later change on the confirmed revision", 14L, sent(3).getValue("expectedRevision").jsonPrimitive.content.toLong())
+            // Sent again, the command names the revision it was made on, so it is made only if nothing was saved since.
+            assertEquals("$failure: the same command on its revision", JsonObject(sent(1) + ("expectedRevision" to JsonPrimitive(1))), sent(2))
+            assertEquals("$failure: the repeat is the one recorded", params("save-play-repeat-second") - "expectedRevision", sent(2) - "expectedRevision")
+            assertTrue("$failure: the later change names none", "expectedRevision" !in sent(3))
             session.close()
         }
     }

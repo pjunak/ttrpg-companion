@@ -38,13 +38,20 @@ sealed interface PlayChange {
     data class ConsumeItem(val itemId: String) : PlayChange
 
     data class ToggleFeature(val key: String, val enabled: Boolean) : PlayChange
+
+    /** Adds condition [id] or sets its level; level 0 removes it. */
+    data class SetCondition(val id: String, val level: Int) : PlayChange
+
+    data class SetInspiration(val enabled: Boolean) : PlayChange
+
+    /** Spends [amount] more uses of resource [key] (a limited use or a spell slot); a negative amount gives uses back. */
+    data class SpendResource(val key: String, val amount: Int) : PlayChange
 }
 
 /**
- * A `character.v3` call to the `dnd5e.character` service (4.1.0 or newer,
- * which answers the play view): the service [method] and its [params]. Saves carry the revision the change was made on
- * and an operation ID the caller chooses; the service ignores a save whose ID
- * is the one it saved last.
+ * A `character.v3` call to the `dnd5e.character` service (4.2.0 or newer,
+ * which answers the play view and takes every change as a play command): the
+ * service [method] and its [params].
  */
 data class CharacterRequest(val method: String, val params: JsonObject) {
 
@@ -54,13 +61,27 @@ data class CharacterRequest(val method: String, val params: JsonObject) {
 
         fun load(key: String): CharacterRequest = CharacterRequest("load", envelope(key))
 
-        /** A play change on the sheet saved at [expectedRevision]. */
-        fun play(key: String, expectedRevision: Long, operationId: String, change: PlayChange): CharacterRequest =
-            save(key, expectedRevision, operationId, "play") { put("change", changeBody(change)) }
-
-        /** A save of whole [inputs], such as a received sheet's inputs with one field edited. */
-        fun build(key: String, expectedRevision: Long, operationId: String, inputs: JsonObject): CharacterRequest =
-            save(key, expectedRevision, operationId, "build") { put("inputs", inputs) }
+        /**
+         * A play command with an operation ID the caller chooses. Without
+         * [expectedRevision] the service makes it on the character as it is
+         * now. A command whose answer was lost is sent again with the same ID
+         * and the revision it was made on: the service answers the one it
+         * saved last with its receipt and makes one that names a revision
+         * only on that revision, so a command is never made twice.
+         */
+        fun play(key: String, operationId: String, change: PlayChange, expectedRevision: Long? = null): CharacterRequest {
+            require(expectedRevision == null || expectedRevision > 0) { "expected revision must be a saved one" }
+            require(operationPattern.matches(operationId)) { "operation ID must be 8 to 80 letters, digits, '.', '_' or '-'" }
+            return CharacterRequest(
+                "save",
+                envelope(key) {
+                    put("operation", JsonPrimitive("play"))
+                    put("operationId", JsonPrimitive(operationId))
+                    expectedRevision?.let { put("expectedRevision", JsonPrimitive(it)) }
+                    put("change", changeBody(change))
+                },
+            )
+        }
 
         private fun envelope(key: String, rest: JsonObjectBuilder.() -> Unit = {}) = buildJsonObject {
             require(key.isNotEmpty() && key.length <= 200) { "character key is invalid" }
@@ -69,26 +90,6 @@ data class CharacterRequest(val method: String, val params: JsonObject) {
             // Every call asks for the play answer: the play view and the inputs.
             put("view", JsonPrimitive(true))
             rest()
-        }
-
-        private fun save(
-            key: String,
-            expectedRevision: Long,
-            operationId: String,
-            operation: String,
-            body: JsonObjectBuilder.() -> Unit,
-        ): CharacterRequest {
-            require(expectedRevision >= 0) { "expected revision is negative" }
-            require(operationPattern.matches(operationId)) { "operation ID must be 8 to 80 letters, digits, '.', '_' or '-'" }
-            return CharacterRequest(
-                "save",
-                envelope(key) {
-                    put("operation", JsonPrimitive(operation))
-                    put("operationId", JsonPrimitive(operationId))
-                    put("expectedRevision", JsonPrimitive(expectedRevision))
-                    body()
-                },
-            )
         }
 
         private fun changeBody(change: PlayChange): JsonObject {
@@ -107,6 +108,9 @@ data class CharacterRequest(val method: String, val params: JsonObject) {
                 PlayChange.KeepConcentration -> "keep-concentration" to noFields
                 is PlayChange.ConsumeItem -> "consume-item" to listOf("itemId" to text(change.itemId))
                 is PlayChange.ToggleFeature -> "toggle-feature" to listOf("key" to text(change.key), "enabled" to JsonPrimitive(change.enabled))
+                is PlayChange.SetCondition -> "set-condition" to listOf("key" to text(change.id), "level" to number(change.level))
+                is PlayChange.SetInspiration -> "set-inspiration" to listOf("enabled" to JsonPrimitive(change.enabled))
+                is PlayChange.SpendResource -> "spend-resource" to listOf("key" to text(change.key), "amount" to number(change.amount))
             }
             return JsonObject(mapOf("operation" to text(operation)) + fields)
         }

@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.Attack
-import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.FeatureToggle
 import eu.junak.ttrpg.companion.core.model.character.HitDice
@@ -123,7 +122,7 @@ fun CombatTab(sheet: CharacterSheet, actions: SheetActions) {
         ConditionPicker(
             choices = conditionChoices(sheet.conditionOptions, sheet.header.conditions),
             onPick = { id, level ->
-                actions.edit { CharacterInputs.setCondition(it, id, level) }
+                actions.play(PlayChange.SetCondition(id, level))
                 picker = false
             },
             onDismiss = { picker = false },
@@ -156,8 +155,8 @@ private fun AttackRow(attack: Attack, roll: RollMark?, marks: List<ValueMark>, o
     }
 }
 
-/** Spends [count] uses (gives them back when negative), counted from the newest saved inputs. */
-private fun SheetActions.spend(use: LimitedUse, count: Int) = edit { CharacterInputs.spendResource(it, use.key, count, use.maximum) }
+/** Spends [count] uses (gives them back when negative), counted on the sheet as it is saved now. */
+private fun SheetActions.spend(use: LimitedUse, count: Int) = play(PlayChange.SpendResource(use.key, count))
 
 @Composable
 private fun UseRow(use: LimitedUse, actions: SheetActions, onOpen: () -> Unit, onSpendAmount: () -> Unit) {

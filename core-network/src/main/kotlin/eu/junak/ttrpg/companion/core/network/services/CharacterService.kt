@@ -16,6 +16,6 @@ class CharacterService @Inject constructor(private val services: AddonServices) 
     suspend fun availability(site: Site): ServiceAvailability = services.availability(site, CONTRACT)
 
     companion object {
-        val CONTRACT = ServiceContract("dnd5e.character", "^4.1.0")
+        val CONTRACT = ServiceContract("dnd5e.character", "^4.2.0")
     }
 }

@@ -111,7 +111,6 @@ fun SheetScreen(
         canWrite = state.canWrite,
         dimmed = sheetDimmed(state),
         play = viewModel::play,
-        edit = viewModel::edit,
         openWebsite = website,
         announce = { message -> scope.launch { snackbars.showSnackbar(message) } },
         characterName = name.orEmpty(),

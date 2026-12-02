@@ -49,7 +49,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.ActiveCondition
-import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.Concentration
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.SheetHeader
@@ -117,8 +116,7 @@ internal fun CombatGlance(
                 stringResource(R.string.sheet_inspired_description),
                 tile,
                 checked = header.inspiration,
-                // Switched on the newest saved inputs, so taps in a row alternate.
-                onToggle = { actions.edit { CharacterInputs.setInspiration(it, !CharacterInputs.inspiration(it)) } },
+                onToggle = { actions.play(PlayChange.SetInspiration(!header.inspiration)) },
                 enabled = canWrite,
             )
         }
@@ -130,8 +128,8 @@ internal fun CombatGlance(
                     label,
                     ChipTone.CONDITION,
                     stringResource(R.string.sheet_condition_end, label),
-                    onRemove = { actions.edit { CharacterInputs.removeCondition(it, condition.id) } },
-                    enabled = canWrite,
+                    onRemove = { actions.play(PlayChange.SetCondition(condition.id, 0)) },
+                    enabled = canWrite && condition.canEnd,
                     onOpen = { details(DetailTarget(DetailKind.CONDITION, condition.id)) },
                 )
             }

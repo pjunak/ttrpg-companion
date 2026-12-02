@@ -82,13 +82,13 @@ class ClientServicesTest {
         Json.parseToJsonElement(checkNotNull(javaClass.getResource("/character/$name.json")).readText()).jsonObject
 
     private fun recordedConnection(name: String) =
-        ClientServiceConnection.parse(recorded(name).getValue("response"), "dnd5e.character", "^4.1.0")
+        ClientServiceConnection.parse(recorded(name).getValue("response"), "dnd5e.character", "^4.2.0")
 
     @Test
     fun recordedConnectionsParse() {
         assertEquals(emptyList<ClientServiceProvider>(), recordedConnection("connect-absent").providers)
         val provider = recordedConnection("connect-present").providers.single()
-        assertEquals("4.1.0", provider.contractVersion)
+        assertEquals("4.2.0", provider.contractVersion)
         assertEquals(64, provider.generation.length)
     }
 

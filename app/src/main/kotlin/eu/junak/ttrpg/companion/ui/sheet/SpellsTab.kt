@@ -30,11 +30,11 @@ import androidx.compose.ui.res.stringResource
 import com.mikepenz.markdown.m3.Markdown
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.CastableSpell
-import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.CastKind
 import eu.junak.ttrpg.companion.core.model.character.CastOption
 import eu.junak.ttrpg.companion.core.model.character.Concentration
+import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.SpellCaster
 import eu.junak.ttrpg.companion.core.model.character.SpellSlot
 import eu.junak.ttrpg.companion.core.model.character.ValueMark
@@ -134,12 +134,12 @@ private fun SpellsGlance(casters: List<SpellCaster>, concentration: Concentratio
 
 private const val CASTER_TILES = 3
 
-/** A slot's pips; a spent one gives the slot back, counted from the newest saved inputs. */
+/** A slot's pips; a spent one gives the slot back. */
 @Composable
 private fun SlotPips(slot: SpellSlot, actions: SheetActions) = PipRow(
     total = slot.maximum,
     left = slot.left,
-    onGiveBack = if (actions.canWrite && slot.left < slot.maximum) ({ actions.edit { CharacterInputs.spendResource(it, slot.key, -1, slot.maximum) } }) else null,
+    onGiveBack = if (actions.canWrite && slot.left < slot.maximum) ({ actions.play(PlayChange.SpendResource(slot.key, -1)) }) else null,
     giveBackLabel = stringResource(R.string.sheet_give_back_slot, romanLevel(slot.level)),
 )
 

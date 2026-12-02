@@ -40,7 +40,7 @@ enum class Proficiency(val wire: String) {
     }
 }
 
-/** What a limited use is; its uses are spent through play changes or [CharacterInputs.setResourceSpent]. */
+/** What a limited use is; its uses are spent through play changes. */
 enum class ResourceKind(val id: String) {
     /** Uses or points of a feature, such as Lay on Hands or Channel Divinity. */
     POOL("pool"),
@@ -119,11 +119,19 @@ data class Concentration(val ref: String, val name: String, val record: RecordRe
  * A condition on the character; [active] is false when it is immune or the
  * condition does not apply. [summary] is what the rules say it does.
  */
-data class ActiveCondition(val id: String, val name: String, val level: Int, val active: Boolean, val summary: String? = null)
+data class ActiveCondition(
+    val id: String,
+    val name: String,
+    val level: Int,
+    val active: Boolean,
+    val summary: String? = null,
+    /** Whether the player can end it; one a DM grant gives ends with the grant. */
+    val canEnd: Boolean = true,
+)
 
 data class SheetCombat(
     val attacks: List<Attack>,
-    /** Pools and anything of an unknown kind, for [CharacterInputs.setResourceSpent]. */
+    /** Pools and anything of an unknown kind, spent by [PlayChange.SpendResource]. */
     val limitedUses: List<LimitedUse>,
     /** Features switched on and off with `toggle-feature`, some spending a resource. */
     val toggles: List<FeatureToggle>,
@@ -449,6 +457,9 @@ private class ViewReader(private val view: Node, private val play: Node?) {
         val commands = node.objects("commands")
         val block: Node get() = node.require(kind)
 
+        /** The entry's command of [operation], which it lists only while the sheet can take it. */
+        fun command(operation: String): Node? = commands.firstOrNull { it.string("operation") == operation }
+
         /** The key of the first linked entry of [linked] kind. */
         fun link(linked: String): String? = links.firstOrNull { it.startsWith("$linked:") }?.removePrefix("$linked:")
     }
@@ -533,7 +544,10 @@ private class ViewReader(private val view: Node, private val play: Node?) {
         concentration = of("concentration").firstOrNull()?.let { Concentration(it.block.requireString("ref"), it.name, it.record) },
         conditions = of("condition").map {
             val condition = it.block
-            ActiveCondition(it.key, it.name, condition.int("level") ?: 1, condition.bool("active") ?: true, condition.string("summary")?.takeIf(String::isNotBlank))
+            ActiveCondition(
+                it.key, it.name, condition.int("level") ?: 1, condition.bool("active") ?: true, condition.string("summary")?.takeIf(String::isNotBlank),
+                canEnd = condition.bool("granted") != true,
+            )
         },
     )
 
@@ -574,7 +588,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             key = entry.key,
             name = entry.name,
             active = toggle.bool("active") ?: false,
-            available = entry.commands.firstOrNull()?.bool("available") ?: false,
+            available = entry.command("toggle-feature")?.bool("available") ?: false,
             resourceKey = entry.link("use"),
             source = source(toggle.obj("source")),
             featureId = entry.link("feature"),
@@ -672,7 +686,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             quickUse = items.filter { it.block.bool("quickUse") == true }.map {
                 val item = it.block
                 QuickUseItem(
-                    it.key, it.name, item.int("quantity") ?: 0, it.commands.firstOrNull()?.bool("available") ?: false,
+                    it.key, it.name, item.int("quantity") ?: 0, it.command("consume-item")?.bool("available") ?: false,
                     item.string("location"), item.string("container")?.takeIf(String::isNotEmpty),
                 )
             },

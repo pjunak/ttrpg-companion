@@ -1,6 +1,5 @@
 package eu.junak.ttrpg.companion.core.model.character
 
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -34,12 +33,21 @@ class CharacterRequestTest {
         "save-play-repeat-second" to PlayChange.Damage(2),
         "save-play-engine-disabled" to PlayChange.Damage(1),
         "save-play-rules-changed" to PlayChange.Damage(1),
+        "save-play-missing-key" to PlayChange.Damage(1),
+        "save-play-condition-add" to PlayChange.SetCondition("exhaustion", 1),
+        "save-play-condition-raise" to PlayChange.SetCondition("exhaustion", 2),
+        "save-play-condition-remove" to PlayChange.SetCondition("exhaustion", 0),
+        "save-play-inspiration" to PlayChange.SetInspiration(true),
+        "save-play-spend-use" to PlayChange.SpendResource("arcane-recovery", 1),
+        "save-play-overspend-use" to PlayChange.SpendResource("arcane-recovery", 5),
+        "save-play-give-back-slot" to PlayChange.SpendResource("slot-3", -1),
     )
 
     private val everyChange = recordedChanges.values.toSet() + listOf(
         PlayChange.CastGrantedSpell("species:elf:misty-step", "charge:species:elf:misty-step"),
         PlayChange.KeepConcentration,
         PlayChange.ToggleFeature("rage", true),
+        PlayChange.SetInspiration(false),
     )
 
     @Test
@@ -54,29 +62,26 @@ class CharacterRequestTest {
         val plays = Recordings.calls().filter { it.operation == "play" }
         assertEquals(recordedChanges.keys, plays.map { it.name }.toSet())
         for (recording in plays) {
-            val request = CharacterRequest.play(recording.key, recording.expectedRevision, recording.operationId, recordedChanges.getValue(recording.name))
+            val request = CharacterRequest.play(recording.key, recording.operationId, recordedChanges.getValue(recording.name), recording.expectedRevision)
             assertEquals(recording.name, CharacterRequest(recording.method, recording.params), request)
         }
+        // Only the commands sent again name a revision: one made on an older sheet and a repeat.
+        assertEquals(setOf("save-play-conflict", "save-play-repeat-second"), plays.filter { it.expectedRevision != null }.map { it.name }.toSet())
     }
 
     @Test
     fun featureTogglesAndGrantedCastsMatchTheirRecordings() {
         val on = Recordings.read("sheet-bren-save-toggle-on")
         val toggle = PlayChange.ToggleFeature("feature:oath-of-devotion-sacred-weapon:sacred-weapon", true)
-        assertEquals(CharacterRequest(on.method, on.params), CharacterRequest.play(on.key, on.expectedRevision, on.operationId, toggle))
+        assertEquals(CharacterRequest(on.method, on.params), CharacterRequest.play(on.key, on.operationId, toggle))
         val cast = Recordings.read("sheet-bren-save-cast-granted")
         val granted = PlayChange.CastGrantedSpell("feature:paladin-faithful-steed:find-steed", "charge:feature:paladin-faithful-steed:find-steed")
-        assertEquals(CharacterRequest(cast.method, cast.params), CharacterRequest.play(cast.key, cast.expectedRevision, cast.operationId, granted))
+        assertEquals(CharacterRequest(cast.method, cast.params), CharacterRequest.play(cast.key, cast.operationId, granted))
     }
 
     @Test
-    fun buildSavesMatchTheRecordings() {
-        val builds = Recordings.calls().filter { it.operation == "build" }
-        assertTrue(builds.size >= 8)
-        for (recording in builds) {
-            val request = CharacterRequest.build(recording.key, recording.expectedRevision, recording.operationId, recording.inputs)
-            assertEquals(recording.name, CharacterRequest(recording.method, recording.params), request)
-        }
+    fun everySaveIsAPlayCommand() {
+        assertEquals(emptyList<String>(), Recordings.calls().filter { it.method == "save" && it.operation != "play" }.map { it.name })
     }
 
     @Test
@@ -85,7 +90,7 @@ class CharacterRequestTest {
             .map { it.jsonObject }
             .associateBy { it.getValue("properties").jsonObject.getValue("operation").jsonObject.getValue("const").jsonPrimitive.content }
         for (change in everyChange) {
-            val sent = CharacterRequest.play("mira-quill", 1, "mira-play-0001", change).params.getValue("change").jsonObject
+            val sent = CharacterRequest.play("mira-quill", "mira-play-0001", change).params.getValue("change").jsonObject
             val variant = checkNotNull(variants[sent.getValue("operation").jsonPrimitive.content]) { "$change has no schema variant" }
             val properties = variant.getValue("properties").jsonObject
             val required = variant.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet()
@@ -103,12 +108,14 @@ class CharacterRequestTest {
         val members = Recordings.schema().getValue("properties").jsonObject.keys
         val requests = listOf(
             CharacterRequest.load("mira-quill"),
-            CharacterRequest.play("mira-quill", 3, "mira-play-0004", PlayChange.Heal(2)),
-            CharacterRequest.build("mira-quill", 3, "mira-build-0004", JsonObject(emptyMap())),
+            CharacterRequest.play("mira-quill", "mira-play-0004", PlayChange.Heal(2)),
+            CharacterRequest.play("mira-quill", "mira-play-0004", PlayChange.Heal(2), expectedRevision = 3),
         )
         for (request in requests) assertTrue("${request.params.keys}", members.containsAll(request.params.keys))
         // Every call asks for the play view; the app never adopts changed rules.
         assertEquals(setOf("contractVersion", "key", "view"), requests[0].params.keys)
+        assertTrue("a command sent first names no revision", "expectedRevision" !in requests[1].params)
+        assertEquals(JsonPrimitive(3), requests[2].params["expectedRevision"])
         for (request in requests) {
             assertEquals(JsonPrimitive(true), request.params["view"])
             assertTrue("adoptRules" !in request.params)
@@ -117,10 +124,12 @@ class CharacterRequestTest {
 
     @Test
     fun malformedRequestsAreRefusedBeforeSending() {
-        assertThrows(IllegalArgumentException::class.java) { CharacterRequest.play("mira-quill", 3, "short", PlayChange.Heal(2)) }
-        assertThrows(IllegalArgumentException::class.java) { CharacterRequest.play("mira-quill", -1, "mira-play-0004", PlayChange.Heal(2)) }
+        assertThrows(IllegalArgumentException::class.java) { CharacterRequest.play("mira-quill", "short", PlayChange.Heal(2)) }
+        assertThrows(IllegalArgumentException::class.java) { CharacterRequest.play("mira-quill", "-starts-with-a-dash", PlayChange.Heal(2)) }
+        assertThrows("a sheet that was never saved has no revision to name", IllegalArgumentException::class.java) {
+            CharacterRequest.play("mira-quill", "mira-play-0004", PlayChange.Heal(2), expectedRevision = 0)
+        }
         assertThrows(IllegalArgumentException::class.java) { CharacterRequest.load("") }
-        assertThrows(IllegalArgumentException::class.java) { CharacterRequest.build("mira-quill", 3, "-starts-with-a-dash", JsonObject(emptyMap())) }
     }
 
     private fun jsonType(value: JsonPrimitive): String = when {

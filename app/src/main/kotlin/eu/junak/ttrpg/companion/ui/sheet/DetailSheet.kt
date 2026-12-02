@@ -26,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import com.mikepenz.markdown.m3.Markdown
 import eu.junak.ttrpg.companion.R
-import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.RecordRef
@@ -157,7 +156,7 @@ private fun DetailActionKey(action: DetailAction, actions: SheetActions, onDismi
     val colors = MaterialTheme.colorScheme
     val (label, enabled, run) = when (action) {
         is DetailAction.UseItem -> Triple(R.string.sheet_use, action.usable) { actions.play(PlayChange.ConsumeItem(action.itemId)) }
-        is DetailAction.EndCondition -> Triple(R.string.detail_end_condition, true) { actions.edit { CharacterInputs.removeCondition(it, action.id) } }
+        is DetailAction.EndCondition -> Triple(R.string.detail_end_condition, true) { actions.play(PlayChange.SetCondition(action.id, 0)) }
         DetailAction.EndConcentration -> Triple(R.string.detail_end_concentration, true) { actions.play(PlayChange.EndConcentration) }
     }
     ActionKey(label, colors.primaryContainer, colors.onPrimaryContainer, colors.primary, actions.canWrite && enabled, Modifier.fillMaxWidth()) {

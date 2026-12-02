@@ -58,19 +58,23 @@ class CharacterAnswerTest {
         "save-play-conflict" to saved(CONFLICT, 13),
         "save-play-repeat-first" to ready(14),
         "save-play-repeat-second" to saved(READY, 14),
-        "save-build-condition-add" to ready(15),
-        "save-build-condition-raise" to ready(16),
-        "save-build-condition-remove" to ready(17),
-        "save-build-inspiration" to ready(18),
-        "save-build-spend-use" to ready(19),
-        // The book of Mira's potion left the allowed sources: rules that need a review.
-        "load-rules-changed" to saved(READY, 19, rulesChanged = true),
-        "save-play-rules-changed" to saved(INVALID, 19),
-        "save-build-rules-changed" to saved(INVALID, 19, rulesChanged = true),
-        // A book no character uses left: the service adopts such a change by itself.
-        "load-rules-adopted" to ready(19),
-        "load-engine-disabled" to saved(UNAVAILABLE, 19),
-        "save-play-engine-disabled" to saved(UNAVAILABLE, 19),
+        "save-play-condition-add" to ready(15),
+        "save-play-condition-raise" to ready(16),
+        "save-play-condition-remove" to ready(17),
+        "save-play-inspiration" to ready(18),
+        "save-play-spend-use" to ready(19),
+        // The rules refuse more uses than there are.
+        "save-play-overspend-use" to saved(INVALID, 19),
+        "save-play-give-back-slot" to ready(20),
+        // The DM removed the book of Mira's potion: the change needs a review on the website.
+        "load-rules-changed" to saved(READY, 20, rulesChanged = true),
+        "save-play-rules-changed" to saved(INVALID, 20),
+        // A book no character uses left: adopted without a review.
+        "load-rules-adopted" to ready(20),
+        "load-engine-disabled" to saved(UNAVAILABLE, 20),
+        "save-play-engine-disabled" to saved(UNAVAILABLE, 20),
+        // A play command for a character without a sheet.
+        "save-play-missing-key" to Expected(INVALID, 0, rulesChanged = false, canPlay = false, sheet = false, current = false),
     )
 
     @Test

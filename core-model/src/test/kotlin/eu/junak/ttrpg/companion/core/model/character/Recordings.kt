@@ -39,9 +39,9 @@ internal class Recording(val name: String, json: JsonObject) {
     /** The `character-response.v3` inside the `client-service-result.v1` envelope. */
     val result: JsonElement get() = response.getValue("result")
 
-    val expectedRevision: Long get() = params.getValue("expectedRevision").jsonPrimitive.long
+    /** The revision a command sent again names; a command sent first names none. */
+    val expectedRevision: Long? get() = params["expectedRevision"]?.jsonPrimitive?.long
     val operationId: String get() = params.getValue("operationId").jsonPrimitive.content
     val operation: String? get() = params["operation"]?.jsonPrimitive?.content
-    val inputs: JsonObject get() = params.getValue("inputs").jsonObject
     fun answer(): CharacterAnswer = CharacterAnswer.parse(result, key)
 }
