@@ -99,9 +99,14 @@ class CharacterCopyTest {
 
     private val calls get() = f.host.requests.count { it == "POST /api/services/call" }
 
-    /** Blocks this thread until [done] (at most 10 s), for waits that must not let virtual time move. */
-    private fun blockUntil(done: () -> Boolean) {
+    /**
+     * Runs what the session has ready, without letting virtual time move,
+     * until [done] (at most 10 s). The host answers on its own threads, so
+     * this thread sleeps in between.
+     */
+    private fun TestScope.runUntil(done: () -> Boolean) {
         repeat(2_000) {
+            runCurrent()
             if (done()) return
             Thread.sleep(5)
         }
@@ -184,14 +189,12 @@ class CharacterCopyTest {
         val session = CharacterSessions(f.services, f.store).open(site, KEY, backgroundScope, events, { "unused-id" }, CharacterSessionTiming(listOf(pause)))
         session.until { it.copy?.failure != null }
 
-        // Run the session's commands without letting virtual time move, then wait for the host on this thread.
+        // Each load is asked for and answered before the next command, without letting virtual time move.
         val at = testScheduler.currentTime
         session.retry()
-        runCurrent()
-        blockUntil { calls >= 2 }
+        runUntil { calls >= 2 && !session.state.value.refreshing }
         session.reload()
-        runCurrent()
-        blockUntil { calls >= 3 }
+        runUntil { calls >= 3 }
         assertEquals("neither waited for the pause", at, testScheduler.currentTime)
         assertNotNull(session.until { !it.refreshing && it.copy?.failure != null }.copy)
     }

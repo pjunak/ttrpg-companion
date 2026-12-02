@@ -316,6 +316,8 @@ class CharacterSessionTest {
         assertFalse(after.canWrite)
         assertFalse(session.play(PlayChange.Damage(1)))
         assertEquals(listOf<CharacterNotice>(CharacterNotice.RulesChanged), received(notices))
+        // A load would answer without the current rules' view too, so none is started for it.
+        assertFalse(session.state.value.refreshing)
         assertEquals(listOf("load", "save"), methods())
     }
 
@@ -329,6 +331,8 @@ class CharacterSessionTest {
 
         assertFalse(session.until { it.pending == 0 && !it.canWrite }.canWrite)
         assertEquals(listOf<CharacterNotice>(CharacterNotice.RulesUnavailable), received(notices))
+        assertFalse("no load is started for a view the rules cannot give", session.state.value.refreshing)
+        assertEquals(listOf("load", "save"), methods())
     }
 
     @Test

@@ -252,7 +252,11 @@ class CharacterSession internal constructor(
     private var loadDue = false
     private var forceLoad = false
 
-    /** The sheet shown came without the current rules' view (a repeat or a conflict), so a load should bring one. */
+    /**
+     * The sheet shown came without the current rules' view although a load
+     * would bring one (a repeat or a conflict). Under changed or unavailable
+     * rules a load answers without one too, so nothing is stale then.
+     */
     private var viewStale = false
     private var retryTimer: Job? = null
     private var eventTimer: Job? = null
@@ -614,7 +618,7 @@ class CharacterSession internal constructor(
      * fails the load and so stops writing.
      */
     private suspend fun adopt(answer: CharacterAnswer) {
-        viewStale = answer.play == null
+        viewStale = answer.play == null && !answer.rulesChanged && answer.status != CharacterStatus.UNAVAILABLE
         val play = answer.play ?: _state.value.play
         val load = try {
             SheetLoad.Sheet(withContext(Dispatchers.Default) { CharacterSheet.read(answer, play) })
@@ -640,7 +644,8 @@ class CharacterSession internal constructor(
             }
         } ?: return
         val (copy, sheet) = shown
-        viewStale = copy.play == null
+        // The load that follows brings the view, whatever the copy has.
+        viewStale = false
         _state.update {
             it.copy(load = SheetLoad.Sheet(sheet), answer = copy.answer, play = copy.play, copy = DeviceCopy(copy.receivedAt))
         }
