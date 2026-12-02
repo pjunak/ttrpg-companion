@@ -32,26 +32,29 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   left anyway.
 - **Character sheet:** on sites running host 2.2.0 or newer with the Character
   Sheets add-on (6.0.0 or newer) and the Rules Engine, a character's page
-  offers "Open sheet". The sheet is native. Its top bar holds the name,
-  species and classes and whether the sheet is saved; each of its five tabs
-  starts with a glance card. Combat: hit points with a keypad for damage,
-  healing and temporary hit points, armor, speed, initiative, inspiration,
-  concentration and conditions, then attacks, limited uses, feature switches,
-  hit dice and rests. Abilities: proficiency, Passive Perception and special
-  senses, the abilities with their saves, and skills. Spells: save DC, spell
-  attack and prepared spells per casting class, concentration, slots and every
-  way to cast. Gear: carried weight, attunement and coins, then quick use,
-  hands, worn and carried items. More: class, species and size, background
-  and languages, then features. A value that something temporary changes
-  right now (a condition, a feature switched on, a DM grant that expires)
-  takes a colour, green for a bonus, red for a penalty, violet for both or
-  neither, with a soft glow and a small marker; tapping it lists what changes
-  it. Building the character, equipment, import and export open the
-  website. Every sheet the app has shown stays on the phone and opens without
-  a connection, read-only and marked as the phone's copy; changes need the
-  site, are saved one at a time, and a change that could not be saved waits
-  with "Try again" and "Discard". "My character" puts one character on the
-  site's home screen.
+  offers "Open sheet". The sheet is native. Its top bar holds the name, species
+  and classes and whether the sheet is saved; each of its five tabs starts with
+  a glance card. Combat: hit points with a keypad for damage, healing and
+  temporary hit points, armor, speed, initiative, inspiration, concentration
+  and conditions, then attacks, limited uses, feature switches, resistances and
+  immunities, hit dice and rests. Abilities: proficiency, Passive Perception
+  and special senses, the abilities with their saves, and skills. Spells: save
+  DC, spell attack and prepared spells per casting class, concentration, slots
+  and every way to cast. Gear: carried weight, attunement and coins, then quick
+  use, hands, worn and carried items. More: class, species and size, background
+  and languages, then features, feats and proficiencies. A tap on an item, an
+  attack, a spell, a limited use, a feature switch, a condition, the spell
+  being concentrated on, a feature, a feat, the species or the background opens
+  what the rules say about it, with the player's notes on an item; a long rules
+  text is shortened by the site. A value that something temporary changes right
+  now (a condition, a feature switched on, a DM grant that expires) takes a
+  colour, green for a bonus, red for a penalty, violet for both or neither,
+  with a soft glow and a small marker; tapping it lists what changes it.
+  Building the character, equipment, import and export open the website. Every
+  sheet the app has shown stays on the phone and opens without a connection,
+  read-only and marked as the phone's copy; changes need the site, are saved
+  one at a time, and a change that could not be saved waits with "Try again"
+  and "Discard". "My character" puts one character on the site's home screen.
 - **Look and language:** the website's fonts (Cinzel and Lora), the site's
   Classic or Moonlit colours in light or dark, and English or Czech following
   the site's language.

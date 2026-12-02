@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.NumberStyles
@@ -210,8 +214,8 @@ fun GlanceCount(value: String, label: String, description: String, modifier: Mod
     }
 }
 
-/** One row of [GlanceFacts]: an icon, a short label and its value. */
-data class GlanceFact(val icon: ImageVector, val label: String, val value: String)
+/** One row of [GlanceFacts]: an icon, a short label and its value; with [onOpen] a tap opens more about it. */
+data class GlanceFact(val icon: ImageVector, val label: String, val value: String, val onOpen: (() -> Unit)? = null)
 
 /** A boxed list of facts, such as the character's class, species and background. */
 @Composable
@@ -226,9 +230,11 @@ fun GlanceFacts(facts: List<GlanceFact>, modifier: Modifier = Modifier) {
     ) {
         facts.forEachIndexed { index, fact ->
             if (index > 0) HorizontalDivider(color = colors.outlineVariant)
+            val open = fact.onOpen?.let { Modifier.clickable(onClickLabel = stringResource(R.string.action_details), role = Role.Button, onClick = it) } ?: Modifier
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .then(open)
                     .heightIn(min = spacing.rowCompact)
                     .padding(vertical = spacing.xs + spacing.xxs)
                     .semantics(mergeDescendants = true) {},
@@ -238,6 +244,9 @@ fun GlanceFacts(facts: List<GlanceFact>, modifier: Modifier = Modifier) {
                 Icon(fact.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(spacing.iconMedium))
                 GlanceLabel(fact.label, colors.onSurfaceVariant, TextAlign.Start, Modifier.width(spacing.glanceLabel))
                 Text(fact.value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
+                if (fact.onOpen != null) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(spacing.iconMedium))
+                }
             }
         }
     }

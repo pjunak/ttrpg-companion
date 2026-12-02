@@ -33,7 +33,7 @@ import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 /**
  * The Gear tab: its glance card (carried weight, attuned items and coins),
  * quick-use items with Use, what is in hand, worn and carried, and the way to
- * all equipment on the website.
+ * all equipment on the website. A tap on an item opens its detail.
  * Only quick use changes the sheet; the rest is read here and edited there.
  */
 @Composable
@@ -43,12 +43,14 @@ fun GearTab(sheet: CharacterSheet, actions: SheetActions) {
     val carried = carriedItems(gear.items)
     val worn = wornItems(gear)
     val hands = listOfNotNull(gear.mainHand?.let { it to R.string.sheet_main_hand }, gear.offHand?.let { it to R.string.sheet_off_hand })
+    val details = LocalSheetDetails.current
+    fun open(itemId: String): () -> Unit = { details(DetailTarget(DetailKind.ITEM, itemId)) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = spacing.md, end = spacing.md, bottom = spacing.lg)) {
         item(key = "glance") { GearGlance(gear) }
         if (gear.quickUse.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_quick_use)) }
             items(gear.quickUse, key = { "quick:" + it.itemId }) { item ->
-                ListRow(item.name, subtitle = itemPlace(item.container, item.quantity)) {
+                ListRow(item.name, subtitle = itemPlace(item.container, item.quantity), onOpen = open(item.itemId)) {
                     OutlinedButton(onClick = { actions.play(PlayChange.ConsumeItem(item.itemId)) }, enabled = actions.canWrite && canUse(item)) {
                         Text(stringResource(R.string.sheet_use))
                     }
@@ -58,18 +60,18 @@ fun GearTab(sheet: CharacterSheet, actions: SheetActions) {
         if (hands.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_in_hand)) }
             items(hands, key = { "hand:" + it.second }) { (held, hand) ->
-                ListRow(held.name, compact = true) { RowValue(stringResource(hand)) }
+                ListRow(held.name, compact = true, onOpen = open(held.itemId)) { RowValue(stringResource(hand)) }
             }
         }
         if (worn.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_worn)) }
             items(worn, key = { "worn:" + it.id }) { item ->
-                ListRow(item.name, compact = true) { RowValue(itemPlace(item.container, item.quantity)) }
+                ListRow(item.name, compact = true, onOpen = open(item.id)) { RowValue(itemPlace(item.container, item.quantity)) }
             }
         }
         if (carried.isNotEmpty()) item { SectionHeader(stringResource(R.string.sheet_carried)) }
         items(carried, key = { "item:" + it.id }) { item ->
-            ListRow(item.name, compact = true) { RowValue(itemPlace(item.container, item.quantity)) }
+            ListRow(item.name, compact = true, onOpen = open(item.id)) { RowValue(itemPlace(item.container, item.quantity)) }
         }
         item {
             LinkRow(stringResource(R.string.sheet_all_equipment), actions.openWebsite, subtitle = stringResource(R.string.sheet_all_equipment_text))

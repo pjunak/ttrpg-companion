@@ -1,6 +1,9 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
+import androidx.annotation.StringRes
+import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.Attack
+import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.FeatureToggle
 import eu.junak.ttrpg.companion.core.model.character.HitDice
 import eu.junak.ttrpg.companion.core.model.character.LimitedUse
@@ -49,4 +52,20 @@ fun attackSummary(attack: Attack, range: (String) -> String, reach: (Int) -> Str
         attack.mastery?.takeIf { attack.masteryActive },
         distance,
     ).joinToString(" · ")
+}
+
+/** A labelled list of names, such as "Resistances" with "Fire, Cold". */
+data class NamedList(@StringRes val label: Int, val names: String)
+
+/**
+ * What the character resists or is immune to, a row for each list the sheet
+ * has; a condition takes its name from the rules' condition options.
+ */
+fun defenceRows(sheet: CharacterSheet): List<NamedList> {
+    val conditions = sheet.conditionOptions.associate { it.id to it.name }
+    return listOfNotNull(
+        idNames(sheet.defences.resistances)?.let { NamedList(R.string.sheet_resistances, it) },
+        idNames(sheet.defences.damageImmunities)?.let { NamedList(R.string.sheet_damage_immunities, it) },
+        idNames(sheet.defences.conditionImmunities, conditions::get)?.let { NamedList(R.string.sheet_condition_immunities, it) },
+    )
 }

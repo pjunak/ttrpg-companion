@@ -1,7 +1,9 @@
 package eu.junak.ttrpg.companion.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -29,9 +31,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
@@ -41,6 +46,9 @@ enum class ChipTone { CONDITION, CONCENTRATION }
 /**
  * A pill naming something that can be ended, such as a condition; tapping it
  * ends it. [removeLabel] is what TalkBack reads, such as "Poisoned. End".
+ * With [onOpen] the name opens more about it and only the cross ends it, so
+ * reading what a condition does never removes it; the name stays usable
+ * while the cross is not [enabled].
  */
 @Composable
 fun RemovableChip(
@@ -50,12 +58,42 @@ fun RemovableChip(
     onRemove: () -> Unit,
     enabled: Boolean = true,
     leading: ImageVector? = null,
+    onOpen: (() -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
     val (container, content, border) = when (tone) {
         ChipTone.CONDITION -> Triple(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary)
         ChipTone.CONCENTRATION -> Triple(colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
+    }
+    if (onOpen != null) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = content, border = BorderStroke(spacing.hairline, border)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .clickable(onClickLabel = stringResource(R.string.action_details), role = Role.Button, onClick = onOpen)
+                        .defaultMinSize(minHeight = spacing.control)
+                        .padding(start = spacing.md - spacing.xs, end = spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (leading != null) Icon(leading, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+                    Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(
+                    Modifier
+                        .clickable(enabled = enabled, role = Role.Button, onClick = onRemove)
+                        .defaultMinSize(minWidth = spacing.control - spacing.sm, minHeight = spacing.control)
+                        .alpha(if (enabled) 1f else Emphasis.DIMMED)
+                        .clearAndSetSemantics { contentDescription = removeLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+                }
+            }
+        }
+        return
     }
     Surface(
         onClick = onRemove,

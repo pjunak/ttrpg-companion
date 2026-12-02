@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
@@ -40,7 +42,9 @@ import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
  * A list row over a fine rule: a title with small [tags] ([Tag]) after it and an
  * optional line under it, and a trailing value or action. A [compact] row is
  * lower, for read-only lists. A row that cannot be used now ([enabled] false)
- * keeps its text readable but dimmed.
+ * keeps its text readable but dimmed. With [onOpen] a tap on the row opens
+ * more about it, whatever [enabled] says; a control in [trailing] keeps its
+ * own tap.
  */
 @Composable
 fun ListRow(
@@ -50,10 +54,12 @@ fun ListRow(
     tags: @Composable RowScope.() -> Unit = {},
     enabled: Boolean = true,
     compact: Boolean = false,
+    onOpen: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
-    Column(modifier.fillMaxWidth()) {
+    val open = onOpen?.let { Modifier.clickable(onClickLabel = stringResource(R.string.action_details), role = Role.Button, onClick = it) } ?: Modifier
+    Column(modifier.fillMaxWidth().then(open)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = if (compact) spacing.rowCompact else spacing.row).padding(vertical = spacing.xs),
             horizontalArrangement = Arrangement.spacedBy(spacing.md - spacing.xs),

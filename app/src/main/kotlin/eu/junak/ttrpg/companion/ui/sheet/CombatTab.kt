@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
@@ -43,7 +45,6 @@ import eu.junak.ttrpg.companion.ui.components.ListRow
 import eu.junak.ttrpg.companion.ui.components.MarkedText
 import eu.junak.ttrpg.companion.ui.components.PipRow
 import eu.junak.ttrpg.companion.ui.components.SectionHeader
-import eu.junak.ttrpg.companion.ui.components.SwitchRow
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.NumberStyles
 import java.util.UUID
@@ -51,8 +52,10 @@ import java.util.UUID
 /**
  * The Combat tab: its glance card (hit points, Armor, Speed, Initiative,
  * Inspired, concentration and conditions), then attacks, limited uses with
- * the feature switches, hit dice and rests. A section with nothing in it is
- * left out; every change follows [SheetActions.canWrite].
+ * the feature switches, what the character resists or is immune to, hit dice
+ * and rests. A section with nothing in it is left out; every change follows
+ * [SheetActions.canWrite]. A tap on an attack, a use or a switch's name opens
+ * its detail.
  */
 @Composable
 fun CombatTab(sheet: CharacterSheet, actions: SheetActions) {
@@ -64,17 +67,27 @@ fun CombatTab(sheet: CharacterSheet, actions: SheetActions) {
     var rest by rememberSaveable { mutableStateOf<RestLength?>(null) }
     var keypad by rememberSaveable { mutableStateOf(false) }
     var picker by rememberSaveable { mutableStateOf(false) }
+    val details = LocalSheetDetails.current
+    val defences = defenceRows(sheet)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = spacing.md, end = spacing.md, bottom = spacing.lg)) {
         item(key = "glance") { CombatGlance(sheet.header, sheet.marks, actions, onHitPoints = { keypad = true }, onAddCondition = { picker = true }) }
         if (combat.attacks.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_attacks)) }
-            items(combat.attacks) { AttackRow(it, combat.attackRoll, sheet.marks) }
+            items(combat.attacks) { AttackRow(it, combat.attackRoll, sheet.marks) { details(DetailTarget(DetailKind.ATTACK, it.key)) } }
         }
         if (combat.limitedUses.isNotEmpty() || combat.toggles.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_limited_uses)) }
-            items(combat.limitedUses, key = { "use:" + it.key }) { use -> UseRow(use, actions) { pool = use.key } }
-            items(combat.toggles, key = { "toggle:" + it.key }) { ToggleRow(it, combat.limitedUses, actions) }
+            items(combat.limitedUses, key = { "use:" + it.key }) { use ->
+                UseRow(use, actions, onOpen = { details(DetailTarget(DetailKind.USE, use.key)) }) { pool = use.key }
+            }
+            items(combat.toggles, key = { "toggle:" + it.key }) { toggle ->
+                ToggleRow(toggle, combat.limitedUses, actions) { details(DetailTarget(DetailKind.TOGGLE, toggle.key)) }
+            }
+        }
+        if (defences.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.sheet_defences)) }
+            items(defences, key = { "defence:" + it.label }) { ListRow(stringResource(it.label), subtitle = it.names, compact = true) }
         }
         if (combat.hitDice.isNotEmpty()) {
             item { SectionHeader(stringResource(R.string.sheet_hit_dice)) }
@@ -119,7 +132,7 @@ fun CombatTab(sheet: CharacterSheet, actions: SheetActions) {
 }
 
 @Composable
-private fun AttackRow(attack: Attack, roll: RollMark?, marks: List<ValueMark>) {
+private fun AttackRow(attack: Attack, roll: RollMark?, marks: List<ValueMark>, onOpen: () -> Unit) {
     val resources = LocalResources.current
     val summary = attackSummary(
         attack,
@@ -131,7 +144,7 @@ private fun AttackRow(attack: Attack, roll: RollMark?, marks: List<ValueMark>) {
     val damage = marked(marks, Shown.Damage(attack.key), stringResource(R.string.mark_name_damage, attack.name), attack.damage)
     val attackRoll = marked(marks, Shown.AttackBonus(attack.key), stringResource(R.string.mark_name_attack, attack.name), toHit)
     // The roll's Adv or Dis shows beside the name, toned only when a temporary cause gives it.
-    ListRow(attack.name, subtitle = summary, tags = { roll?.let { RollTag(it, attackRoll?.mark) } }) {
+    ListRow(attack.name, subtitle = summary, tags = { roll?.let { RollTag(it, attackRoll?.mark) } }, onOpen = onOpen) {
         if (damage != null) MarkedText(attack.damage, damage, MaterialTheme.typography.bodyMedium)
         MarkedText(
             toHit,
@@ -147,9 +160,9 @@ private fun AttackRow(attack: Attack, roll: RollMark?, marks: List<ValueMark>) {
 private fun SheetActions.spend(use: LimitedUse, count: Int) = edit { CharacterInputs.spendResource(it, use.key, count, use.maximum) }
 
 @Composable
-private fun UseRow(use: LimitedUse, actions: SheetActions, onSpendAmount: () -> Unit) {
+private fun UseRow(use: LimitedUse, actions: SheetActions, onOpen: () -> Unit, onSpendAmount: () -> Unit) {
     val left = stringResource(R.string.sheet_left, use.left, use.maximum)
-    ListRow(use.name, subtitle = left) {
+    ListRow(use.name, subtitle = left, onOpen = onOpen) {
         when (useShape(use)) {
             UseShape.PIPS -> {
                 PipRow(
@@ -169,14 +182,22 @@ private fun UseRow(use: LimitedUse, actions: SheetActions, onSpendAmount: () -> 
     }
 }
 
+/**
+ * A feature switched on and off. Only the switch changes it, since switching
+ * on can spend a use; the rest of the row opens what the feature does.
+ */
 @Composable
-private fun ToggleRow(toggle: FeatureToggle, uses: List<LimitedUse>, actions: SheetActions) = SwitchRow(
-    title = toggle.name,
-    checked = toggle.active,
-    onCheckedChange = { actions.play(PlayChange.ToggleFeature(toggle.key, it)) },
-    subtitle = toggleSpends(toggle, uses)?.let { stringResource(R.string.sheet_toggle_spends, it) },
-    enabled = actions.canWrite && toggleUsable(toggle),
-)
+private fun ToggleRow(toggle: FeatureToggle, uses: List<LimitedUse>, actions: SheetActions, onOpen: () -> Unit) {
+    val name = toggle.name
+    ListRow(name, subtitle = toggleSpends(toggle, uses)?.let { stringResource(R.string.sheet_toggle_spends, it) }, onOpen = onOpen) {
+        Switch(
+            checked = toggle.active,
+            onCheckedChange = { actions.play(PlayChange.ToggleFeature(toggle.key, it)) },
+            enabled = actions.canWrite && toggleUsable(toggle),
+            modifier = Modifier.semantics { contentDescription = name },
+        )
+    }
+}
 
 @Composable
 private fun HitDiceRow(dice: HitDice, canWrite: Boolean, onSpend: () -> Unit) {

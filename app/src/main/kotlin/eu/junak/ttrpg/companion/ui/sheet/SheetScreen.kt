@@ -76,7 +76,7 @@ import kotlinx.coroutines.launch
  * A character's sheet: the top bar with the name, species and classes and
  * the save badge, any banner, then the tab chosen in the bottom bar. Each tab
  * starts with its own glance card; [tabBody] draws a tab from the sheet and
- * what it can change.
+ * what it can change. A tap on a row opens its detail over the tab.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,8 +103,21 @@ fun SheetScreen(
     var tab by rememberSaveable { mutableStateOf(SheetTab.COMBAT) }
     // The marked value whose causes are open; tapping a marked value sets it.
     var causes by remember { mutableStateOf<MarkedValue?>(null) }
+    // The row whose detail is open, by its encoded target, so it follows the newest sheet.
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
     val website = { onOpenWebsite(CampaignPage.CHARACTERS.recordPath(viewModel.key)) }
     val sheet = (state.load as? SheetLoad.Sheet)?.sheet
+    val actions = SheetActions(
+        canWrite = state.canWrite,
+        dimmed = sheetDimmed(state),
+        play = viewModel::play,
+        edit = viewModel::edit,
+        openWebsite = website,
+        announce = { message -> scope.launch { snackbars.showSnackbar(message) } },
+        characterName = name.orEmpty(),
+        myCharacter = myCharacter,
+        setMyCharacter = viewModel::setMyCharacter,
+    )
 
     Scaffold(
         topBar = {
@@ -136,19 +149,10 @@ fun SheetScreen(
                 is SheetLoad.Sheet -> {
                     KeepScreenOn()
                     SheetBannerView(sheetBanner(state), name.orEmpty(), state.refreshing, viewModel, website)
-                    val actions = SheetActions(
-                        canWrite = state.canWrite,
-                        dimmed = sheetDimmed(state),
-                        play = viewModel::play,
-                        edit = viewModel::edit,
-                        openWebsite = website,
-                        announce = { message -> scope.launch { snackbars.showSnackbar(message) } },
-                        characterName = name.orEmpty(),
-                        myCharacter = myCharacter,
-                        setMyCharacter = viewModel::setMyCharacter,
-                    )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        CompositionLocalProvider(LocalMarkDetails provides { causes = it }) { tabBody(tab, load.sheet, actions) }
+                        CompositionLocalProvider(LocalMarkDetails provides { causes = it }, LocalSheetDetails provides { detail = it.encode() }) {
+                            tabBody(tab, load.sheet, actions)
+                        }
                     }
                 }
                 SheetLoad.NoSheet -> NoSheet(name.orEmpty(), website)
@@ -166,6 +170,15 @@ fun SheetScreen(
         }
     }
     causes?.let { MarkCausesSheet(it) { causes = null } }
+    if (sheet != null) {
+        val open = detail?.let(DetailTarget::decode)?.let { detailOf(it, sheet) }
+        if (open != null) {
+            DetailSheet(open, actions) { detail = null }
+        } else if (detail != null) {
+            // The row is gone (a condition ended elsewhere): forget it, so it does not reopen when it returns.
+            LaunchedEffect(detail) { detail = null }
+        }
+    }
 }
 
 /** The body of [tab]. */

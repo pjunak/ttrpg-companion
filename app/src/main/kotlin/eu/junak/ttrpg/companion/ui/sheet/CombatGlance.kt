@@ -68,7 +68,8 @@ import eu.junak.ttrpg.companion.ui.theme.LocalVitalColors
 
 /**
  * The Combat tab's glance card: hit points with the keypad, Armor, Speed,
- * Initiative and the Inspired switch, then concentration and conditions.
+ * Initiative and the Inspired switch, then concentration and conditions,
+ * each opening what it does from its name and ending from its cross.
  * It is dimmed while the rules changed or are unavailable: readable, not usable.
  */
 @Composable
@@ -80,6 +81,7 @@ internal fun CombatGlance(
     onAddCondition: () -> Unit,
 ) {
     val canWrite = actions.canWrite
+    val details = LocalSheetDetails.current
     GlanceCard(Modifier.alpha(if (actions.dimmed) Emphasis.DIMMED else 1f)) {
         HitPoints(header, marked(marks, Shown.MaxHitPoints, stringResource(R.string.mark_name_max_hp), header.maxHitPoints.toString()), canWrite, onHitPoints)
         GlanceRow {
@@ -130,6 +132,7 @@ internal fun CombatGlance(
                     stringResource(R.string.sheet_condition_end, label),
                     onRemove = { actions.edit { CharacterInputs.removeCondition(it, condition.id) } },
                     enabled = canWrite,
+                    onOpen = { details(DetailTarget(DetailKind.CONDITION, condition.id)) },
                 )
             }
             AddChip(stringResource(R.string.sheet_condition_add), Icons.Outlined.Add, onAddCondition, enabled = canWrite)
@@ -137,16 +140,23 @@ internal fun CombatGlance(
     }
 }
 
-/** The spell being concentrated on; tapping it ends concentration. The Combat and Spells glances both show it. */
+/**
+ * The spell being concentrated on: its name opens the spell, its cross ends
+ * concentration. The Combat and Spells glances both show it.
+ */
 @Composable
-internal fun ConcentrationChip(concentration: Concentration, actions: SheetActions) = RemovableChip(
-    concentration.name,
-    ChipTone.CONCENTRATION,
-    stringResource(R.string.sheet_concentration_end, concentration.name),
-    onRemove = { actions.play(PlayChange.EndConcentration) },
-    enabled = actions.canWrite,
-    leading = Icons.Outlined.Psychology,
-)
+internal fun ConcentrationChip(concentration: Concentration, actions: SheetActions) {
+    val details = LocalSheetDetails.current
+    RemovableChip(
+        concentration.name,
+        ChipTone.CONCENTRATION,
+        stringResource(R.string.sheet_concentration_end, concentration.name),
+        onRemove = { actions.play(PlayChange.EndConcentration) },
+        enabled = actions.canWrite,
+        leading = Icons.Outlined.Psychology,
+        onOpen = { details(DetailTarget(DetailKind.CONCENTRATION)) },
+    )
+}
 
 @Composable
 private fun conditionLabel(condition: ActiveCondition): String =

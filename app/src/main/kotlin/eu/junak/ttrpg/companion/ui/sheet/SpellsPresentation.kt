@@ -101,23 +101,19 @@ fun castOptions(spell: CastableSpell, slots: List<SpellSlot>, casters: List<Spel
 /** The option the cast sheet starts with: the only one that can be used, if there is just one. */
 fun preselectedOption(options: List<CastOption>): CastOption? = options.filter { it.available }.singleOrNull()
 
+/** A spell's components with what the material one is: "V, S, M (a pinch of sulfur)"; null without any. */
+fun spellComponents(spell: CastableSpell): String? =
+    spell.components.joinToString(", ").ifEmpty { null }?.let { components -> spell.material?.let { "$components ($it)" } ?: components }
+
 /**
- * A spell's summary as the cast sheet shows it: the rules data's Markdown
- * without a leading heading that only repeats the spell's [name]. A single
- * line break inside a paragraph stays a line break (Markdown would join the
- * lines), so a block of facts such as "Casting Time … Range …" keeps its lines.
+ * The school, components and [ritual] word for the line under a spell's
+ * facts, each only when the spell's summary does not already state it.
  */
-fun spellSummary(summary: String, name: String): String {
-    val lines = summary.trim().lines()
-    val heading = lines.firstOrNull()?.trim()?.trimStart('#')?.trim()
-    val text = (if (lines.firstOrNull()?.trimStart()?.startsWith("#") == true && heading.equals(name, ignoreCase = true)) lines.drop(1) else lines)
-        .dropWhile(String::isBlank)
-    return text.mapIndexed { index, line ->
-        val next = text.getOrNull(index + 1)
-        // Two trailing spaces are Markdown's hard line break; a heading needs none.
-        if (next != null && line.isNotBlank() && next.isNotBlank() && !line.trimStart().startsWith("#")) line.trimEnd() + "  " else line
-    }.joinToString("\n").trim()
-}
+fun spellExtras(spell: CastableSpell, ritual: String): List<String> = listOfNotNull(
+    spell.school?.takeUnless { it.isEmpty() || states(spell.summary, it) },
+    spellComponents(spell)?.takeUnless { states(spell.summary, "Components") },
+    ritual.takeIf { spell.ritual && !states(spell.summary, "Ritual") },
+)
 
 /** The spell whose concentration casting [spell] ends, by name; null when nothing ends. */
 fun concentrationEnded(spell: CastableSpell, current: Concentration?): String? = current?.name?.takeIf { spell.concentration }

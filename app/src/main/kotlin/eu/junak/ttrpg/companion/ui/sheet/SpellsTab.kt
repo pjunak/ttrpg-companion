@@ -33,6 +33,7 @@ import eu.junak.ttrpg.companion.core.model.character.CastableSpell
 import eu.junak.ttrpg.companion.core.model.character.CharacterInputs
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.Concentration
+import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.SpellCaster
 import eu.junak.ttrpg.companion.core.model.character.SpellSlot
 import eu.junak.ttrpg.companion.core.model.character.ValueMark
@@ -55,7 +56,8 @@ import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
  * The Spells tab: its glance card (each casting class's save DC, attack and
  * prepared spells, and the spell being concentrated on), pact slots, then
  * the spells by level (cantrips first) under their slots, each with Cast. A
- * spent slot's pip gives it back after a mis-tap.
+ * tap on a spell opens it, castable or not. A spent slot's pip gives it back
+ * after a mis-tap.
  */
 @Composable
 fun SpellsTab(sheet: CharacterSheet, actions: SheetActions) {
@@ -147,13 +149,13 @@ private fun SpellRow(spell: CastableSpell, castable: Boolean, onCast: () -> Unit
         freeCastsLeft(spell)?.let { stringResource(R.string.sheet_free_tag, it.toString()) },
     )
     val line = listOfNotNull(spell.castingTime?.let(::shortCastingTime), spell.range).filter(String::isNotEmpty).joinToString(" · ")
-    ListRow(spell.name, subtitle = line.ifEmpty { null }, tags = { tags.forEach { Tag(it) } }) {
+    ListRow(spell.name, subtitle = line.ifEmpty { null }, tags = { tags.forEach { Tag(it) } }, onOpen = onCast) {
         OutlinedButton(onClick = onCast, enabled = castable) { Text(stringResource(R.string.sheet_cast)) }
     }
 }
 
 /**
- * Casts [spell]: its facts, a note when it ends the current concentration,
+ * Opens [spell]: its facts, a note when it ends the current concentration,
  * every way to cast it now with what is left, Cast, then the summary, which
  * can be long. The only usable way starts chosen; otherwise the player picks one.
  */
@@ -178,6 +180,8 @@ private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: Shee
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                 )
+                val more = spellExtras(spell, stringResource(R.string.sheet_ritual)).joinToString(" · ")
+                if (more.isNotEmpty()) Text(more, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             concentrationEnded(spell, sheet.header.concentration)?.let {
                 Banner(stringResource(R.string.sheet_cast_ends_concentration, it), BannerTone.INFO)
@@ -203,9 +207,10 @@ private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: Shee
                 choice?.let { actions.play(it.change) }
                 onDismiss()
             }
-            spell.summary?.let { spellSummary(it, spell.name) }?.takeIf(String::isNotEmpty)?.let { summary ->
+            spell.summary?.let { rulesText(it, spell.name) }?.takeIf(String::isNotEmpty)?.let { summary ->
                 ArticleTheme { Markdown(content = summary) }
             }
+            if (sheet.records[RecordRef("spell", spell.ref)]?.cut == true) RulesTextCut()
         }
     }
 }

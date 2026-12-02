@@ -117,6 +117,14 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   shown by `ui/components/Marked.kt`. Adv and Dis tags show the sheet's own
   net roll marks (skills, every attack) and take a tone only from
   `tagTone`, when a temporary cause gives them.
+- A tap on a row opens its detail (`ui/sheet/DetailPresentation.kt`, shown by
+  `DetailSheet.kt` through `LocalSheetDetails`). A detail is built only from
+  the answer: the row's own values, an item's notes from the inputs, and the
+  rules records the answer cites (`CharacterSheet.records`, its evidence). The
+  Engine sends at most 800 characters of a record's text; a cut text says so.
+  A detail shows a value once: a fact the rules text already states is left
+  out (`states`). A condition's or concentration's chip opens from its name
+  and ends from its cross; a feature switch changes only from the switch.
 - Before changing the sheet, read the Character Sheets add-on's `contracts/`
   (`character.service.json` and the schemas) and `docs/`; Czech names that
   its `locales/cs.json` has are taken from there, so the phone and the website
