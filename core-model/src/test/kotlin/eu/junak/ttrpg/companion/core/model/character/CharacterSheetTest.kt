@@ -4,6 +4,7 @@ import eu.junak.ttrpg.companion.core.model.HostFormatException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -27,6 +28,9 @@ class CharacterSheetTest {
 
     private val bren by lazy { sheet("sheet-bren-load") }
 
+    /** Channel Divinity gives one use back on a short rest and all on a long one. */
+    private val channelRecharge = listOf(Recharge("short", "1"), Recharge("long", "full"))
+
     @Test
     fun theHeaderShowsBrenAsTheMockupDoes() {
         assertEquals(
@@ -41,7 +45,7 @@ class CharacterSheetTest {
                 initiative = 3,
                 inspiration = true,
                 concentration = Concentration("bless", "Bless"),
-                conditions = listOf(ActiveCondition("poisoned", "Poisoned", 1, active = true)),
+                conditions = listOf(ActiveCondition("poisoned", "Poisoned", 1, active = true, summary = placeholder)),
             ),
             bren.header,
         )
@@ -52,19 +56,26 @@ class CharacterSheetTest {
         assertEquals(
             listOf(
                 Attack("Unarmed Strike", 7, "5", "bludgeoning", null, emptyList(), null, false, null, 5, null, key = "unarmed"),
-                Attack("Longsword", 7, "1d8 +4", "slashing", "1d10 +4", listOf("versatile"), "Sap", true, null, 5, "sword"),
+                Attack("Longsword", 7, "1d8 +4", "slashing", "1d10 +4", listOf("versatile"), "Sap", true, null, 5, "sword", weapon = RecordRef("weapon", "longsword")),
             ),
             bren.combat.attacks,
         )
+        val paladin = FeatureSource("class", "paladin", "Paladin", 5)
         assertEquals(
             listOf(
-                LimitedUse("lay-on-hands", "Lay on Hands", "pool", ResourceKind.POOL, 25, 25, 0),
-                LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 2, 0),
+                LimitedUse("lay-on-hands", "Lay on Hands", "pool", ResourceKind.POOL, 25, 25, 0, listOf(Recharge("long", "full")), paladin),
+                LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 2, 0, channelRecharge, paladin),
             ),
             bren.combat.limitedUses,
         )
         assertEquals(
-            listOf(FeatureToggle("feature:oath-of-devotion-sacred-weapon:sacred-weapon", "Sacred Weapon", false, true, "channel-divinity")),
+            listOf(
+                FeatureToggle(
+                    "feature:oath-of-devotion-sacred-weapon:sacred-weapon", "Sacred Weapon", false, true, "channel-divinity",
+                    // The trimmed recording has no record of the feature, so the source has no name.
+                    FeatureSource("feature", "oath-of-devotion-sacred-weapon", null, 5),
+                ),
+            ),
             bren.combat.toggles,
         )
         assertEquals(listOf(HitDice("hit-dice-d10", "d10", 5, 4, 1)), bren.combat.hitDice)
@@ -74,7 +85,10 @@ class CharacterSheetTest {
     fun aToggledFeatureIsActiveAndSpendsItsResource() {
         val on = sheet("sheet-bren-save-toggle-on").combat
         assertTrue(on.toggles.single().active)
-        assertEquals(LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 1, 1), on.limitedUses[1])
+        assertEquals(
+            LimitedUse("channel-divinity", "Channel Divinity", "pool", ResourceKind.POOL, 2, 1, 1, channelRecharge, FeatureSource("class", "paladin", "Paladin", 5)),
+            on.limitedUses[1],
+        )
     }
 
     @Test
@@ -113,6 +127,7 @@ class CharacterSheetTest {
                 duration = "Concentration, up to 1 minute-", school = "Enchantment", summary = placeholder,
                 concentration = true, ritual = false,
                 classes = listOf(ClassCasting("paladin", listOf("slot-1", "slot-2"))), ritualClasses = emptyList(), grants = emptyList(),
+                components = listOf("V", "S", "M"), material = placeholder,
             ),
             spells.spells.first { it.ref == "bless" },
         )
@@ -123,7 +138,11 @@ class CharacterSheetTest {
             listOf(
                 GrantedCasting(
                     "feature:paladin-faithful-steed:find-steed", listOf(charge, "slot-2"), "1/long",
-                    LimitedUse(charge, "Find Steed (free cast)", "charge", ResourceKind.CHARGE, 1, 1, 0), atWill = false,
+                    LimitedUse(
+                        charge, "Find Steed (free cast)", "charge", ResourceKind.CHARGE, 1, 1, 0, listOf(Recharge("long", "full")),
+                        FeatureSource("feature", "paladin-faithful-steed", null, 5),
+                    ),
+                    atWill = false,
                 ),
             ),
             steed.grants,
@@ -147,7 +166,10 @@ class CharacterSheetTest {
         assertEquals(listOf("", "pact-slot"), armor.slots)
         assertEquals(1, corin.spells.spells.first { it.ref == "burning-hands" }.grants.single().freeUses!!.left)
         assertEquals(
-            Attack("Dagger", 4, "1d4 +2", "piercing", null, listOf("finesse", "light", "thrown"), "Nick", false, AttackRange(20, 60, true), 5, "dagger"),
+            Attack(
+                "Dagger", 4, "1d4 +2", "piercing", null, listOf("finesse", "light", "thrown"), "Nick", false, AttackRange(20, 60, true), 5, "dagger",
+                weapon = RecordRef("weapon", "dagger"),
+            ),
             corin.combat.attacks.last(),
         )
     }
@@ -174,8 +196,8 @@ class CharacterSheetTest {
         assertEquals(listOf(Coins("pp", 2), Coins("gp", 87), Coins("ep", 0), Coins("sp", 30), Coins("cp", 12)), gear.coins)
         assertEquals(97.62, gear.carriedPounds!!, 0.001)
         assertEquals(270.0, gear.capacityPounds!!, 0.001)
-        assertEquals(GearItem("rations", "Rations", 6, "carried", "Backpack"), gear.items.first { it.id == "rations" })
-        assertEquals(GearItem("javelins", "Javelin", 4, "carried", null), gear.items.first { it.id == "javelins" })
+        assertEquals(GearItem("rations", "Rations", 6, "carried", "Backpack", RecordRef("gear", "rations")), gear.items.first { it.id == "rations" })
+        assertEquals(GearItem("javelins", "Javelin", 4, "carried", null, RecordRef("weapon", "javelin")), gear.items.first { it.id == "javelins" })
         assertNull(sheet("sheet-corin-load").gear.offHand)
     }
 
@@ -186,7 +208,7 @@ class CharacterSheetTest {
         assertEquals(Attunement(count = 0, limit = 3), mira.gear.attunement)
         assertEquals(9 to 9, mira.spells.casters.single().let { it.preparedCount to it.preparedLimit })
         // The background's name comes from the answer's evidence; the languages list is there but empty.
-        assertEquals(SheetIdentity(size = "Medium", background = "Sage", languages = emptyList()), mira.identity)
+        assertEquals(SheetIdentity(size = "Medium", background = "Sage", languages = emptyList(), speciesId = "elf", backgroundId = "sage"), mira.identity)
 
         // The trimmed recordings lack these parts: nothing is made up for them.
         assertEquals(emptyList<Sense>(), bren.abilities.senses)
@@ -203,9 +225,90 @@ class CharacterSheetTest {
     }
 
     @Test
+    fun aChosenSubclassIsAFeatureOfItsOwnKind() {
+        assertEquals("subclass", bren.features.first { it.id == "oath-of-devotion" }.kind)
+        assertEquals("feature", bren.features.first().kind)
+    }
+
+    @Test
+    fun theRecordsAnAnswerCitesCarryTheirTextAndFacts() {
+        val mira = sheet("load-sheet")
+        val dagger = RecordRef("weapon", "dagger")
+        assertEquals(RulesRecord(dagger, "Dagger", placeholder, weight = "1 lb.", cost = "2 GP"), mira.records[dagger])
+        assertEquals(placeholder, mira.records.getValue(RecordRef("feat", "magic-initiate")).excerpt)
+        assertEquals("a magic item has neither weight nor cost", null, mira.records.getValue(RecordRef("magic-item", "potion-of-healing")).weight)
+        // Items, attacks, features and feats name their records.
+        assertEquals(RecordRef("weapon", "quarterstaff"), mira.gear.items.first { it.id == "staff" }.reference)
+        assertEquals(RecordRef("weapon", "quarterstaff"), mira.combat.attacks.first { it.itemId == "staff" }.weapon)
+        assertNull("an unarmed strike has no weapon", mira.combat.attacks.first().weapon)
+        assertTrue(mira.features.all { RecordRef(it.kind, it.id) in mira.records })
+        assertEquals(listOf(SheetFeat("magic-initiate", "Magic Initiate", 1)), mira.feats)
+        // A free cast names the feat that grants it, as the sheet words it.
+        val featherFall = mira.spells.spells.first { it.ref == "feather-fall" }.grants.single().freeUses!!
+        assertEquals(FeatureSource("feat", "magic-initiate", "Magic Initiate", 5), featherFall.source)
+    }
+
+    @Test
+    fun trainingAndDefencesAreTheSheetsLists() {
+        val mira = sheet("load-sheet")
+        assertEquals(SheetTraining(armor = emptyList(), weapons = listOf("simple"), tools = listOf("calligraphers-supplies")), mira.training)
+        assertEquals(SheetDefences(), mira.defences)
+        val warded = CharacterSheet.read(
+            edited("sheet-bren-load") {
+                it + mapOf(
+                    "resistances" to JsonArray(listOf(JsonPrimitive("fire"))),
+                    "conditionImmunities" to JsonArray(listOf(JsonPrimitive("frightened"))),
+                )
+            },
+        )
+        assertEquals(SheetDefences(resistances = listOf("fire"), conditionImmunities = listOf("frightened")), warded.defences)
+        // The trimmed recording has no training: nothing is made up for it.
+        assertEquals(SheetTraining(), bren.training)
+    }
+
+    @Test
+    fun anItemKeepsItsAttunementAndNotes() {
+        val answer = Recordings.read("sheet-bren-load").result.jsonObject
+        val state = answer.getValue("state").jsonObject
+        val inputs = state.getValue("inputs").jsonObject
+        val play = inputs.getValue("play").jsonObject
+        val items = (play.getValue("inventory") as JsonArray).map { item ->
+            val entry = item.jsonObject
+            if ((entry.getValue("id") as JsonPrimitive).content == "sword") {
+                JsonObject(entry + mapOf("attuned" to JsonPrimitive(true), "notes" to JsonPrimitive(" Found in the crypt. "), "reference" to JsonNull))
+            } else {
+                entry
+            }
+        }
+        val changed = JsonObject(answer + ("state" to JsonObject(state + ("inputs" to JsonObject(inputs + ("play" to JsonObject(play + ("inventory" to JsonArray(items)))))))))
+        val sword = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft")).gear.items.first { it.id == "sword" }
+        assertEquals(GearItem("sword", "Longsword", 1, "equipped", null, reference = null, attuned = true, notes = "Found in the crypt."), sword)
+    }
+
+    @Test
+    fun aRechargeTheRulesWorkOutAnotherWayHasNoAmount() {
+        val read = CharacterSheet.read(
+            edited("sheet-bren-load") { sheet ->
+                sheet + ("resources" to JsonArray(listOf(json("""{"key":"x","name":"X","kind":"pool","max":2,"remaining":2,"spent":0,"recharge":[{"on":"long","amount":{"abilityMod":"CHA"}},{"on":"short","amount":"halfLevel"}]}"""))))
+            },
+        )
+        assertEquals(listOf(Recharge("long", null), Recharge("short", "halfLevel")), read.combat.limitedUses.single().recharge)
+    }
+
+    @Test
+    fun aRecordsTextIsKnownToBeCut() {
+        val ref = RecordRef("spell", "wish")
+        assertTrue(RulesRecord(ref, "Wish", "a".repeat(RULES_TEXT_LIMIT) + "…").cut)
+        assertTrue("characters, not UTF-16 units", RulesRecord(ref, "Wish", "😀".repeat(RULES_TEXT_LIMIT) + "…").cut)
+        assertTrue("a short text may end in an ellipsis of its own", !RulesRecord(ref, "Wish", "And then…").cut)
+        assertTrue(!RulesRecord(ref, "Wish", "a".repeat(RULES_TEXT_LIMIT)).cut)
+        assertTrue(!RulesRecord(ref, "Wish").cut)
+    }
+
+    @Test
     fun conditionOptionsComeFromTheEvaluation() {
         assertEquals(15, bren.conditionOptions.size)
-        assertEquals(ConditionOption("blinded", "Blinded", 1, true), bren.conditionOptions.first())
+        assertEquals(ConditionOption("blinded", "Blinded", 1, true, placeholder), bren.conditionOptions.first())
         assertEquals(6, bren.conditionOptions.first { it.id == "exhaustion" }.maximumLevel)
     }
 
@@ -236,8 +339,8 @@ class CharacterSheetTest {
         )
         assertEquals(AbilityRow("LCK", null, 11, 0, 0, false), read.abilities.abilities.last())
         assertEquals(SkillRow("astrology", null, "INT", -1, Proficiency.NONE, false), read.abilities.skills.last())
-        assertEquals(LimitedUse("rage", "Rage", "fury", null, 3, 3, 0), read.combat.limitedUses.last())
-        assertEquals(listOf(ActiveCondition("dazed", "Dazed", 1, true)), read.header.conditions)
+        assertEquals(LimitedUse("rage", "Rage", "fury", null, 3, 3, 0, source = FeatureSource("class", null, null, null)), read.combat.limitedUses.last())
+        assertEquals(listOf(ActiveCondition("dazed", "Dazed", 1, true, "x")), read.header.conditions)
     }
 
     @Test
@@ -337,20 +440,21 @@ class CharacterSheetTest {
         val request = Recordings.schema().getValue("\$defs").jsonObject
         val read = mapOf(
             response to mapOf(
-                "Sheet" to listOf("species", "classes", "derived", "inspiration", "concentration", "conditions", "weapons", "resources", "activations", "abilities", "saves", "skills", "spellcasting", "quickUse", "hands", "storage", "carrying", "features", "temporaryEffects", "attackAdvantage", "attackDisadvantage"),
+                "Sheet" to listOf("species", "classes", "derived", "inspiration", "concentration", "conditions", "weapons", "resources", "activations", "abilities", "saves", "skills", "spellcasting", "quickUse", "hands", "storage", "carrying", "features", "feats", "proficiencies", "resistances", "damageImmunities", "conditionImmunities", "temporaryEffects", "attackAdvantage", "attackDisadvantage"),
                 "RecordIdentity" to listOf("id", "name"),
                 "SheetClass" to listOf("classId", "name", "level", "subclass"),
                 "Derived" to listOf("maxHp", "armorClass", "speed", "initiative", "proficiencyBonus", "passivePerception"),
                 "SheetConcentration" to listOf("ref", "name"),
-                "SheetCondition" to listOf("id", "name", "level", "status"),
+                "SheetCondition" to listOf("id", "name", "level", "status", "summary"),
                 "Attack" to listOf("name", "attackBonus", "damage", "damageType", "versatileDamage", "properties", "mastery", "masteryActive", "range", "reach", "itemId", "featureAttack", "unarmed", "ref"),
                 "WeaponRange" to listOf("normal", "long", "thrown"),
                 "TemporaryEffect" to listOf("path", "row", "tone", "causes"),
                 "EffectCause" to listOf("kind", "id", "name", "labelKey", "level", "tone", "changes"),
                 "EffectChange" to listOf("kind", "value", "included"),
-                "Resource" to listOf("key", "name", "kind", "max", "remaining", "spent", "die", "level", "source"),
-                "Source" to listOf("type", "id", "level"),
-                "Activation" to listOf("key", "name", "active", "available", "resource"),
+                "Resource" to listOf("key", "name", "kind", "max", "remaining", "spent", "die", "level", "source", "recharge"),
+                "Recharge" to listOf("on", "amount"),
+                "Source" to listOf("type", "id", "level", "name"),
+                "Activation" to listOf("key", "name", "active", "available", "resource", "source"),
                 "ActivationResource" to listOf("key"),
                 "AbilityScore" to listOf("score", "mod"),
                 "SaveRow" to listOf("total", "proficient"),
@@ -363,7 +467,9 @@ class CharacterSheetTest {
                 "SheetStorage" to listOf("containers"),
                 "StorageContainer" to listOf("id", "name", "itemIds"),
                 "Carrying" to listOf("weightLb", "capacityLb"),
-                "SheetFeature" to listOf("id", "name", "source"),
+                "SheetFeature" to listOf("id", "name", "source", "kind"),
+                "SheetFeat" to listOf("id", "name", "count"),
+                "Proficiencies" to listOf("armor", "weapons", "tools"),
                 "Evidence" to listOf("reference", "name", "summary", "facts"),
                 "Reference" to listOf("kind", "id"),
                 "Result" to listOf("spellOptions", "guidance"),
@@ -372,12 +478,14 @@ class CharacterSheetTest {
                 "SpellGrantOptions" to listOf("ref", "key", "name", "level", "slots", "free", "atWill"),
                 "Guidance" to listOf("conditions"),
                 "ConditionGuidance" to listOf("options"),
-                "ConditionOption" to listOf("id", "name", "maximumLevel", "canAdd"),
+                "ConditionOption" to listOf("id", "name", "maximumLevel", "canAdd", "summary"),
             ),
             request to mapOf(
-                "Inputs" to listOf("play"),
+                "Inputs" to listOf("play", "build"),
+                "Build" to listOf("background"),
                 "Play" to listOf("hp", "temporaryHp", "currency", "inventory"),
-                "Item" to listOf("id", "name", "quantity", "location", "containerId"),
+                "Item" to listOf("id", "name", "quantity", "location", "containerId", "reference", "attuned", "notes"),
+                "Reference" to listOf("kind", "id"),
             ),
         )
         for ((defs, types) in read) {

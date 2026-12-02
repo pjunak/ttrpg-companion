@@ -72,6 +72,11 @@ data class CharacterSheet(
     val identity: SheetIdentity,
     /** The values temporary effects change, from the answer's own evaluation; empty without one. */
     val marks: List<ValueMark> = emptyList(),
+    val feats: List<SheetFeat> = emptyList(),
+    val training: SheetTraining = SheetTraining(),
+    val defences: SheetDefences = SheetDefences(),
+    /** The rules records the answer cites (its evidence), for the detail a tap opens. */
+    val records: Map<RecordRef, RulesRecord> = emptyMap(),
 ) {
     companion object {
         /**
@@ -115,8 +120,11 @@ data class ClassLevel(val classId: String, val name: String, val level: Int, val
 /** The spell being concentrated on; `end-concentration` ends it. */
 data class Concentration(val ref: String, val name: String)
 
-/** A condition on the character; [active] is false when it is immune or the condition does not apply. */
-data class ActiveCondition(val id: String, val name: String, val level: Int, val active: Boolean)
+/**
+ * A condition on the character; [active] is false when it is immune or the
+ * condition does not apply. [summary] is what the rules say it does.
+ */
+data class ActiveCondition(val id: String, val name: String, val level: Int, val active: Boolean, val summary: String? = null)
 
 data class SheetCombat(
     val attacks: List<Attack>,
@@ -148,6 +156,8 @@ data class Attack(
     val itemId: String?,
     /** The Engine's stable key of the row (`character.AttackKey`), which its temporary effect marks use. */
     val key: String = itemId?.let { "item:$it" } ?: "",
+    /** The weapon's rules record, when the attack is made with one. */
+    val weapon: RecordRef? = null,
 )
 
 data class AttackRange(val normal: Int, val long: Int, val thrown: Boolean)
@@ -161,10 +171,26 @@ data class LimitedUse(
     val maximum: Int,
     val left: Int,
     val spent: Int,
+    /** When uses come back, in the sheet's order. */
+    val recharge: List<Recharge> = emptyList(),
+    val source: FeatureSource? = null,
 )
 
+/**
+ * Uses come back on a rest ([on] is `short` or `long`): [amount] of them, or
+ * all when it is `full`. An amount the rules work out another way is null.
+ */
+data class Recharge(val on: String, val amount: String?)
+
 /** [resourceKey] is the resource switching it on spends from, such as Channel Divinity. */
-data class FeatureToggle(val key: String, val name: String, val active: Boolean, val available: Boolean, val resourceKey: String?)
+data class FeatureToggle(
+    val key: String,
+    val name: String,
+    val active: Boolean,
+    val available: Boolean,
+    val resourceKey: String?,
+    val source: FeatureSource? = null,
+)
 
 data class HitDice(val key: String, val die: String, val maximum: Int, val left: Int, val spent: Int)
 
@@ -244,6 +270,10 @@ data class CastableSpell(
     val ritualClasses: List<String>,
     /** `cast-granted-spell`: spells granted by a feature, feat or species, some with free uses. */
     val grants: List<GrantedCasting>,
+    /** The components as the rules data codes them: V, S, M. */
+    val components: List<String> = emptyList(),
+    /** What the M component is. */
+    val material: String? = null,
 )
 
 data class ClassCasting(val classId: String, val slots: List<String>)
@@ -282,7 +312,13 @@ data class Attunement(val count: Int, val limit: Int)
  * words it ("Medium"), the [background]'s name from the answer's evidence,
  * and the [languages]. Null or empty for what the answer does not carry.
  */
-data class SheetIdentity(val size: String?, val background: String?, val languages: List<String>)
+data class SheetIdentity(
+    val size: String?,
+    val background: String?,
+    val languages: List<String>,
+    val speciesId: String? = null,
+    val backgroundId: String? = null,
+)
 
 data class QuickUseItem(val itemId: String, val name: String, val quantity: Int, val available: Boolean, val location: String?, val container: String?)
 
@@ -290,15 +326,65 @@ data class HeldItem(val itemId: String, val name: String, val active: Boolean)
 
 data class Coins(val coin: String, val amount: Long)
 
-data class GearItem(val id: String, val name: String, val quantity: Int, val location: String, val container: String?)
+/** An inventory item; [reference] is its rules record and [notes] are the player's own. */
+data class GearItem(
+    val id: String,
+    val name: String,
+    val quantity: Int,
+    val location: String,
+    val container: String?,
+    val reference: RecordRef? = null,
+    val attuned: Boolean = false,
+    val notes: String = "",
+)
 
-/** A feature and where it comes from, such as "Paladin 1" or "Oath of Devotion 3". */
-data class SheetFeature(val id: String, val name: String, val source: FeatureSource)
+/**
+ * A feature and where it comes from, such as "Paladin 1" or "Oath of Devotion 3".
+ * [kind] is its rules record's kind: `feature`, or `subclass` for a chosen subclass.
+ */
+data class SheetFeature(val id: String, val name: String, val source: FeatureSource, val kind: String = "feature")
+
+/** A feat; [count] is how many times a repeatable one was taken. */
+data class SheetFeat(val id: String, val name: String, val count: Int)
+
+/** What the character is trained with, by the sheet's IDs: `simple`, `heavy`, `calligraphers-supplies`. */
+data class SheetTraining(val armor: List<String> = emptyList(), val weapons: List<String> = emptyList(), val tools: List<String> = emptyList())
+
+/** Damage the character resists or is immune to and conditions it is immune to, by the sheet's IDs. */
+data class SheetDefences(
+    val resistances: List<String> = emptyList(),
+    val damageImmunities: List<String> = emptyList(),
+    val conditionImmunities: List<String> = emptyList(),
+)
+
+/** A rules record's identity: its kind (`spell`, `weapon`, `feature`) and ID. */
+data class RecordRef(val kind: String, val id: String)
+
+/**
+ * A rules record the answer cites. [text] is its rules text in the rules
+ * data's Markdown, which the Engine cuts after [RULES_TEXT_LIMIT] characters;
+ * [excerpt] is the rules data's own short wording, which features and feats
+ * have; [weight] and [cost] are an item's, as the rules word them ("3 lb.").
+ */
+data class RulesRecord(
+    val ref: RecordRef,
+    val name: String,
+    val text: String? = null,
+    val excerpt: String? = null,
+    val weight: String? = null,
+    val cost: String? = null,
+) {
+    /** Whether the Engine cut [text], which then ends in an ellipsis. */
+    val cut: Boolean get() = text != null && text.endsWith("…") && text.codePointCount(0, text.length) == RULES_TEXT_LIMIT + 1
+}
+
+/** The Engine sends at most this many characters of a record's text. */
+const val RULES_TEXT_LIMIT = 800
 
 /** [name] is the source's name when the answer has it (a class, subclass, species, background or feat). */
 data class FeatureSource(val type: String, val id: String?, val name: String?, val level: Int?)
 
-data class ConditionOption(val id: String, val name: String, val maximumLevel: Int, val canAdd: Boolean)
+data class ConditionOption(val id: String, val name: String, val maximumLevel: Int, val canAdd: Boolean, val summary: String? = null)
 
 private const val BOUNDARY = "dnd5e.character sheet"
 
@@ -341,6 +427,16 @@ private class Node(val json: JsonObject, val path: String) {
         (it as? JsonPrimitive)?.takeIf { primitive -> !primitive.isString }?.booleanOrNull ?: fail("$path.$field", "must be true or false")
     }
 
+    /** A member of free-form record facts: its text, or null when it is absent, empty or not text. */
+    fun text(field: String): String? = (json[field] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf(String::isNotBlank)
+
+    /** A member of free-form record facts: the texts of a list, leaving out anything else. */
+    fun texts(field: String): List<String> =
+        (json[field] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+
+    /** A number or text as written, such as a recharge's `1` or `full`; null for anything else. */
+    fun scalar(field: String): String? = (json[field] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
+
     fun requireString(field: String): String = string(field) ?: fail("$path.$field", "is missing")
 
     fun requireInt(field: String): Int = int(field) ?: fail("$path.$field", "is missing")
@@ -349,7 +445,6 @@ private class Node(val json: JsonObject, val path: String) {
         (this as? JsonPrimitive)?.takeIf { !it.isString } ?: fail("$path.$field", "must be a number")
 }
 
-/** An attack row's stable key, as the Engine forms it (`character.AttackKey`). */
 /** The Engine sets at most one; both or neither is no mark. */
 private fun rollMark(advantage: Boolean, disadvantage: Boolean): RollMark? = when {
     advantage == disadvantage -> null
@@ -357,6 +452,7 @@ private fun rollMark(advantage: Boolean, disadvantage: Boolean): RollMark? = whe
     else -> RollMark.DISADVANTAGE
 }
 
+/** An attack row's stable key, as the Engine forms it (`character.AttackKey`). */
 private fun attackKey(row: Node): String = row.string("itemId")?.takeIf(String::isNotEmpty)?.let { "item:$it" }
     ?: row.string("featureAttack")?.takeIf(String::isNotEmpty)?.let { "feature:$it" }
     ?: "unarmed".takeIf { row.bool("unarmed") == true }
@@ -382,16 +478,37 @@ private class SheetReader(
 
     private fun recordName(kind: String, id: String): String? = records[kind to id]?.string("name")
 
+    /** The evidence as records; their facts are free-form rules data, so a fact of another shape is left out. */
+    private fun rulesRecords(): Map<RecordRef, RulesRecord> = records.entries.associate { (key, entry) ->
+        val ref = RecordRef(key.first, key.second)
+        val facts = entry.obj("facts")
+        ref to RulesRecord(ref, entry.string("name") ?: ref.id, entry.text("summary"), facts?.text("excerpt"), facts?.text("weight"), facts?.text("cost"))
+    }
+
+    private val background: String? = build?.string("background")?.takeIf(String::isNotEmpty)
+
     private val classes: List<ClassLevel> = sheet.objects("classes").map {
         val id = it.requireString("classId")
         val subclass = it.string("subclass")?.takeIf(String::isNotEmpty)
         ClassLevel(id, it.string("name") ?: id, it.int("level") ?: 0, subclass, subclass?.let { s -> recordName("subclass", s) })
     }
 
+    /** Where a feature, resource or switch comes from, with the source's name when the answer has it. */
+    private fun source(node: Node?): FeatureSource? = node?.let {
+        val type = it.string("type") ?: ""
+        val id = it.string("id")
+        val name = id?.let { s -> classes.firstOrNull { c -> type == "class" && c.classId == s }?.name ?: recordName(type, s) } ?: it.string("name")
+        FeatureSource(type, id, name?.takeIf(String::isNotEmpty), it.int("level"))
+    }
+
     private val resources: List<LimitedUse> = sheet.objects("resources").map {
         val key = it.requireString("key")
         val kind = it.requireString("kind")
-        LimitedUse(key, it.string("name") ?: key, kind, ResourceKind.of(kind), it.requireInt("max"), it.requireInt("remaining"), it.requireInt("spent"))
+        LimitedUse(
+            key, it.string("name") ?: key, kind, ResourceKind.of(kind), it.requireInt("max"), it.requireInt("remaining"), it.requireInt("spent"),
+            recharge = it.objects("recharge").mapNotNull { r -> r.string("on")?.let { on -> Recharge(on, r.scalar("amount")) } },
+            source = source(it.obj("source")),
+        )
     }
 
     /** The sheet's containers, with their names and the IDs of the items inside. */
@@ -412,21 +529,31 @@ private class SheetReader(
         gear = gear(),
         features = sheet.objects("features").map {
             val id = it.requireString("id")
-            val source = it.obj("source")
-            val type = source?.string("type") ?: ""
-            val sourceId = source?.string("id")
-            val sourceName = sourceId?.let { s -> classes.firstOrNull { c -> type == "class" && c.classId == s }?.name ?: recordName(type, s) }
-            SheetFeature(id, it.string("name") ?: id, FeatureSource(type, sourceId, sourceName, source?.int("level")))
+            SheetFeature(
+                id,
+                it.string("name") ?: id,
+                source(it.obj("source")) ?: FeatureSource("", null, null, null),
+                it.string("kind")?.takeIf(String::isNotEmpty) ?: "feature",
+            )
         },
         conditionOptions = conditions?.objects("options").orEmpty().map {
             val id = it.requireString("id")
-            ConditionOption(id, it.string("name") ?: id, it.int("maximumLevel") ?: 1, it.bool("canAdd") ?: true)
+            ConditionOption(id, it.string("name") ?: id, it.int("maximumLevel") ?: 1, it.bool("canAdd") ?: true, it.string("summary")?.takeIf(String::isNotBlank))
         },
         identity = SheetIdentity(
             size = derived?.string("size")?.takeIf(String::isNotEmpty),
-            background = build?.string("background")?.takeIf(String::isNotEmpty)?.let { recordName("background", it) },
+            background = background?.let { recordName("background", it) },
             languages = sheet.strings("languages").filter(String::isNotEmpty),
+            speciesId = sheet.obj("species")?.string("id")?.takeIf(String::isNotEmpty),
+            backgroundId = background,
         ),
+        feats = sheet.objects("feats").map {
+            val id = it.requireString("id")
+            SheetFeat(id, it.string("name") ?: recordName("feat", id) ?: id, it.int("count") ?: 1)
+        },
+        training = sheet.obj("proficiencies")?.let { SheetTraining(it.strings("armor"), it.strings("weapons"), it.strings("tools")) } ?: SheetTraining(),
+        defences = SheetDefences(sheet.strings("resistances"), sheet.strings("damageImmunities"), sheet.strings("conditionImmunities")),
+        records = rulesRecords(),
     )
 
     private fun header() = SheetHeader(
@@ -442,7 +569,13 @@ private class SheetReader(
         concentration = sheet.obj("concentration")?.let { Concentration(it.requireString("ref"), it.requireString("name")) },
         conditions = sheet.objects("conditions").map {
             val id = it.requireString("id")
-            ActiveCondition(id, it.string("name") ?: id, it.int("level") ?: 1, (it.string("status") ?: "active") == "active")
+            ActiveCondition(
+                id,
+                it.string("name") ?: id,
+                it.int("level") ?: 1,
+                (it.string("status") ?: "active") == "active",
+                it.string("summary")?.takeIf(String::isNotBlank),
+            )
         },
     )
 
@@ -462,13 +595,14 @@ private class SheetReader(
                 reach = it.int("reach"),
                 itemId = it.string("itemId"),
                 key = attackKey(it),
+                weapon = it.string("ref")?.takeIf(String::isNotEmpty)?.let { ref -> RecordRef("weapon", ref) },
             )
         },
         limitedUses = resources.filter { it.kind == ResourceKind.POOL || it.kind == null },
         toggles = sheet.objects("activations").map {
             val key = it.requireString("key")
             val resource = it.obj("resource")
-            FeatureToggle(key, it.string("name") ?: key, it.bool("active") ?: false, it.bool("available") ?: true, resource?.string("key"))
+            FeatureToggle(key, it.string("name") ?: key, it.bool("active") ?: false, it.bool("available") ?: true, resource?.string("key"), source(it.obj("source")))
         },
         hitDice = sheet.objects("resources").filter { it.string("kind") == ResourceKind.HIT_DICE.id }.map {
             val use = resources.first { use -> use.key == it.requireString("key") }
@@ -537,6 +671,8 @@ private class SheetReader(
                 classes = emptyList(),
                 ritualClasses = emptyList(),
                 grants = emptyList(),
+                components = facts?.texts("components").orEmpty(),
+                material = facts?.text("material"),
             )
         }
         for (caster in options?.objects("classes").orEmpty()) {
@@ -600,7 +736,16 @@ private class SheetReader(
             capacityPounds = carrying?.double("capacityLb"),
             items = play.objects("inventory").map {
                 val id = it.requireString("id")
-                GearItem(id, it.string("name") ?: id, it.int("quantity") ?: 1, it.string("location") ?: "", containerName(it.string("containerId")))
+                GearItem(
+                    id,
+                    it.string("name") ?: id,
+                    it.int("quantity") ?: 1,
+                    it.string("location") ?: "",
+                    containerName(it.string("containerId")),
+                    reference = it.obj("reference")?.let { ref -> RecordRef(ref.requireString("kind"), ref.requireString("id")) },
+                    attuned = it.bool("attuned") ?: false,
+                    notes = it.string("notes").orEmpty().trim(),
+                )
             },
             attunement = sheet.obj("attunement")?.let { Attunement(it.int("count") ?: 0, it.requireInt("limit")) },
         )

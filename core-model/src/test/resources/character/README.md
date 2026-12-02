@@ -66,7 +66,10 @@ player session read from `GET /api/events` during the play session.
   the sheet members it shows, the spell evidence and the names of classes,
   subclasses, species, backgrounds and feats, and `evaluation`'s condition
   options and spell options (`castSlots`, `ritualIds`, granted spells,
-  slots). Everything else is emptied as above.
+  slots). Everything else is emptied as above. They were trimmed before the
+  sheet opened details, so they lack the records of items, features and feats
+  and the sheet's feats, proficiencies, resistances and immunities; tests of
+  those parts read the complete `load-sheet.json`.
 
 Files are written as one line; pretty-print them to read.
 
