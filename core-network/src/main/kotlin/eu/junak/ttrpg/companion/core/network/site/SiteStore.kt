@@ -134,14 +134,28 @@ class SiteStore internal constructor(
         }
     }
 
+    /**
+     * The campaign kept for site [id], with the session role it was read
+     * under. A copy kept without its role (an older app's) is not read; the
+     * next refresh replaces it.
+     */
     fun readCampaign(id: String): CachedCampaign? = withSiteLock(id) {
         val file = campaignFile(id)
         if (!file.isFile) return@withSiteLock null
-        CachedCampaign(file.readText(), file.lastModified())
+        val text = file.readText()
+        val reader = text.substringBefore('\n').removePrefix(CAMPAIGN_COPY).takeIf { text.startsWith(CAMPAIGN_COPY) }
+        val role = Role.entries.firstOrNull { it.wire == reader }
+        if (role == null && reader != PUBLIC_READER) return@withSiteLock null
+        CachedCampaign(text.substringAfter('\n'), file.lastModified(), role)
     }
 
-    /** Replaces the cached campaign atomically, so a crash never leaves half a file. */
-    fun writeCampaign(id: String, json: String) = writeAtomically(id, campaignFile(id), json)
+    /**
+     * Replaces the cached campaign atomically, so a crash never leaves half a
+     * file. [role] is the session role the host projected it for, null for
+     * the public campaign; it is kept in a first line of the file's own.
+     */
+    fun writeCampaign(id: String, json: String, role: Role?) =
+        writeAtomically(id, campaignFile(id), CAMPAIGN_COPY + (role?.wire ?: PUBLIC_READER) + "\n" + json)
 
     /** The last character sheet kept for record [key] of site [id], as the character session wrote it. */
     fun readCharacter(id: String, key: String): String? = withSiteLock(id) {
@@ -221,8 +235,13 @@ class SiteStore internal constructor(
     private companion object {
         const val KEY_SITES = "sites"
         const val KEY_LAST_OPENED = "lastOpened"
+
+        /** The first line of a kept campaign: this mark, then the role it was read under. */
+        const val CAMPAIGN_COPY = "campaign-copy.v2 "
+        const val PUBLIC_READER = "public"
         const val MAX_RECENT = 12
     }
 }
 
-data class CachedCampaign(val json: String, val savedAt: Long)
+/** A kept campaign: its JSON, when it was saved and the session [role] it was read under (null signed out). */
+data class CachedCampaign(val json: String, val savedAt: Long, val role: Role?)

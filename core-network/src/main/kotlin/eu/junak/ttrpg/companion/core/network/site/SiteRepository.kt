@@ -91,7 +91,13 @@ class SiteRepository @Inject constructor(
                 throw SiteException(SiteProblem.Unreachable(HostFailure.of(error)))
             }
         }
-        val (json, dataset) = hostCall { client.campaign(baseUrl) }
+        val (json, dataset) = try {
+            hostCall { client.campaign(baseUrl) }
+        } catch (error: SiteException) {
+            // The sign-in did not finish, so its session must not stay beside the site's earlier role and copy.
+            cookies.clear(baseUrl)
+            throw error
+        }
         val role = (auth as? AuthState.SignedIn)?.role
         val site = withContext(Dispatchers.IO) {
             store.save(
@@ -101,7 +107,7 @@ class SiteRepository @Inject constructor(
                     name = dataset.name.ifEmpty { baseUrl.substringAfter("://") },
                     roleWire = role?.wire,
                 ),
-            ).also { hostCall { store.writeCampaign(it.id, json) } }
+            ).also { hostCall { store.writeCampaign(it.id, json, role) } }
         }
         // The new role sees a different projection and CSRF session; reload from the cache and reconnect services.
         services.forget(baseUrl)

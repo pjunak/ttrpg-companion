@@ -163,6 +163,9 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   stored.
 - Each site keeps its campaign copy, map details, character sheet copies and
   "My character" on the device (`SiteStore`); removing the site removes them.
+  The campaign copy is kept with the session role it was read under and shown
+  only to that role (the site's saved role while it has a session, else
+  signed out), as the sheet copies are.
 - HTTPS only. Debug builds also accept plain HTTP to local development hosts.
 
 ## Release

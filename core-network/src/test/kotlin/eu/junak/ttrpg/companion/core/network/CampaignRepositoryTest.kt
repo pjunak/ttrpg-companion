@@ -15,21 +15,25 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class CampaignRepositoryTest {
 
     @get:Rule
     val folder = TemporaryFolder()
     private lateinit var f: Fixture
+    private lateinit var directory: File
 
     @Before
     fun start() {
-        f = Fixture(folder.newFolder())
+        directory = folder.newFolder()
+        f = Fixture(directory)
     }
 
     @After
@@ -41,7 +45,7 @@ class CampaignRepositoryTest {
     @Test
     fun opensTheCachedCopyThenRefreshesIt() = runTest {
         val site = f.site()
-        f.store.writeCampaign(site.id, campaign())
+        f.store.writeCampaign(site.id, campaign(), null)
         f.host.campaign = campaign(arrival)
 
         f.campaigns.open(site)
@@ -54,9 +58,52 @@ class CampaignRepositoryTest {
     }
 
     @Test
+    fun aCopyIsShownOnlyToTheRoleItWasReadUnder() = runTest {
+        val site = f.site("dm")
+        f.host.campaign = campaign(arrival)
+        f.campaigns.refresh(site)
+        assertEquals(Role.DM, f.store.readCampaign(site.id)?.role)
+        f.host.failing += "/api/campaign"
+
+        // The same session, after a restart and without a connection: the copy is its own.
+        f.campaigns.forget(site.id)
+        f.campaigns.open(site)
+        assertNotNull(f.state(site).dataset?.record("events", "arrival"))
+
+        // The session has ended since: the DM's copy is not shown, here or after another restart.
+        f.host.role = null
+        f.campaigns.refresh(site)
+        assertNull("what the ended session read is no longer shown", f.state(site).dataset)
+        assertTrue(f.state(site).problem is CampaignProblem.Unavailable)
+        f.campaigns.forget(site.id)
+        f.campaigns.open(site)
+        assertNull(f.state(site).dataset)
+
+        // The public campaign replaces it once the host answers.
+        f.host.failing.clear()
+        f.campaigns.open(site)
+        assertNotNull(f.state(site).dataset)
+        assertNull(f.store.readCampaign(site.id)?.role)
+    }
+
+    @Test
+    fun aCopyKeptWithoutItsRoleIsNotShown() = runTest {
+        val site = f.site("dm")
+        // An older app kept the campaign alone.
+        File(directory, "sites/${site.id}").mkdirs()
+        File(directory, "sites/${site.id}/campaign.json").writeText(campaign(arrival))
+        f.host.failing += "/api/campaign"
+
+        f.campaigns.open(site)
+
+        assertNull(f.store.readCampaign(site.id))
+        assertNull(f.state(site).dataset)
+    }
+
+    @Test
     fun aFailedRefreshKeepsTheCachedCopy() = runTest {
         val site = f.site()
-        f.store.writeCampaign(site.id, campaign(arrival))
+        f.store.writeCampaign(site.id, campaign(arrival), null)
         f.host.failing += "/api/campaign"
 
         f.campaigns.open(site)
@@ -106,7 +153,7 @@ class CampaignRepositoryTest {
     @Test
     fun anUnsupportedHostIsItsOwnProblem() = runTest {
         val site = f.site()
-        f.store.writeCampaign(site.id, campaign(arrival))
+        f.store.writeCampaign(site.id, campaign(arrival), null)
         f.host.version = "3.0.0"
 
         f.campaigns.open(site)
@@ -164,10 +211,10 @@ class CampaignRepositoryTest {
     @Test
     fun remembersTheRoleTheCampaignWasFetchedFor() = runTest {
         val site = f.site("player")
-        f.store.writeCampaign(site.id, campaign(arrival))
+        f.store.writeCampaign(site.id, campaign(arrival), Role.PLAYER)
         f.host.failing += "/api/campaign"
         f.campaigns.open(site)
-        assertEquals("a cached copy's role is not known", null, f.state(site).role)
+        assertEquals("the kept copy says whose it is", Role.PLAYER, f.state(site).role)
 
         f.host.failing.clear()
         f.campaigns.refresh(site)
@@ -178,7 +225,7 @@ class CampaignRepositoryTest {
     fun aChangePreparedForAnotherRoleIsNotSent() = runTest {
         val site = f.site("player")
         f.campaigns.refresh(site)
-        // Signed in again as the DM, but that sign-in could not fetch the campaign.
+        // The session's role changed after the campaign was read, as a sign-in beside this change does.
         f.host.role = "dm"
 
         assertEquals(WriteResult.Conflict, f.campaigns.commit(site, listOf(rename), Role.PLAYER))

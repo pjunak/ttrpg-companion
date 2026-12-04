@@ -62,10 +62,11 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   Classic or Moonlit colours in light or dark, and English or Czech following
   the site's language.
 - **Offline and failures:** the last campaign copy stays on the phone; without
-  a connection the app shows it and says how old it is. Maps and map tiles
-  already viewed stay viewable from a bounded cache. A failed load, sign-in or
-  save says why in the reader's language (no connection, timeout, an error
-  from the site) and offers to try again.
+  a connection the app shows it and says how old it is. A copy is shown only
+  to the role it was read under, so it goes when the session ends or changes.
+  Maps and map tiles already viewed stay viewable from a bounded cache. A
+  failed load, sign-in or save says why in the reader's language (no
+  connection, timeout, an error from the site) and offers to try again.
 - **Live:** while a site is open, changes made on the website appear within
   seconds; reconnecting catches up on what was missed.
 - **Website:** anything without a native screen (the Builder, DM tools, map

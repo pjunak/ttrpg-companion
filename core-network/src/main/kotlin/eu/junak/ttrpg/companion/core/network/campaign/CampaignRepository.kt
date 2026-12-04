@@ -34,10 +34,7 @@ data class CampaignState(
     val fetchedAt: Long? = null,
     val refreshing: Boolean = false,
     val problem: CampaignProblem? = null,
-    /**
-     * The session role the host projected [dataset] for; null when it was read
-     * signed out or came from the cache, whose role is not known.
-     */
+    /** The session role the host projected [dataset] for, also for the kept copy; null when it was read signed out. */
     val role: Role? = null,
 )
 
@@ -87,13 +84,18 @@ class CampaignRepository @Inject constructor(
 
     fun state(site: Site): StateFlow<CampaignState> = flow(site.id).asStateFlow()
 
-    /** Shows the cached campaign at once (if there is one), then refreshes it. */
+    /**
+     * Shows the cached campaign at once, then refreshes it. The copy is shown
+     * only to the role it was read under: one kept from a session that has
+     * ended or changed since is another reader's projection.
+     */
     suspend fun open(site: Site) {
         val state = flow(site.id)
         if (state.value.dataset == null) {
-            val cached = withContext(Dispatchers.IO) { store.readCampaign(site.id) }
+            val reader = site.role.takeIf { cookies.hasSession(site.baseUrl) }
+            val cached = withContext(Dispatchers.IO) { store.readCampaign(site.id) }?.takeIf { it.role == reader }
             val dataset = cached?.let { runCatching { CodexClient.parseCampaign(it.json) }.getOrNull() }
-            if (dataset != null) state.update { it.copy(dataset = dataset, fetchedAt = cached.savedAt) }
+            if (dataset != null) state.update { it.copy(dataset = dataset, fetchedAt = cached.savedAt, role = cached.role) }
         }
         refresh(site)
     }
@@ -112,6 +114,7 @@ class CampaignRepository @Inject constructor(
         val state = flow(site.id)
         return locks.getOrPut(site.id) { Mutex() }.withLock {
             state.update { it.copy(refreshing = true) }
+            var expired = false
             try {
                 val unsupported = unsupportedVersion(site)
                 if (unsupported != null) {
@@ -119,19 +122,22 @@ class CampaignRepository @Inject constructor(
                     return@withLock false
                 }
                 val auth = if (cookies.hasSession(site.baseUrl)) client.auth(site.baseUrl) else AuthState.Anonymous
-                val expired = site.role != null && auth == AuthState.Anonymous
+                expired = site.role != null && auth == AuthState.Anonymous
                 if (expired) cookies.clear(site.baseUrl)
                 val (json, dataset) = client.campaign(site.baseUrl)
-                withContext(Dispatchers.IO) { store.writeCampaign(site.id, json) }
+                val role = (auth as? AuthState.SignedIn)?.role
+                withContext(Dispatchers.IO) { store.writeCampaign(site.id, json, role) }
                 state.value = CampaignState(
                     dataset = dataset,
                     fetchedAt = System.currentTimeMillis(),
                     problem = if (expired) CampaignProblem.SessionExpired else null,
-                    role = (auth as? AuthState.SignedIn)?.role,
+                    role = role,
                 )
                 true
             } catch (error: IOException) {
-                state.update { it.copy(problem = CampaignProblem.Unavailable(HostFailure.of(error))) }
+                val problem = CampaignProblem.Unavailable(HostFailure.of(error))
+                // What was shown was read under the session that has ended.
+                state.update { if (expired) CampaignState(problem = problem) else it.copy(problem = problem) }
                 false
             } finally {
                 state.update { it.copy(refreshing = false) }

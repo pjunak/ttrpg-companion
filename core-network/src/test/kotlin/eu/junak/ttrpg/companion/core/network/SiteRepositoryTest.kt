@@ -75,6 +75,22 @@ class SiteRepositoryTest {
     }
 
     @Test
+    fun aSignInThatCannotFetchTheCampaignLeavesNoSession() = runTest {
+        val site = f.site("dm")
+        f.host.campaign = campaign(arrival)
+        f.campaigns.refresh(site)
+        f.host.failing += "/api/campaign"
+
+        assertTrue(problemOf { f.sites.signIn(site, "player-secret") } is SiteProblem.Unreachable)
+
+        assertFalse(f.cookies.hasSession(f.baseUrl))
+        // After a restart, the DM's copy is not shown to whoever signed in last.
+        f.campaigns.forget(site.id)
+        f.campaigns.open(site)
+        assertNull(f.state(site).dataset)
+    }
+
+    @Test
     fun signingInAgainChecksTheHostVersion() = runTest {
         val site = f.site()
         f.host.version = "3.1.0"
@@ -86,11 +102,11 @@ class SiteRepositoryTest {
     @Test
     fun removingASiteStopsLaterCacheWrites() = runTest {
         val site = f.site()
-        f.store.writeCampaign(site.id, campaign())
+        f.store.writeCampaign(site.id, campaign(), null)
 
         f.sites.remove(site)
         // A refresh that was already running finishes after the removal.
-        f.store.writeCampaign(site.id, campaign(arrival))
+        f.store.writeCampaign(site.id, campaign(arrival), null)
 
         assertNull(f.store.readCampaign(site.id))
         assertFalse(File(directory, "sites/${site.id}").exists())
@@ -117,10 +133,10 @@ class SiteRepositoryTest {
     fun concurrentCacheWritesAndReadsNeverSeeHalfAFile() {
         val site = f.site()
         val bodies = (1..8).map { writer -> campaign(*Array(writer * 20) { event("e$it", 1, """{"name":"Event $it"}""") }) }
-        f.store.writeCampaign(site.id, bodies.first())
+        f.store.writeCampaign(site.id, bodies.first(), null)
         val failures = CopyOnWriteArrayList<Throwable>()
         val writers = bodies.map { body ->
-            thread { runCatching { repeat(10) { f.store.writeCampaign(site.id, body) } }.onFailure { failures += it } }
+            thread { runCatching { repeat(10) { f.store.writeCampaign(site.id, body, null) } }.onFailure { failures += it } }
         }
         val readers = (1..4).map {
             thread {
