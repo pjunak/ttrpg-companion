@@ -102,8 +102,10 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   `core-model/src/test/resources/character/` (its README says from which
   versions and how they were recorded).
 - Every change is a play command (`PlayChange`): damage and casts, and also
-  conditions, Inspiration and spent uses. The app never edits or sends the
-  raw inputs. `core-network` `CharacterSession` owns the rules. Commands go
+  conditions, Inspiration, spent uses, coins and item counts (the last two
+  from the service's 4.3.0). A control is offered only while the row lists
+  its command. The app never edits or sends
+  the raw inputs. `core-network` `CharacterSession` owns the rules. Commands go
   one at a time and name no revision, so the service makes each on the
   character as it is now. A command whose answer was lost is sent again with
   the same operation ID and the revision it was made on, so it is never made

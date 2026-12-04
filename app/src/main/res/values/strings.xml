@@ -415,6 +415,9 @@
     <string name="coin_electrum">Electrum pieces</string>
     <string name="coin_silver">Silver pieces</string>
     <string name="coin_copper">Copper pieces</string>
+    <string name="sheet_coins_now">Now: %1$s</string>
+    <string name="sheet_coins_spend">Spend</string>
+    <string name="sheet_coins_add">Add</string>
     <string name="sheet_class">Class</string>
     <string name="sheet_species">Species</string>
     <string name="sheet_background">Background</string>
@@ -431,6 +434,7 @@
     <string name="size_gargantuan">Gargantuan</string>
     <!-- Sheet details -->
     <string name="action_details">Details</string>
+    <string name="action_change">Change</string>
     <string name="sheet_ritual">Ritual</string>
     <string name="sheet_feats">Feats</string>
     <string name="sheet_training">Proficiencies</string>
@@ -470,6 +474,10 @@
     <string name="detail_concentration">Concentration</string>
     <string name="detail_feat">Feat</string>
     <string name="detail_notes">Notes</string>
+    <string name="detail_quantity">Quantity</string>
+    <string name="detail_quantity_description">Quantity: %1$d</string>
+    <string name="detail_quantity_less">Take one away</string>
+    <string name="detail_quantity_more">Add one</string>
     <string name="detail_end_condition">End condition</string>
     <string name="detail_end_concentration">End concentration</string>
     <string name="detail_text_loading">Loading the rules text…</string>

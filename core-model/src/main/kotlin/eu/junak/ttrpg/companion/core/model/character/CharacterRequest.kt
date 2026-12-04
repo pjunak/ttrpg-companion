@@ -46,6 +46,12 @@ sealed interface PlayChange {
 
     /** Spends [amount] more uses of resource [key] (a limited use or a spell slot); a negative amount gives uses back. */
     data class SpendResource(val key: String, val amount: Int) : PlayChange
+
+    /** Adds [amount] coins of [coin] (`gp`); a negative amount takes them. */
+    data class ChangeCoins(val coin: String, val amount: Int) : PlayChange
+
+    /** Adds [amount] to the count of inventory entry [itemId]; a negative amount takes from it. */
+    data class ChangeItemQuantity(val itemId: String, val amount: Int) : PlayChange
 }
 
 /**
@@ -111,6 +117,8 @@ data class CharacterRequest(val method: String, val params: JsonObject) {
                 is PlayChange.SetCondition -> "set-condition" to listOf("key" to text(change.id), "level" to number(change.level))
                 is PlayChange.SetInspiration -> "set-inspiration" to listOf("enabled" to JsonPrimitive(change.enabled))
                 is PlayChange.SpendResource -> "spend-resource" to listOf("key" to text(change.key), "amount" to number(change.amount))
+                is PlayChange.ChangeCoins -> "change-coins" to listOf("coin" to text(change.coin), "amount" to number(change.amount))
+                is PlayChange.ChangeItemQuantity -> "change-item-quantity" to listOf("itemId" to text(change.itemId), "amount" to number(change.amount))
             }
             return JsonObject(mapOf("operation" to text(operation)) + fields)
         }

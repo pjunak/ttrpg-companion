@@ -1,17 +1,18 @@
 # Character service recordings
 
-Real answers of the `dnd5e.character` **4.2.0** service (requests
+Real answers of the `dnd5e.character` **4.3.0** service (requests
 `character.v3` with `view: true`, answers `character-response.v3` carrying a
 `character-view.v1` play view) and of `dnd5e.rules-engine` 6.1.0 `get-record`,
-recorded on 2026-12-02 through the host's client service routes against a
-throwaway local host.
+recorded on 2026-12-04 through the host's client service routes against a
+throwaway local host. The app asks for `^4.2.0`; a 4.3.0 view lists more
+commands on its rows than the app uses.
 
 | Part | Version | Commit |
 | --- | --- | --- |
-| Host (`ttrpg-codex`) | 2.2.0 | `148623b` |
-| Character Sheets (`dnd-sheets`, provides `dnd5e.character`) | 6.7.0 | `ae9e1a6` |
+| Host (`ttrpg-codex`) | 2.2.0 | `4a74f65` |
+| Character Sheets (`dnd-sheets`, provides `dnd5e.character`) | 6.8.0 | `14a43b0` |
 | Engine (`dnd-engine`, provides `dnd5e.rules-engine`) | 6.6.0 | `03cc68b` |
-| D&D 2024 Compendium | 3.8.0 | `6b0f079` |
+| D&D 2024 Compendium | 3.10.0 | `340b3bf` |
 
 `character.request.schema.json` and `character.response.schema.json` are
 copied unchanged from the Sheets add-on's `contracts/` at that commit.
@@ -23,7 +24,7 @@ Mira Quill (`mira-quill`, public) is a made-up level 5 High Elf wizard
 pinned for quick use, coins, prepared spells and ritual spells in her
 spellbook. Hollow Agent (`hollow-agent`) is a DM-only record without a sheet.
 The `load-*` and `save-*` files follow one session of play on her sheet,
-revisions 1 to 20.
+revisions 1 to 22.
 
 Bren Ashcroft (`bren-ashcroft`) is the companion mockup's made-up Human
 Paladin 5 (Oath of Devotion): chain mail, shield, a longsword with Sap,
@@ -48,8 +49,10 @@ and the host's body (the `client-service-result.v1` envelope, or
   add-on provides the contract, written by hand in the same shape.
 - `load-sheet.json`, then `save-play-*`, are Mira's session. Every save is a
   play command and names no revision, as the app sends one first.
-  `save-play-refused` and `save-play-overspend-use` are commands the rules
-  refuse (`invalid`, with their reason). `save-play-conflict` names a revision
+  `save-play-refused`, `save-play-overspend-use` and
+  `save-play-overspend-coins` are commands the rules refuse (`invalid`, with
+  their reason); `save-play-add-coins` and `save-play-item-count` change coins
+  and an item's count by an amount. `save-play-conflict` names a revision
   that is no longer the saved one, as a command sent again after a lost
   answer does (`conflict`), and `save-play-repeat-second` is such a repeat of
   the command saved last: its answer is the first one's receipt, a saved sheet

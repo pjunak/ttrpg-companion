@@ -3,8 +3,11 @@ package eu.junak.ttrpg.companion.ui.sheet
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.ClassLevel
 import eu.junak.ttrpg.companion.core.model.character.Coins
+import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GlancePresentationTest {
@@ -42,6 +45,23 @@ class GlancePresentationTest {
         assertEquals("no money is five zeros", List(5) { 0L }, coinStrip(emptyList()).map { it.amount })
         assertEquals(R.string.coin_electrum, coinName("ep"))
         assertNull(coinName("ap"))
+        // A coin keeps what the sheet says of it; one the sheet lacks cannot be changed.
+        assertEquals(listOf(false, true, false, false, false), coinStrip(listOf(Coins("gp", 87, canChange = true))).map { it.canChange })
+    }
+
+    @Test
+    fun theCoinPadSpendsWhatThereIsAndAddsAnyAmount() {
+        val gold = Coins("gp", 37, canChange = true)
+        assertTrue(coinPadAllows(CoinAction.SPEND, 37, gold))
+        assertFalse("no more than the character has", coinPadAllows(CoinAction.SPEND, 38, gold))
+        assertTrue(coinPadAllows(CoinAction.ADD, 500, gold))
+        for (action in CoinAction.entries) {
+            assertFalse(coinPadAllows(action, null, gold))
+            assertFalse(coinPadAllows(action, 0, gold))
+            assertFalse("a sheet shown without the rules takes no change", coinPadAllows(action, 1, gold.copy(canChange = false)))
+        }
+        assertEquals(PlayChange.ChangeCoins("gp", -5), coinChange("gp", CoinAction.SPEND, 5))
+        assertEquals(PlayChange.ChangeCoins("sp", 12), coinChange("sp", CoinAction.ADD, 12))
     }
 
     @Test

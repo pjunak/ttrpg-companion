@@ -41,6 +41,9 @@ class CharacterRequestTest {
         "save-play-spend-use" to PlayChange.SpendResource("arcane-recovery", 1),
         "save-play-overspend-use" to PlayChange.SpendResource("arcane-recovery", 5),
         "save-play-give-back-slot" to PlayChange.SpendResource("slot-3", -1),
+        "save-play-add-coins" to PlayChange.ChangeCoins("gp", 5),
+        "save-play-overspend-coins" to PlayChange.ChangeCoins("pp", -1),
+        "save-play-item-count" to PlayChange.ChangeItemQuantity("dagger", -1),
     )
 
     private val everyChange = recordedChanges.values.toSet() + listOf(

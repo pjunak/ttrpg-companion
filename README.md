@@ -40,21 +40,24 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   immunities, hit dice and rests. Abilities: proficiency, Passive Perception
   and special senses, the abilities with their saves, and skills. Spells: save
   DC, spell attack and prepared spells per casting class, concentration, slots
-  and every way to cast. Gear: carried weight, attunement and coins, then quick
-  use, hands, worn and carried items. More: class, species and size, background
-  and languages, then features, feats and proficiencies. A tap on an item, an
-  attack, a spell, a limited use, a feature switch, a condition, the spell
-  being concentrated on, a feature, a feat, the species or the background opens
-  what the rules say about it, with the player's notes on an item; the rules
-  text is whole, loads when first opened and is then kept on the phone. A value that something temporary changes right
-  now (a condition, a feature switched on, a DM grant that expires) takes a
+  and every way to cast. Gear: carried weight, attunement and coins (a tap on
+  a coin spends or adds an amount), then quick use, hands, worn and carried
+  items, each counted up or down from its detail. More: class, species and
+  size, background and languages, then features, feats and proficiencies. A
+  tap on an item, an attack, a spell, a limited use, a feature switch, a
+  condition, the spell being concentrated on, a feature, a feat, the species
+  or the background opens what the rules say about it, with the player's
+  notes on an item; the rules text is whole, loads when first opened and is
+  then kept on the phone. A value that something temporary changes right now
+  (a condition, a feature switched on, a DM grant that expires) takes a
   colour, green for a bonus, red for a penalty, violet for both or neither,
   with a soft glow and a small marker; tapping it lists what changes it.
-  Building the character, equipment, import and export open the website. Every
-  sheet the app has shown stays on the phone and opens without a connection,
-  read-only and marked as the phone's copy; changes need the site, are saved
-  one at a time, and a change that could not be saved waits with "Try again"
-  and "Discard". "My character" puts one character on the site's home screen.
+  Building the character, the rest of the equipment, import and export open
+  the website. Every sheet the app has shown stays on the phone and opens
+  without a connection, read-only and marked as the phone's copy; changes
+  need the site, are saved one at a time, and a change that could not be
+  saved waits with "Try again" and "Discard". "My character" puts one
+  character on the site's home screen.
 - **Look and language:** the website's fonts (Cinzel and Lora), the site's
   Classic or Moonlit colours in light or dark, and English or Czech following
   the site's language.

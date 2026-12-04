@@ -63,10 +63,14 @@ sealed interface DetailAction {
     data object EndConcentration : DetailAction
 }
 
+/** How many of inventory entry [itemId] there are, for a detail that counts them one up or down. */
+data class DetailCount(val itemId: String, val quantity: Int)
+
 /**
  * A detail: [line] under the title says what the row is and where, [tags]
- * mark its state, [facts] are its values, [notes] the player's own words and
- * [text] the rules' in Markdown.
+ * mark its state, [facts] are its values, [count] an item's count while the
+ * sheet takes a change of it, [notes] the player's own words and [text] the
+ * rules' in Markdown.
  */
 data class Detail(
     val title: String,
@@ -76,6 +80,7 @@ data class Detail(
     val notes: String? = null,
     val text: String? = null,
     val action: DetailAction? = null,
+    val count: DetailCount? = null,
 )
 
 /** The rules record [target]'s detail shows the text of; null when the row has none. */
@@ -175,13 +180,15 @@ fun itemDetail(item: GearItem, sheet: CharacterSheet, record: RulesRecord? = nul
             // An item the player renamed still says what it is.
             record?.name?.takeUnless { it.equals(item.name, ignoreCase = true) }?.let(Word::Plain),
             itemPlace(item, sheet.gear),
-            Word.Named(R.string.sheet_quantity, listOf(item.quantity)).takeIf { item.quantity != 1 },
+            // The count is shown once: in its stepper while it can be changed, else here.
+            Word.Named(R.string.sheet_quantity, listOf(item.quantity)).takeIf { item.quantity != 1 && !item.canCount },
         ),
         tags = listOfNotNull(Word.Named(R.string.sheet_attuned).takeIf { item.attuned }),
         facts = listOfNotNull(unstated(R.string.detail_weight, record?.weight, text), unstated(R.string.detail_cost, record?.cost, text)),
         notes = item.notes.ifEmpty { null },
         text = text,
         action = sheet.gear.quickUse.firstOrNull { it.itemId == item.id }?.let { DetailAction.UseItem(item.id, canUse(it)) },
+        count = DetailCount(item.id, item.quantity).takeIf { item.canCount },
     )
 }
 

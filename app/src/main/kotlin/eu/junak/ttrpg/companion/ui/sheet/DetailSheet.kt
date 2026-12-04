@@ -30,6 +30,7 @@ import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.RulesRecord
+import eu.junak.ttrpg.companion.ui.components.CountStepper
 import eu.junak.ttrpg.companion.ui.components.Tag
 import eu.junak.ttrpg.companion.ui.theme.ArticleTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
@@ -117,6 +118,7 @@ internal fun DetailSheet(target: DetailTarget, sheet: CharacterSheet, actions: S
                 }
             }
             if (detail.facts.isNotEmpty()) DetailFacts(detail.facts)
+            detail.count?.let { DetailQuantity(it, actions) }
             detail.notes?.let { notes ->
                 Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                     Text(stringResource(R.string.detail_notes), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
@@ -147,6 +149,28 @@ private fun DetailFacts(facts: List<DetailFact>) {
                 Text(wordsText(fact.value), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** An item's count with its stepper, under the same label column as the facts; each tap is one change. */
+@Composable
+private fun DetailQuantity(count: DetailCount, actions: SheetActions) {
+    val spacing = LocalSpacing.current
+    Row(horizontalArrangement = Arrangement.spacedBy(spacing.md - spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.detail_quantity),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(spacing.glanceLabel),
+        )
+        CountStepper(
+            count.quantity,
+            stringResource(R.string.detail_quantity_description, count.quantity),
+            stringResource(R.string.detail_quantity_less),
+            stringResource(R.string.detail_quantity_more),
+            onStep = { actions.play(PlayChange.ChangeItemQuantity(count.itemId, it)) },
+            enabled = actions.canWrite,
+        )
     }
 }
 

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.ClassLevel
 import eu.junak.ttrpg.companion.core.model.character.Coins
+import eu.junak.ttrpg.companion.core.model.character.PlayChange
 
 /*
  * What the tabs' glance cards show. A box or row appears only for a value
@@ -25,9 +26,20 @@ val COIN_ORDER = listOf("pp", "gp", "ep", "sp", "cp")
 
 /** The coin strip: the five coins, those the sheet lacks at zero, then any other coin the sheet has. */
 fun coinStrip(coins: List<Coins>): List<Coins> {
-    val amounts = coins.associate { it.coin to it.amount }
-    return COIN_ORDER.map { Coins(it, amounts[it] ?: 0) } + coins.filter { it.coin !in COIN_ORDER }
+    val have = coins.associateBy { it.coin }
+    return COIN_ORDER.map { have[it] ?: Coins(it, 0) } + coins.filter { it.coin !in COIN_ORDER }
 }
+
+/** What the coin pad does with its number. */
+enum class CoinAction { SPEND, ADD }
+
+/** Both need an amount above zero on coins the sheet takes a change of; spending also needs that many. */
+fun coinPadAllows(action: CoinAction, amount: Int?, coins: Coins): Boolean =
+    coins.canChange && amount != null && amount > 0 && (action == CoinAction.ADD || amount <= coins.amount)
+
+/** The pad's change: an amount of [coin] added, or taken when spent. */
+fun coinChange(coin: String, action: CoinAction, amount: Int): PlayChange =
+    PlayChange.ChangeCoins(coin, if (action == CoinAction.SPEND) -amount else amount)
 
 /** A coin's full name for a screen reader, or null for one the app does not know. */
 @StringRes

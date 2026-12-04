@@ -138,7 +138,7 @@ class CharacterSheetTest {
         assertEquals(
             CastableSpell(
                 ref = "bless", name = "Bless", level = 1, castingTime = "Action", range = "30 feet",
-                duration = "Concentration, up to 1 minute-", school = "Enchantment", concentration = true, ritual = false,
+                duration = "Concentration, up to 1 minute", school = "Enchantment", concentration = true, ritual = false,
                 options = listOf(
                     CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "bless", "slot-1"), "slot-1", 1, 3),
                     CastOption(CastKind.SLOT, PlayChange.CastSpell("paladin", "bless", "slot-2"), "slot-2", 2, 2),
@@ -193,12 +193,19 @@ class CharacterSheetTest {
         assertEquals(listOf(QuickUseItem("potions", "Potion of Healing", 2, true, "carried", "Belt pouch")), gear.quickUse)
         assertEquals(HeldItem("sword", "Longsword", true), gear.mainHand)
         assertEquals(HeldItem("shield", "Shield", true), gear.offHand)
-        assertEquals(listOf(Coins("pp", 2), Coins("gp", 87), Coins("ep", 0), Coins("sp", 30), Coins("cp", 12)), gear.coins)
+        // The sheet takes a change of every coin, also of one the character has none of.
+        assertEquals(
+            listOf(Coins("pp", 2, true), Coins("gp", 87, true), Coins("ep", 0, true), Coins("sp", 30, true), Coins("cp", 12, true)),
+            gear.coins,
+        )
         assertEquals(97.62, gear.carriedPounds!!, 0.001)
         assertEquals(270.0, gear.capacityPounds!!, 0.001)
         assertEquals(Attunement(count = 0, limit = 3), gear.attunement)
         val rations = gear.items.first { it.id == "rations" }
-        assertEquals(GearItem("rations", "Rations", 6, "carried", "Backpack", RecordRef("gear", "rations")), rations.copy(reference = rations.reference.plain()))
+        assertEquals(
+            GearItem("rations", "Rations", 6, "carried", "Backpack", RecordRef("gear", "rations"), canCount = true),
+            rations.copy(reference = rations.reference.plain()),
+        )
         assertEquals(RecordRef("weapon", "javelin"), gear.items.first { it.id == "javelins" }.reference.plain())
         assertNull(gear.items.first { it.id == "javelins" }.container)
         assertNull(corin.gear.offHand)
@@ -263,9 +270,10 @@ class CharacterSheetTest {
         assertEquals(before.header, alone.header)
         assertEquals(before.spells.slots, alone.spells.slots)
         assertEquals(before.combat.limitedUses, alone.combat.limitedUses)
-        assertEquals(before.gear.items, alone.gear.items)
-        // Nothing can be switched or used from a sheet shown without the rules.
+        assertEquals(before.gear.items.map { it.copy(canCount = false) }, alone.gear.items)
+        // Nothing can be switched, used, counted or paid from a sheet shown without the rules.
         assertTrue(alone.combat.toggles.none { it.available } && alone.gear.quickUse.none { it.available })
+        assertTrue(alone.gear.items.none { it.canCount } && alone.gear.coins.none { it.canChange })
 
         val lent = CharacterSheet.read(refused, answer("sheet-bren-save-cast-granted").play)
         assertEquals(before.spells, lent.spells)

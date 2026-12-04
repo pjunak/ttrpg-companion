@@ -189,15 +189,27 @@ fun GlanceMeter(icon: ImageVector, label: String, value: String, fraction: Float
     }
 }
 
-/** A small boxed number above a short code, such as a coin; [dimmed] for a value of zero. */
+/**
+ * A small boxed number above a short code, such as a coin; [dimmed] for a
+ * value of zero. With [onClick] a tap changes it.
+ */
 @Composable
-fun GlanceCount(value: String, label: String, description: String, modifier: Modifier = Modifier, dimmed: Boolean = false) {
+fun GlanceCount(
+    value: String,
+    label: String,
+    description: String,
+    modifier: Modifier = Modifier,
+    dimmed: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
+    val tap = onClick?.let { Modifier.clickable(onClickLabel = stringResource(R.string.action_change), role = Role.Button, onClick = it) } ?: Modifier
     Column(
         modifier
             .heightIn(min = spacing.control)
             .glanceBox(MaterialTheme.shapes.small, colors.surfaceContainer, colors.outlineVariant, spacing.hairline)
+            .then(tap)
             .clearAndSetSemantics { contentDescription = description }
             .padding(vertical = spacing.xs),
         verticalArrangement = Arrangement.spacedBy(spacing.xxs, Alignment.CenterVertically),

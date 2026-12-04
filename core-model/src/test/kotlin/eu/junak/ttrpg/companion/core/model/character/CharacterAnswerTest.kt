@@ -66,13 +66,17 @@ class CharacterAnswerTest {
         // The rules refuse more uses than there are.
         "save-play-overspend-use" to saved(INVALID, 19),
         "save-play-give-back-slot" to ready(20),
+        "save-play-add-coins" to ready(21),
+        // The character has no platinum to spend.
+        "save-play-overspend-coins" to saved(INVALID, 21),
+        "save-play-item-count" to ready(22),
         // The DM removed the book of Mira's potion: the change needs a review on the website.
-        "load-rules-changed" to saved(READY, 20, rulesChanged = true),
-        "save-play-rules-changed" to saved(INVALID, 20),
+        "load-rules-changed" to saved(READY, 22, rulesChanged = true),
+        "save-play-rules-changed" to saved(INVALID, 22),
         // A book no character uses left: adopted without a review.
-        "load-rules-adopted" to ready(20),
-        "load-engine-disabled" to saved(UNAVAILABLE, 20),
-        "save-play-engine-disabled" to saved(UNAVAILABLE, 20),
+        "load-rules-adopted" to ready(22),
+        "load-engine-disabled" to saved(UNAVAILABLE, 22),
+        "save-play-engine-disabled" to saved(UNAVAILABLE, 22),
         // A play command for a character without a sheet.
         "save-play-missing-key" to Expected(INVALID, 0, rulesChanged = false, canPlay = false, sheet = false, current = false),
     )

@@ -66,16 +66,10 @@ class DetailPresentationTest {
         assertEquals(RecordRef("gear", "rope"), names(bren, DetailKind.ITEM, "rope"))
         assertNull("a rope is not used from quick use", rope.action)
 
-        val rations = open(bren, DetailKind.ITEM, "rations")!!
-        assertEquals(listOf(named(R.string.detail_kind_gear), plain("Backpack"), named(R.string.sheet_quantity, 6)), rations.line)
-
         assertEquals(listOf(named(R.string.detail_kind_weapon), named(R.string.sheet_main_hand)), open(bren, DetailKind.ITEM, "sword")!!.line)
         assertEquals(listOf(named(R.string.detail_kind_armor), named(R.string.sheet_off_hand)), open(bren, DetailKind.ITEM, "shield")!!.line)
         assertEquals(listOf(named(R.string.detail_kind_armor), named(R.string.sheet_worn)), open(bren, DetailKind.ITEM, "mail")!!.line)
-        assertEquals(
-            listOf(named(R.string.detail_kind_weapon), named(R.string.sheet_carried), named(R.string.sheet_quantity, 4)),
-            open(bren, DetailKind.ITEM, "javelins")!!.line,
-        )
+        assertEquals(listOf(named(R.string.detail_kind_weapon), named(R.string.sheet_carried)), open(bren, DetailKind.ITEM, "javelins")!!.line)
         assertNull(open(bren, DetailKind.ITEM, "gone"))
         assertNull(names(bren, DetailKind.ITEM, "gone"))
     }
@@ -126,6 +120,18 @@ class DetailPresentationTest {
         // An item of the player's own, without a rules record, still opens.
         val trinket = GearItem("trinket", "Lucky coin", 1, "stored", null)
         assertEquals(listOf(named(R.string.detail_stored)), open(bren.copy(gear = bren.gear.copy(items = listOf(trinket))), DetailKind.ITEM, "trinket")!!.line)
+    }
+
+    @Test
+    fun anItemIsCountedWhileTheSheetTakesIt() {
+        // The count is shown once: in the stepper, not in the line under the name.
+        val rations = open(bren, DetailKind.ITEM, "rations")!!
+        assertEquals(DetailCount("rations", 6), rations.count)
+        assertEquals(listOf(named(R.string.detail_kind_gear), plain("Backpack")), rations.line)
+        // A sheet shown without the current rules only says the count.
+        val read = open(sheet("sheet-bren-save-refused", "bren-ashcroft"), DetailKind.ITEM, "rations")!!
+        assertNull(read.count)
+        assertEquals(listOf(named(R.string.detail_kind_gear), plain("Backpack"), named(R.string.sheet_quantity, 6)), read.line)
     }
 
     @Test
@@ -252,7 +258,7 @@ class DetailPresentationTest {
             "until the text arrives",
             listOf(
                 DetailFact(R.string.detail_range, listOf(plain("30 feet"))),
-                DetailFact(R.string.detail_duration, listOf(plain("Concentration, up to 1 minute-"))),
+                DetailFact(R.string.detail_duration, listOf(plain("Concentration, up to 1 minute"))),
             ),
             open(bren, DetailKind.CONCENTRATION)!!.facts,
         )

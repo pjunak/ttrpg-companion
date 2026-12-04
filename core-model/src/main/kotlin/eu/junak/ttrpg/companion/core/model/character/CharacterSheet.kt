@@ -348,9 +348,13 @@ data class QuickUseItem(val itemId: String, val name: String, val quantity: Int,
 
 data class HeldItem(val itemId: String, val name: String, val active: Boolean)
 
-data class Coins(val coin: String, val amount: Long)
+/** How many coins of [coin] the character has; [canChange] while the sheet takes a change of them. */
+data class Coins(val coin: String, val amount: Long, val canChange: Boolean = false)
 
-/** An inventory item; [reference] is its rules record and [notes] are the player's own. */
+/**
+ * An inventory item; [reference] is its rules record and [notes] are the
+ * player's own. [canCount] while the sheet takes a change of its count.
+ */
 data class GearItem(
     val id: String,
     val name: String,
@@ -360,6 +364,7 @@ data class GearItem(
     val reference: RecordRef? = null,
     val attuned: Boolean = false,
     val notes: String = "",
+    val canCount: Boolean = false,
 )
 
 /**
@@ -692,7 +697,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             },
             mainHand = held("main"),
             offHand = held("off"),
-            coins = of("coin").map { Coins(it.key, (it.block.double("amount") ?: 0.0).toLong()) }
+            coins = of("coin").map { Coins(it.key, (it.block.double("amount") ?: 0.0).toLong(), it.command("change-coins")?.bool("available") ?: false) }
                 .sortedBy { coin -> order.indexOf(coin.coin).let { if (it < 0) order.size else it } },
             carriedPounds = gear?.obj("carrying")?.double("weightLb"),
             capacityPounds = gear?.obj("carrying")?.double("capacityLb"),
@@ -701,6 +706,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
                 GearItem(
                     it.key, it.name, item.int("quantity") ?: 1, item.string("location") ?: "", item.string("container")?.takeIf(String::isNotEmpty),
                     reference = it.record, attuned = item.bool("attuned") ?: false, notes = item.string("notes").orEmpty().trim(),
+                    canCount = it.command("change-item-quantity")?.bool("available") ?: false,
                 )
             },
             attunement = gear?.obj("attunement")?.let { Attunement(it.int("count") ?: 0, it.requireInt("limit")) },

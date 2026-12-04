@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +38,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
+import eu.junak.ttrpg.companion.ui.theme.NumberStyles
 
 /**
  * A list row over a fine rule: a title with small [tags] ([Tag]) after it and an
@@ -174,5 +180,34 @@ fun PipRow(total: Int, left: Int, onGiveBack: (() -> Unit)?, giveBackLabel: Stri
                 )
             }
         }
+    }
+}
+
+/**
+ * A count between a button that takes one away and one that adds one;
+ * [onStep] gets -1 or 1. Taking away stops at zero. [description] reads the
+ * count out, and the buttons say what they do through [lessLabel] and
+ * [moreLabel].
+ */
+@Composable
+fun CountStepper(
+    count: Int,
+    description: String,
+    lessLabel: String,
+    moreLabel: String,
+    onStep: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val spacing = LocalSpacing.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+        FilledTonalIconButton(onClick = { onStep(-1) }, enabled = enabled && count > 0) { Icon(Icons.Outlined.Remove, contentDescription = lessLabel) }
+        Text(
+            count.toString(),
+            style = NumberStyles.Medium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = spacing.xl).clearAndSetSemantics { contentDescription = description },
+        )
+        FilledTonalIconButton(onClick = { onStep(1) }, enabled = enabled) { Icon(Icons.Outlined.Add, contentDescription = moreLabel) }
     }
 }

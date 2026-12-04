@@ -88,7 +88,7 @@ class ClientServicesTest {
     fun recordedConnectionsParse() {
         assertEquals(emptyList<ClientServiceProvider>(), recordedConnection("connect-absent").providers)
         val provider = recordedConnection("connect-present").providers.single()
-        assertEquals("4.2.0", provider.contractVersion)
+        assertEquals("4.3.0", provider.contractVersion)
         assertEquals(64, provider.generation.length)
     }
 
