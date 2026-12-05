@@ -142,6 +142,8 @@ private const val MAX_ICON_CODE_POINTS = 4
 
 private fun shortIcon(value: String?): String {
     val icon = value?.trim().orEmpty()
+    if (icon.isEmpty()) return ""
+    if (storedIconName(icon) != null) return icon
     return if (icon.codePointCount(0, icon.length) <= MAX_ICON_CODE_POINTS) icon else ""
 }
 

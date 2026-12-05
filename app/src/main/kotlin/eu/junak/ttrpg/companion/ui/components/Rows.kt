@@ -16,13 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
@@ -40,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.NumberStyles
@@ -90,7 +86,7 @@ fun ListRow(
 @Composable
 fun LinkRow(title: String, onClick: () -> Unit, modifier: Modifier = Modifier, subtitle: String? = null) =
     ListRow(title, modifier.clickable(role = Role.Button, onClick = onClick), subtitle) {
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        UiIcon("chevron-right", contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
 /** A small outlined label after a name, such as "C" for concentration or "Dis" for disadvantage. */
@@ -201,13 +197,13 @@ fun CountStepper(
 ) {
     val spacing = LocalSpacing.current
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        FilledTonalIconButton(onClick = { onStep(-1) }, enabled = enabled && count > 0) { Icon(Icons.Outlined.Remove, contentDescription = lessLabel) }
+        FilledTonalIconButton(onClick = { onStep(-1) }, enabled = enabled && count > 0) { UiIcon("minus", contentDescription = lessLabel) }
         Text(
             count.toString(),
             style = NumberStyles.Medium,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(min = spacing.xl).clearAndSetSemantics { contentDescription = description },
         )
-        FilledTonalIconButton(onClick = { onStep(1) }, enabled = enabled) { Icon(Icons.Outlined.Add, contentDescription = moreLabel) }
+        FilledTonalIconButton(onClick = { onStep(1) }, enabled = enabled) { UiIcon("add", contentDescription = moreLabel) }
     }
 }

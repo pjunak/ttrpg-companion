@@ -8,36 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Anchor
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Castle
-import androidx.compose.material.icons.filled.Cottage
-import androidx.compose.material.icons.filled.Dangerous
-import androidx.compose.material.icons.filled.Festival
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Forest
-import androidx.compose.material.icons.filled.Fort
-import androidx.compose.material.icons.filled.Foundation
-import androidx.compose.material.icons.filled.HolidayVillage
-import androidx.compose.material.icons.filled.Landscape
-import androidx.compose.material.icons.filled.LocalFlorist
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Signpost
-import androidx.compose.material.icons.filled.SportsBar
-import androidx.compose.material.icons.filled.Stairs
-import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.TempleBuddhist
-import androidx.compose.material.icons.filled.Terrain
-import androidx.compose.material.icons.filled.Water
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -64,14 +35,18 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.MapEventStop
 import eu.junak.ttrpg.companion.core.model.MapPin
 import eu.junak.ttrpg.companion.core.model.RecordRef
+import eu.junak.ttrpg.companion.ui.icons.StoredIcon
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
+import eu.junak.ttrpg.companion.ui.icons.UiMapMarker
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
 
 /**
- * A location's marker: its uploaded image, the website's marker type as an
- * icon, or the type's symbol, ringed in its first attitude's colour. [scale]
- * follows the DM's marker zoom setting; the touch area stays the same.
+ * A location's marker: its uploaded image, the website's marker type from the
+ * active icon pack, or the type's symbol, ringed in its first attitude's
+ * colour. [scale] follows the DM's marker zoom setting; the touch area stays
+ * the same.
  */
 @Composable
 internal fun PinMarker(
@@ -141,9 +116,9 @@ private fun PinArtwork(pin: MapPin, baseUrl: String) {
             onError = { customFailed = true },
             modifier = Modifier.size(iconSize),
         )
-        pin.iconId.isNotEmpty() -> Icon(markerIcon(pin.iconId), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
-        pin.glyph.isNotEmpty() -> Text(pin.glyph, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        else -> Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
+        pin.iconId.isNotEmpty() -> UiMapMarker(pin.iconId, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
+        pin.glyph.isNotEmpty() -> StoredIcon(pin.glyph, tint = MaterialTheme.colorScheme.primary, size = iconSize, textStyle = MaterialTheme.typography.labelLarge)
+        else -> UiIcon("locations", contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
     }
 }
 
@@ -198,36 +173,6 @@ internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
             }
         }
     }
-}
-
-/** The website's bundled marker types as Material icons; the app does not draw the site's SVG artwork. */
-private fun markerIcon(id: String): ImageVector = when (id) {
-    "major_city", "city" -> Icons.Filled.LocationCity
-    "town" -> Icons.Filled.HolidayVillage
-    "village" -> Icons.Filled.Cottage
-    "fortress", "tower" -> Icons.Filled.Fort
-    "castle" -> Icons.Filled.Castle
-    "temple" -> Icons.Filled.AccountBalance
-    "shrine" -> Icons.Filled.TempleBuddhist
-    "tavern" -> Icons.Filled.SportsBar
-    "market" -> Icons.Filled.Storefront
-    "academy" -> Icons.Filled.School
-    "port" -> Icons.Filled.Anchor
-    "bridge" -> Icons.Filled.Signpost
-    "camp" -> Icons.Filled.Festival
-    "dungeon" -> Icons.Filled.Stairs
-    "cave" -> Icons.Filled.Terrain
-    "ruin" -> Icons.Filled.Foundation
-    "landmark" -> Icons.Filled.Flag
-    "graveyard" -> Icons.Filled.LocalFlorist
-    "battlefield" -> Icons.Filled.Shield
-    "forest" -> Icons.Filled.Forest
-    "mountain" -> Icons.Filled.Landscape
-    "lake" -> Icons.Filled.Water
-    "curiosity" -> Icons.Filled.AutoAwesome
-    "region" -> Icons.Filled.Map
-    "enemy" -> Icons.Filled.Dangerous
-    else -> Icons.Filled.Place
 }
 
 private const val ARTWORK_SHARE = 0.62f

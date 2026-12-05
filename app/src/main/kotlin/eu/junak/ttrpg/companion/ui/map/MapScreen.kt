@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Scaffold
@@ -36,6 +32,7 @@ import eu.junak.ttrpg.companion.ui.campaign.hostFailureText
 import eu.junak.ttrpg.companion.ui.components.BackButton
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
 import eu.junak.ttrpg.companion.ui.components.Notice
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 
 /**
  * The world map or a location's own map, natively: the host's tiles (or the
@@ -72,11 +69,11 @@ fun MapScreen(
                 actions = {
                     if (map?.events?.isNotEmpty() == true) {
                         IconToggleButton(checked = showEvents, onCheckedChange = { showEvents = it }) {
-                            Icon(Icons.Filled.Route, contentDescription = stringResource(R.string.map_event_paths))
+                            UiIcon("route", contentDescription = stringResource(R.string.map_event_paths))
                         }
                     }
                     IconButton(onClick = { onOpenWebsite(if (parentId == null) "/map/world" else "/map/local/${Uri.encode(parentId)}") }) {
-                        Icon(Icons.Filled.Public, contentDescription = stringResource(R.string.record_open_website))
+                        UiIcon("globe", contentDescription = stringResource(R.string.record_open_website))
                     }
                 },
             )

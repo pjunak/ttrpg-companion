@@ -18,18 +18,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -48,7 +41,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +54,6 @@ import eu.junak.ttrpg.companion.core.model.RecordSummary
 import eu.junak.ttrpg.companion.core.model.overview
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignProblem
 import eu.junak.ttrpg.companion.ui.components.BackButton
-import eu.junak.ttrpg.companion.ui.components.CenteredMessage
 import eu.junak.ttrpg.companion.ui.components.Portrait
 import eu.junak.ttrpg.companion.ui.components.PortraitTile
 import eu.junak.ttrpg.companion.ui.components.RecordRow
@@ -72,12 +63,13 @@ import eu.junak.ttrpg.companion.ui.components.SectionHeader
 import eu.junak.ttrpg.companion.ui.components.TappableCard
 import eu.junak.ttrpg.companion.ui.components.UpdateBadge
 import eu.junak.ttrpg.companion.ui.components.UpdateDot
-import eu.junak.ttrpg.companion.ui.components.pageIcon
+import eu.junak.ttrpg.companion.ui.components.pageIconName
 import eu.junak.ttrpg.companion.ui.components.pageLabel
 import eu.junak.ttrpg.companion.ui.components.partyName
 import eu.junak.ttrpg.companion.ui.components.readableWidth
 import eu.junak.ttrpg.companion.ui.components.relativeTime
 import eu.junak.ttrpg.companion.ui.components.roleLabel
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
 /**
@@ -127,11 +119,11 @@ fun CampaignHomeScreen(
                 navigationIcon = { BackButton(onBack) },
                 actions = {
                     IconButton(onClick = onSearch) {
-                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.action_search))
+                        UiIcon("search", contentDescription = stringResource(R.string.action_search))
                     }
                     IconButton(onClick = { menuOpen = true }) {
                         UpdateBadge(updatePending) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more))
+                            UiIcon("more", contentDescription = stringResource(R.string.action_more))
                         }
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -219,7 +211,7 @@ fun CampaignHomeScreen(
                             onClick = { onOpenWebsite("/") },
                             modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.lg),
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+                            UiIcon("external", contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
                             Spacer(Modifier.size(spacing.sm))
                             Text(stringResource(R.string.action_website))
                         }
@@ -279,7 +271,7 @@ private fun SessionSection(
                 }
                 if (canWrite) {
                     FilledTonalButton(onClick = { onOpenSession(last ?: 1) }) {
-                        Icon(Icons.Default.EditNote, contentDescription = null, modifier = Modifier.size(spacing.iconMedium))
+                        UiIcon("edit", contentDescription = null, modifier = Modifier.size(spacing.iconMedium))
                         Spacer(Modifier.size(spacing.sm))
                         Text(stringResource(if (last != null) R.string.home_add_note else R.string.home_start_notes))
                     }
@@ -316,7 +308,7 @@ private fun SearchField(onSearch: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.md, vertical = spacing.sm),
     ) {
         Row(Modifier.padding(horizontal = spacing.md, vertical = spacing.sm + spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            UiIcon("search", contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.size(spacing.sm))
             Text(stringResource(R.string.home_search_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -355,9 +347,9 @@ private fun PageGrid(overview: CampaignOverview, onOpenPage: (CampaignPage) -> U
                 row.forEach { page ->
                     val tile = Modifier.weight(1f).fillMaxHeight()
                     if (page == null) {
-                        PageTile(Icons.Outlined.Map, stringResource(R.string.map_world), null, tile, onOpenMap)
+                        PageTile("world-map", stringResource(R.string.map_world), null, tile, onOpenMap)
                     } else {
-                        PageTile(pageIcon(page), pageLabel(page), overview.counts[page] ?: 0, tile) { onOpenPage(page) }
+                        PageTile(pageIconName(page), pageLabel(page), overview.counts[page] ?: 0, tile) { onOpenPage(page) }
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -367,12 +359,12 @@ private fun PageGrid(overview: CampaignOverview, onOpenPage: (CampaignPage) -> U
 }
 
 @Composable
-private fun PageTile(icon: ImageVector, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) {
+private fun PageTile(icon: String, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) {
     val spacing = LocalSpacing.current
     TappableCard(onClick = onClick, modifier = modifier.heightIn(min = spacing.tileHeight)) {
         Column(Modifier.padding(spacing.md), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                UiIcon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 if (count != null) {
                     Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

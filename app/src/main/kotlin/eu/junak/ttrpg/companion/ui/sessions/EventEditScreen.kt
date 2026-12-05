@@ -18,10 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
@@ -31,7 +27,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.ListItem
@@ -77,6 +72,7 @@ import eu.junak.ttrpg.companion.ui.components.SectionHeader
 import eu.junak.ttrpg.companion.ui.components.StatusDot
 import eu.junak.ttrpg.companion.ui.components.pageLabel
 import eu.junak.ttrpg.companion.ui.components.readableWidth
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
 
@@ -109,12 +105,12 @@ fun EventEditScreen(onClose: () -> Unit, onDeleted: () -> Unit, viewModel: Event
             TopAppBar(
                 title = { Text(stringResource(if (viewModel.creating) R.string.event_new else R.string.event_edit)) },
                 navigationIcon = {
-                    IconButton(onClick = viewModel::requestLeave) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_close)) }
+                    IconButton(onClick = viewModel::requestLeave) { UiIcon("close", contentDescription = stringResource(R.string.action_close)) }
                 },
                 actions = {
                     if (!viewModel.creating && draft != null) {
                         IconButton(onClick = { confirmDelete = true }, enabled = !saving) {
-                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete))
+                            UiIcon("delete", contentDescription = stringResource(R.string.action_delete))
                         }
                     }
                     if (saving) {
@@ -335,7 +331,7 @@ private fun ReferenceField(
                 enabled = enabled,
                 label = { Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 avatar = { Portrait(baseUrl, summary.portrait, page, spacing.iconMedium, summary.icon) },
-                trailingIcon = { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.action_remove_item, summary.name), Modifier.size(spacing.md)) },
+                trailingIcon = { UiIcon("close", contentDescription = stringResource(R.string.action_remove_item, summary.name), Modifier.size(spacing.md)) },
             )
         }
         if (options.isNotEmpty()) {
@@ -343,7 +339,7 @@ private fun ReferenceField(
                 onClick = { picking = true },
                 enabled = enabled,
                 label = { Text(stringResource(R.string.action_choose)) },
-                leadingIcon = { Icon(Icons.Default.Add, contentDescription = null, Modifier.size(spacing.iconSmall)) },
+                leadingIcon = { UiIcon("add", contentDescription = null, Modifier.size(spacing.iconSmall)) },
             )
         }
     }

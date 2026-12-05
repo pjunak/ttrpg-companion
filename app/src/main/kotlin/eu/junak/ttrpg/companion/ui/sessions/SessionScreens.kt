@@ -17,15 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +63,7 @@ import eu.junak.ttrpg.companion.ui.components.Portrait
 import eu.junak.ttrpg.companion.ui.components.StatusDot
 import eu.junak.ttrpg.companion.ui.components.TappableCard
 import eu.junak.ttrpg.companion.ui.components.readableWidth
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
 
@@ -100,7 +95,7 @@ fun SessionsScreen(
         },
         floatingActionButton = {
             if (canWrite && state.dataset != null) {
-                ActionButton(stringResource(R.string.sessions_new, latest + 1), Icons.Default.Add) { onOpenSession(latest + 1) }
+                ActionButton(stringResource(R.string.sessions_new, latest + 1), "add") { onOpenSession(latest + 1) }
             }
         },
     ) { padding ->
@@ -285,7 +280,7 @@ private fun EventCard(
                 )
                 if (canEdit) {
                     IconButton(onClick = onEdit) {
-                        Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.event_edit))
+                        UiIcon("edit", contentDescription = stringResource(R.string.event_edit))
                     }
                 } else {
                     Spacer(Modifier.size(spacing.md))
@@ -341,7 +336,7 @@ private fun NoteComposer(
             }
             Row(verticalAlignment = Alignment.Bottom) {
                 IconButton(onClick = onFullEditor, enabled = !sending) {
-                    Icon(Icons.Default.OpenInFull, contentDescription = stringResource(R.string.note_full_editor))
+                    UiIcon("expand", contentDescription = stringResource(R.string.note_full_editor))
                 }
                 OutlinedTextField(
                     value = text,
@@ -357,7 +352,7 @@ private fun NoteComposer(
                     CircularProgressIndicator(Modifier.padding(spacing.sm).size(spacing.progressInline))
                 } else {
                     FilledIconButton(onClick = onSend, enabled = text.isNotBlank(), modifier = Modifier.padding(bottom = spacing.xs)) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.note_send))
+                        UiIcon("send", contentDescription = stringResource(R.string.note_send))
                     }
                 }
             }

@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Diamond
-import androidx.compose.material.icons.outlined.Scale
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -108,7 +105,7 @@ private fun GearGlance(gear: SheetGear, canWrite: Boolean, onCoin: (String) -> U
                     val carried = formatPounds(gear.carriedPounds ?: 0.0, locale)
                     val capacity = formatPounds(gear.capacityPounds ?: 0.0, locale)
                     GlanceMeter(
-                        Icons.Outlined.Scale,
+                        "scales",
                         stringResource(R.string.sheet_carried_weight),
                         stringResource(R.string.sheet_weight, carried, capacity),
                         share,
@@ -118,7 +115,7 @@ private fun GearGlance(gear: SheetGear, canWrite: Boolean, onCoin: (String) -> U
                 }
                 if (attunement != null) {
                     GlanceTile(
-                        Icons.Outlined.Diamond,
+                        "gem",
                         countOf(attunement.count, attunement.limit),
                         stringResource(R.string.sheet_attuned),
                         stringResource(R.string.sheet_attuned_description, attunement.count, attunement.limit),

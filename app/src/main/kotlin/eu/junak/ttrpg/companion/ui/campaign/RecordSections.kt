@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +36,7 @@ import eu.junak.ttrpg.companion.ui.components.StatusDot
 import eu.junak.ttrpg.companion.ui.components.factLabel
 import eu.junak.ttrpg.companion.ui.components.fieldLabel
 import eu.junak.ttrpg.companion.ui.components.partyName
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.ArticleTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
@@ -74,8 +70,8 @@ internal fun FactRow(fact: Fact, onOpen: (RecordRef) -> Unit) {
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (link != null) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
+                UiIcon(
+                    "arrow-right",
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(spacing.md),
@@ -109,8 +105,8 @@ internal fun QuestionRow(question: Question) {
     val spacing = LocalSpacing.current
     val answered = question.answer.isNotEmpty()
     Row(Modifier.padding(vertical = spacing.sm), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-        Icon(
-            if (answered) Icons.Filled.CheckCircle else Icons.AutoMirrored.Outlined.HelpOutline,
+        UiIcon(
+            if (answered) "check" else "mysteries",
             contentDescription = stringResource(if (answered) R.string.record_question_answered else R.string.record_question_open),
             tint = if (answered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(spacing.iconMedium),

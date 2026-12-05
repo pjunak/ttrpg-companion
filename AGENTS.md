@@ -158,6 +158,14 @@ Dependencies point inward: `app` uses everything, `core-network` uses
   through `SiteScope`; icon-only buttons have content descriptions.
 - Titles use Cinzel and articles Lora (`res/font`, licences in
   `assets/licenses`), as on the website.
+- Icons are the website's: `ui/icons` draws them by semantic name
+  (`UiIcon`, `UiMapMarker`, `UiArt`, `StoredIcon` for `icon:<name>` values)
+  in the site's style or custom pack, or the style chosen in Settings.
+  `core-model` `CampaignIcons.kt` mirrors the host's
+  `frontend/src/ui/icons` (names, stored tokens, `codex-icon-pack.v1`
+  parsing). `IconPacks.kt` and `res/drawable-nodpi/art_*` are generated: run
+  `node tools/generate-icon-packs.mjs ../ttrpg-codex` after the host's icons
+  change. Do not add Material icons.
 - One OkHttp client and cookie jar serve REST, images and the event stream.
   Session cookies are stored encrypted per site origin; passwords are never
   stored.

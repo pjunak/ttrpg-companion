@@ -9,12 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +47,7 @@ import eu.junak.ttrpg.companion.ui.components.StatusDot
 import eu.junak.ttrpg.companion.ui.components.pageLabel
 import eu.junak.ttrpg.companion.ui.components.partyName
 import eu.junak.ttrpg.companion.ui.components.readableWidth
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
 
@@ -92,7 +89,7 @@ fun CollectionScreen(
                 actions = {
                     if (records.size > FILTER_THRESHOLD) {
                         IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                            Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.collection_filter))
+                            UiIcon("filter", contentDescription = stringResource(R.string.collection_filter))
                         }
                     }
                 },
@@ -111,7 +108,7 @@ fun CollectionScreen(
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_clear))
+                                UiIcon("close", contentDescription = stringResource(R.string.action_clear))
                             }
                         }
                     },

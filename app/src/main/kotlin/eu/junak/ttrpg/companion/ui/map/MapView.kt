@@ -8,11 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ZoomOutMap
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.runtime.Composable
@@ -59,6 +54,7 @@ import eu.junak.ttrpg.companion.core.model.stops
 import eu.junak.ttrpg.companion.core.model.trail
 import eu.junak.ttrpg.companion.core.network.maps.MapImage
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -250,13 +246,13 @@ private fun MapSurface(
         ) {
             val centre = Offset(size.width / 2f, size.height / 2f)
             SmallFloatingActionButton(onClick = { camera.zoomBy(BUTTON_ZOOM, centre) }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.map_zoom_in))
+                UiIcon("add", contentDescription = stringResource(R.string.map_zoom_in))
             }
             SmallFloatingActionButton(onClick = { camera.zoomBy(1 / BUTTON_ZOOM, centre) }) {
-                Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.map_zoom_out))
+                UiIcon("minus", contentDescription = stringResource(R.string.map_zoom_out))
             }
             SmallFloatingActionButton(onClick = { camera.viewport = camera.viewport?.fitted() }) {
-                Icon(Icons.Filled.ZoomOutMap, contentDescription = stringResource(R.string.map_fit))
+                UiIcon("expand", contentDescription = stringResource(R.string.map_fit))
             }
         }
     }

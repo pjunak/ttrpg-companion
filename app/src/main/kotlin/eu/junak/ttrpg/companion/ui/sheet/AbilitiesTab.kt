@@ -18,14 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,6 +46,7 @@ import eu.junak.ttrpg.companion.ui.components.GlanceValue
 import eu.junak.ttrpg.companion.ui.components.LocalMarkDetails
 import eu.junak.ttrpg.companion.ui.components.MarkedText
 import eu.junak.ttrpg.companion.ui.components.SectionHeader
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.NumberStyles
 import eu.junak.ttrpg.companion.ui.theme.TitleFont
@@ -105,13 +99,13 @@ private fun AbilitiesGlance(abilities: SheetAbilities, marks: List<ValueMark>) {
     val proficiency = signed(abilities.proficiencyBonus)
     val values = listOf(
         GlanceValue(
-            Icons.Outlined.WorkspacePremium,
+            "crown",
             proficiency,
             stringResource(R.string.sheet_proficiency),
             stringResource(R.string.sheet_proficiency_description, proficiency),
         ),
         GlanceValue(
-            Icons.Outlined.Visibility,
+            "eye",
             abilities.passivePerception.toString(),
             stringResource(R.string.sheet_passive_perception),
             stringResource(R.string.sheet_passive_perception_description, abilities.passivePerception),
@@ -120,7 +114,7 @@ private fun AbilitiesGlance(abilities: SheetAbilities, marks: List<ValueMark>) {
     ) + abilities.senses.map { sense ->
         val name = senseName(sense.id)?.let { stringResource(it) } ?: readableId(sense.id)
         GlanceValue(
-            Icons.Outlined.DarkMode,
+            "senses",
             sense.range.toString(),
             name,
             stringResource(R.string.sheet_sense_description, name, sense.range),
@@ -163,8 +157,8 @@ private fun AbilityTile(row: AbilityRow, marks: List<ValueMark>, modifier: Modif
             Row(Modifier.fillMaxWidth().then(saveTap).padding(horizontal = spacing.sm), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(row.score.toString(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        if (row.saveProficient) Icons.Filled.Shield else Icons.Outlined.Shield,
+                    UiIcon(
+                        if (row.saveProficient) "shield-filled" else "shield",
                         contentDescription = null,
                         tint = if (row.saveProficient) colors.primary else colors.onSurfaceVariant,
                         modifier = Modifier.size(spacing.iconInline),

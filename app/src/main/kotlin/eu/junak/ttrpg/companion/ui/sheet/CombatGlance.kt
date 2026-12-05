@@ -15,18 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Bolt
-import androidx.compose.material.icons.outlined.DoubleArrow
-import androidx.compose.material.icons.outlined.Exposure
-import androidx.compose.material.icons.outlined.Psychology
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +50,7 @@ import eu.junak.ttrpg.companion.ui.components.GlanceTile
 import eu.junak.ttrpg.companion.ui.components.MarkedText
 import eu.junak.ttrpg.companion.ui.components.MarkedValue
 import eu.junak.ttrpg.companion.ui.components.RemovableChip
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.LocalVitalColors
@@ -86,7 +76,7 @@ internal fun CombatGlance(
         GlanceRow {
             val tile = Modifier.weight(1f).fillMaxHeight()
             GlanceTile(
-                Icons.Outlined.Shield,
+                "armor",
                 header.armorClass.toString(),
                 stringResource(R.string.sheet_ac),
                 stringResource(R.string.sheet_ac_description, header.armorClass),
@@ -94,7 +84,7 @@ internal fun CombatGlance(
                 marked = marked(marks, Shown.Armor, stringResource(R.string.mark_name_armor), header.armorClass.toString()),
             )
             GlanceTile(
-                Icons.Outlined.DoubleArrow,
+                "speed",
                 header.speed.toString(),
                 stringResource(R.string.sheet_speed),
                 stringResource(R.string.sheet_speed_description, header.speed),
@@ -102,7 +92,7 @@ internal fun CombatGlance(
                 marked = marked(marks, Shown.Speed, stringResource(R.string.sheet_speed), header.speed.toString()),
             )
             GlanceTile(
-                Icons.Outlined.Bolt,
+                "bolt",
                 signed(header.initiative),
                 stringResource(R.string.sheet_initiative),
                 stringResource(R.string.sheet_initiative_description, signed(header.initiative)),
@@ -110,7 +100,7 @@ internal fun CombatGlance(
                 marked = marked(marks, Shown.Initiative, stringResource(R.string.mark_name_initiative), signed(header.initiative)),
             )
             GlanceTile(
-                if (header.inspiration) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                if (header.inspiration) "star-filled" else "star",
                 null,
                 stringResource(R.string.sheet_inspired),
                 stringResource(R.string.sheet_inspired_description),
@@ -133,7 +123,7 @@ internal fun CombatGlance(
                     onOpen = { details(DetailTarget(DetailKind.CONDITION, condition.id)) },
                 )
             }
-            AddChip(stringResource(R.string.sheet_condition_add), Icons.Outlined.Add, onAddCondition, enabled = canWrite)
+            AddChip(stringResource(R.string.sheet_condition_add), "add", onAddCondition, enabled = canWrite)
         }
     }
 }
@@ -151,7 +141,7 @@ internal fun ConcentrationChip(concentration: Concentration, actions: SheetActio
         stringResource(R.string.sheet_concentration_end, concentration.name),
         onRemove = { actions.play(PlayChange.EndConcentration) },
         enabled = actions.canWrite,
-        leading = Icons.Outlined.Psychology,
+        leading = "concentration",
         onOpen = { details(DetailTarget(DetailKind.CONCENTRATION)) },
     )
 }
@@ -196,7 +186,7 @@ private fun HitPoints(header: SheetHeader, maximum: MarkedValue?, canWrite: Bool
             modifier = Modifier.size(spacing.controlLarge).alpha(if (canWrite) 1f else Emphasis.DIMMED),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Exposure, contentDescription = stringResource(R.string.sheet_hp_change))
+                UiIcon("heart", contentDescription = stringResource(R.string.sheet_hp_change))
             }
         }
     }
@@ -270,7 +260,7 @@ internal fun ConditionPicker(choices: List<ConditionChoice>, onPick: (id: String
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.sheet_condition_level_option, level)) },
                         trailingContent = if (level == levelled.level) {
-                            { Icon(Icons.Outlined.Star, contentDescription = null) }
+                            { UiIcon("star-filled", contentDescription = null) }
                         } else {
                             null
                         },

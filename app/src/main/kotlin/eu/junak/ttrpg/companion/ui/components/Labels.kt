@@ -4,18 +4,7 @@ import android.icu.text.DateFormat
 import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.ULocale
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Diamond
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.HistoryEdu
-import androidx.compose.material.icons.outlined.HourglassTop
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Pets
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.QuestionMark
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import eu.junak.ttrpg.companion.R
@@ -41,17 +30,7 @@ fun pageLabel(page: CampaignPage): String = stringResource(
     },
 )
 
-fun pageIcon(page: CampaignPage): ImageVector = when (page) {
-    CampaignPage.CHARACTERS -> Icons.Outlined.Person
-    CampaignPage.LOCATIONS -> Icons.Outlined.Place
-    CampaignPage.EVENTS -> Icons.Outlined.HourglassTop
-    CampaignPage.MYSTERIES -> Icons.Outlined.QuestionMark
-    CampaignPage.FACTIONS -> Icons.Outlined.Groups
-    CampaignPage.PANTHEON -> Icons.Outlined.AutoAwesome
-    CampaignPage.ARTIFACTS -> Icons.Outlined.Diamond
-    CampaignPage.HISTORY -> Icons.Outlined.HistoryEdu
-    CampaignPage.COMPANIONS -> Icons.Outlined.Pets
-}
+fun pageIconName(page: CampaignPage): String = page.id
 
 @Composable
 fun roleLabel(role: Role?): String = stringResource(

@@ -64,17 +64,19 @@ fun CampaignDataset.overview(recentLimit: Int = 8): CampaignOverview {
  * Visible records by their newest change, newest first, with one entry per
  * twin pair: whichever half changed last (`recentCampaignActivity`).
  */
-fun CampaignDataset.recentChanges(limit: Int): List<RecentChange> =
-    CampaignPage.entries.flatMap { page ->
+fun CampaignDataset.recentChanges(limit: Int): List<RecentChange> {
+    val partyBadge = settings.party.badge
+    return CampaignPage.entries.flatMap { page ->
         val representatives = twinRepresentatives(records(page.collection))
         records(page.collection).mapNotNull { record ->
-            record.activity()?.let { page to representatives[record.key] to RecentChange(record.summary(page), it) }
+            record.activity()?.let { page to representatives[record.key] to RecentChange(record.summary(page, partyBadge), it) }
         }
     }.sortedWith(compareByDescending<Pair<Pair<CampaignPage, String?>, RecentChange>> { it.second.activity.at }
         .thenBy { it.second.summary.page.recordPath(it.second.summary.key) })
         .distinctBy { it.first }
         .take(limit)
         .map { it.second }
+}
 
 /** The record's `lastChange` activity, or its `updatedAt` time when it has none. */
 fun CampaignRecord.activity(): RecordActivity? {

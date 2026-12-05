@@ -19,10 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.NumberStyles
@@ -90,7 +87,7 @@ fun GlanceCaption(text: String) = Text(
  */
 @Composable
 fun GlanceTile(
-    icon: ImageVector,
+    icon: String,
     value: String?,
     label: String,
     description: String,
@@ -134,7 +131,7 @@ fun GlanceTile(
             horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs, Alignment.CenterHorizontally),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = if (lit) colors.onPrimaryContainer else colors.primary, modifier = Modifier.size(spacing.iconMedium))
+            UiIcon(icon, contentDescription = null, tint = if (lit) colors.onPrimaryContainer else colors.primary, modifier = Modifier.size(spacing.iconMedium))
             if (value != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(spacing.xxs), verticalAlignment = Alignment.CenterVertically) {
                     if (marked != null && tone != null) ToneMarker(marked.mark.tone)
@@ -147,7 +144,7 @@ fun GlanceTile(
 }
 
 /** A read-only value for [GlanceTiles]. */
-data class GlanceValue(val icon: ImageVector, val value: String?, val label: String, val description: String, val marked: MarkedValue? = null)
+data class GlanceValue(val icon: String, val value: String?, val label: String, val description: String, val marked: MarkedValue? = null)
 
 /** Read-only tiles in rows of at most [perRow]; the tiles of a row share its width and height. */
 @Composable
@@ -159,7 +156,7 @@ fun GlanceTiles(values: List<GlanceValue>, perRow: Int) {
 
 /** A boxed meter: icon, label and [value] above a bar filled to [fraction] (0..1), such as the carried weight. */
 @Composable
-fun GlanceMeter(icon: ImageVector, label: String, value: String, fraction: Float, description: String, modifier: Modifier = Modifier) {
+fun GlanceMeter(icon: String, label: String, value: String, fraction: Float, description: String, modifier: Modifier = Modifier) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
     Column(
@@ -171,7 +168,7 @@ fun GlanceMeter(icon: ImageVector, label: String, value: String, fraction: Float
         verticalArrangement = Arrangement.spacedBy(spacing.sm, Alignment.CenterVertically),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(spacing.iconMedium))
+            UiIcon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(spacing.iconMedium))
             GlanceLabel(label, colors.onSurfaceVariant, TextAlign.Start, Modifier.weight(1f))
             Text(value, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1)
         }
@@ -227,7 +224,7 @@ fun GlanceCount(
 }
 
 /** One row of [GlanceFacts]: an icon, a short label and its value; with [onOpen] a tap opens more about it. */
-data class GlanceFact(val icon: ImageVector, val label: String, val value: String, val onOpen: (() -> Unit)? = null)
+data class GlanceFact(val icon: String, val label: String, val value: String, val onOpen: (() -> Unit)? = null)
 
 /** A boxed list of facts, such as the character's class, species and background. */
 @Composable
@@ -253,11 +250,11 @@ fun GlanceFacts(facts: List<GlanceFact>, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(spacing.sm + spacing.xxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(fact.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(spacing.iconMedium))
+                UiIcon(fact.icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(spacing.iconMedium))
                 GlanceLabel(fact.label, colors.onSurfaceVariant, TextAlign.Start, Modifier.width(spacing.glanceLabel))
                 Text(fact.value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
                 if (fact.onOpen != null) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(spacing.iconMedium))
+                    UiIcon("chevron-right", contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(spacing.iconMedium))
                 }
             }
         }

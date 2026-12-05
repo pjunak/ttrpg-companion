@@ -20,15 +20,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -41,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -55,15 +50,20 @@ import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignPage
+import eu.junak.ttrpg.companion.core.model.DEFAULT_PARTY_BADGE
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.RecordSummary
+import eu.junak.ttrpg.companion.core.model.UiArtSlot
+import eu.junak.ttrpg.companion.ui.icons.StoredIcon
+import eu.junak.ttrpg.companion.ui.icons.UiArt
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.ReadableWidth
 
 @Composable
 fun BackButton(onBack: () -> Unit) {
     IconButton(onClick = onBack) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+        UiIcon("arrow-left", contentDescription = stringResource(R.string.action_back))
     }
 }
 
@@ -100,11 +100,21 @@ fun Portrait(
     if (ring) modifier = modifier.border(BorderStroke(size / 48 + LocalSpacing.current.xxs, colors.primary), shape)
     modifier = modifier.clip(shape).background(colors.surfaceContainerHighest)
     if (path == null) {
+        val customIcon = icon.takeUnless {
+            (page == CampaignPage.CHARACTERS && it == DEFAULT_PARTY_BADGE) ||
+                (page == CampaignPage.COMPANIONS && it == "🐾")
+        }.orEmpty()
         Box(modifier, contentAlignment = Alignment.Center) {
-            if (icon.isNotEmpty()) {
-                Text(icon, fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() })
-            } else {
-                Icon(pageIcon(page), contentDescription = null, tint = colors.primary, modifier = Modifier.size(size * 0.45f))
+            when {
+                customIcon.isNotEmpty() -> StoredIcon(
+                    value = customIcon,
+                    tint = colors.primary,
+                    size = size * 0.48f,
+                    textStyle = MaterialTheme.typography.labelLarge.copy(fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() }),
+                )
+                page == CampaignPage.CHARACTERS -> UiArt(UiArtSlot.FALLBACK_CHARACTER, modifier = Modifier.size(size * 0.72f))
+                page == CampaignPage.COMPANIONS -> UiArt(UiArtSlot.FALLBACK_COMPANION, modifier = Modifier.size(size * 0.72f))
+                else -> UiIcon(pageIconName(page), contentDescription = null, tint = colors.primary, modifier = Modifier.size(size * 0.45f))
             }
         }
     } else {
@@ -146,7 +156,7 @@ fun RefRow(baseUrl: String, ref: RecordRef, supporting: String? = null, onClick:
         headlineContent = { Text(ref.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = supporting?.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) } },
         leadingContent = { Portrait(baseUrl, ref.portrait, ref.page, LocalSpacing.current.portraitSmall, ref.icon) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) },
+        trailingContent = { UiIcon("chevron-right", contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
@@ -258,25 +268,36 @@ fun TappableCard(onClick: () -> Unit, modifier: Modifier = Modifier, content: @C
  * for TalkBack.
  */
 @Composable
-fun ActionButton(label: String, icon: ImageVector, onClick: () -> Unit) {
+fun ActionButton(label: String, icon: String, onClick: () -> Unit) {
     ExtendedFloatingActionButton(
         onClick = onClick,
-        icon = { Icon(icon, contentDescription = null) },
+        icon = { UiIcon(icon, contentDescription = null) },
         text = { Text(label) },
         modifier = Modifier.semantics { contentDescription = label },
     )
 }
 
-/** A centred message for empty or loading screens, with an optional [title] and [action] such as "Try again". */
+/** A centred message for empty or loading screens, with an optional [title], [art] and [action] such as "Try again". */
 @Composable
-fun CenteredMessage(text: String?, loading: Boolean = false, title: String? = null, action: (@Composable () -> Unit)? = null) {
+fun CenteredMessage(
+    text: String?,
+    loading: Boolean = false,
+    title: String? = null,
+    art: UiArtSlot? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
     val spacing = LocalSpacing.current
     Column(
         Modifier.fillMaxSize().padding(spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (loading) CircularProgressIndicator()
+        if (loading) {
+            UiArt(UiArtSlot.LOADING_SEAL, modifier = Modifier.size(spacing.heroSymbol))
+            CircularProgressIndicator()
+        } else if (art != null) {
+            UiArt(art, modifier = Modifier.size(spacing.heroSymbol))
+        }
         if (title != null) {
             Text(title, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
         }

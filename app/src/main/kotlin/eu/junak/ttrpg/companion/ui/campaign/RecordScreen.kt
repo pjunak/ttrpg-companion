@@ -9,13 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,6 +52,7 @@ import eu.junak.ttrpg.companion.ui.components.SectionHeader
 import eu.junak.ttrpg.companion.ui.components.pageLabel
 import eu.junak.ttrpg.companion.ui.components.readableWidth
 import eu.junak.ttrpg.companion.ui.components.relatedLabel
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.sheet.SheetEntryViewModel
 import eu.junak.ttrpg.companion.ui.theme.ArticleTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
@@ -105,22 +100,22 @@ fun RecordScreen(
                 actions = {
                     if (offersSheet && details != null) {
                         IconButton(onClick = onOpenSheet) {
-                            Icon(Icons.Outlined.Description, contentDescription = stringResource(R.string.record_open_sheet))
+                            UiIcon("characters", contentDescription = stringResource(R.string.record_open_sheet))
                         }
                     }
                     // Events are the session notes the app edits; other records are edited on the website.
                     if (page == CampaignPage.EVENTS && site?.role != null && details != null) {
                         IconButton(onClick = { onEditEvent(key) }) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.event_edit))
+                            UiIcon("edit", contentDescription = stringResource(R.string.event_edit))
                         }
                     }
                     if (shownOn != null) {
                         IconButton(onClick = { onOpenMap(shownOn.parentId, key) }) {
-                            Icon(Icons.Default.Map, contentDescription = stringResource(R.string.map_show))
+                            UiIcon("world-map", contentDescription = stringResource(R.string.map_show))
                         }
                     }
                     IconButton(onClick = { onOpenWebsite(page.recordPath(key)) }) {
-                        Icon(Icons.Default.Public, contentDescription = stringResource(R.string.record_open_website))
+                        UiIcon("globe", contentDescription = stringResource(R.string.record_open_website))
                     }
                 },
                 scrollBehavior = scrollBehavior,

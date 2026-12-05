@@ -9,18 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Backpack
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -69,6 +59,7 @@ import eu.junak.ttrpg.companion.ui.components.LocalMarkDetails
 import eu.junak.ttrpg.companion.ui.components.MarkedValue
 import eu.junak.ttrpg.companion.ui.components.WholeWordText
 import eu.junak.ttrpg.companion.ui.components.relativeTime
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import kotlinx.coroutines.launch
 
@@ -211,11 +202,11 @@ private fun SaveBadgeView(badge: SaveBadge) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
     val (icon, text) = when (badge) {
-        SaveBadge.SAVED -> Icons.Outlined.CloudDone to R.string.sheet_saved
-        SaveBadge.SAVING -> Icons.Outlined.CloudSync to R.string.sheet_saving
-        SaveBadge.NOT_SAVED -> Icons.Outlined.CloudOff to R.string.sheet_not_saved
-        SaveBadge.UPDATING -> Icons.Outlined.CloudSync to R.string.sheet_updating
-        SaveBadge.OFFLINE -> Icons.Outlined.CloudOff to R.string.sheet_offline
+        SaveBadge.SAVED -> "cloud-done" to R.string.sheet_saved
+        SaveBadge.SAVING -> "cloud-sync" to R.string.sheet_saving
+        SaveBadge.NOT_SAVED -> "cloud-off" to R.string.sheet_not_saved
+        SaveBadge.UPDATING -> "cloud-sync" to R.string.sheet_updating
+        SaveBadge.OFFLINE -> "cloud-off" to R.string.sheet_offline
     }
     val color = if (badge == SaveBadge.NOT_SAVED) colors.error else colors.onSurfaceVariant
     Row(
@@ -223,7 +214,7 @@ private fun SaveBadgeView(badge: SaveBadge) {
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(spacing.iconSmall))
+        UiIcon(icon, contentDescription = null, tint = color, modifier = Modifier.size(spacing.iconSmall))
         Text(stringResource(text), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
@@ -263,16 +254,16 @@ private fun SheetTabs(selected: SheetTab, onSelect: (SheetTab) -> Unit) {
     NavigationBar {
         SheetTab.entries.forEach { tab ->
             val (icon, label) = when (tab) {
-                SheetTab.COMBAT -> Icons.Outlined.Shield to R.string.sheet_tab_combat
-                SheetTab.ABILITIES -> Icons.Outlined.BarChart to R.string.sheet_tab_abilities
-                SheetTab.SPELLS -> Icons.Outlined.AutoAwesome to R.string.sheet_tab_spells
-                SheetTab.GEAR -> Icons.Outlined.Backpack to R.string.sheet_tab_gear
-                SheetTab.MORE -> Icons.Outlined.MoreHoriz to R.string.sheet_tab_more
+                SheetTab.COMBAT -> "weapon" to R.string.sheet_tab_combat
+                SheetTab.ABILITIES -> "abilities" to R.string.sheet_tab_abilities
+                SheetTab.SPELLS -> "spell" to R.string.sheet_tab_spells
+                SheetTab.GEAR -> "pack" to R.string.sheet_tab_gear
+                SheetTab.MORE -> "more" to R.string.sheet_tab_more
             }
             NavigationBarItem(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                icon = { Icon(icon, contentDescription = null) },
+                icon = { UiIcon(icon, contentDescription = null) },
                 label = { WholeWordText(stringResource(label)) },
             )
         }

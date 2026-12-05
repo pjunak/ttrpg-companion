@@ -142,6 +142,12 @@
     <string name="appearance_system">Systém</string>
     <string name="appearance_light">Světlý</string>
     <string name="appearance_dark">Tmavý</string>
+    <string name="icon_style_title">Styl ikon</string>
+    <string name="icon_style_text">Podle sady ikon webu, nebo jeden styl v celé aplikaci.</string>
+    <string name="icon_style_site">Web</string>
+    <string name="icon_style_medieval">Středověk</string>
+    <string name="icon_style_modern">Moderní</string>
+    <string name="icon_style_scifi">Sci-fi</string>
     <string name="updates_title">Aktualizace</string>
     <string name="update_check">Zkontrolovat aktualizace</string>
     <string name="update_checking">Kontroluji…</string>

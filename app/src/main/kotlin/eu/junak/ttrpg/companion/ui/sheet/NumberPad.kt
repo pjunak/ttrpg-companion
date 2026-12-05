@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -31,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
@@ -92,7 +90,7 @@ private fun PadKey(key: KeypadKey, modifier: Modifier, onClick: () -> Unit) = Ke
             val clear = stringResource(R.string.action_clear)
             Text("C", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearAndSetSemantics { contentDescription = clear })
         }
-        KeypadKey.Delete -> Icon(Icons.AutoMirrored.Outlined.Backspace, contentDescription = stringResource(R.string.sheet_keypad_delete))
+        KeypadKey.Delete -> UiIcon("backspace", contentDescription = stringResource(R.string.sheet_keypad_delete))
     }
 }
 

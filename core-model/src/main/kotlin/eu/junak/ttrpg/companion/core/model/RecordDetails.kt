@@ -97,7 +97,7 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
     // Records that name either half of this record's twin pair, one per pair of their own (`articleContext`).
     val keys = twinKeys(page.collection, key)
     fun records(target: CampaignPage, matches: (JsonObject) -> Boolean): List<RecordRef> =
-        groupTwins(records(target.collection).filter { it.key !in keys && matches(it.value) }).map { it.ref(target) }
+        groupTwins(records(target.collection).filter { it.key !in keys && matches(it.value) }).map { it.ref(target, settings.party.badge) }
 
     when (page) {
         CampaignPage.CHARACTERS -> {
@@ -218,20 +218,21 @@ val RecordDetails.listedFacts: List<Fact>
     get() = facts.filter { it.kind != FactKind.STATUS && !(it.link == null && it.text == summary.subtitle) }
 
 /** Visible records whose article text links to the record [key] on [page], in page order. */
-fun CampaignDataset.mentionsOf(page: CampaignPage, key: String): List<RecordRef> =
-    CampaignPage.entries.flatMap { source ->
+fun CampaignDataset.mentionsOf(page: CampaignPage, key: String): List<RecordRef> {
+    val partyBadge = settings.party.badge
+    return CampaignPage.entries.flatMap { source ->
         records(source.collection).filter { record ->
             !(source == page && record.key == key) && source.articleFields.any { field ->
                 CampaignMarkdown.links(record.value.text(field), this).any { it == page to key }
             }
-        }.map { it.ref(source) }
+        }.map { it.ref(source, partyBadge) }
     }
+}
 
 /** A link to the visible record [key] on [page], or null when this session cannot see it. */
 fun CampaignDataset.recordRef(page: CampaignPage, key: String): RecordRef? =
     key.takeIf(String::isNotEmpty)?.let { record(page.collection, it) }?.let { record ->
-        val party = page == CampaignPage.CHARACTERS && record.value.text("faction") == "party"
-        record.ref(page, if (party) settings.party.badge else "")
+        record.ref(page, settings.party.badge)
     }
 
 /** A link to the record at a `<page id>/<key>` address, as the recently opened list stores them. */

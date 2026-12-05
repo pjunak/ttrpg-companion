@@ -24,7 +24,7 @@ fun SiteScope(viewModel: CampaignViewModel = hiltViewModel(), content: @Composab
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.dataset == null) { if (state.dataset == null) viewModel.ensureLoaded() }
     val language = remember(settings) { settings?.languages?.resolve(deviceLanguage(), AppLanguages) }
-    CompanionTheme(siteTheme = settings?.theme ?: SiteTheme.CLASSIC) {
+    CompanionTheme(siteTheme = settings?.theme ?: SiteTheme.CLASSIC, siteSettings = settings) {
         ProvideLanguage(language, content)
     }
 }

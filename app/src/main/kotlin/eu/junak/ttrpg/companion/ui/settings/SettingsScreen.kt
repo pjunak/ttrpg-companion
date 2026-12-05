@@ -36,6 +36,7 @@ import eu.junak.ttrpg.companion.feature.update.UpdateState
 import eu.junak.ttrpg.companion.feature.update.Updater
 import eu.junak.ttrpg.companion.ui.components.BackButton
 import eu.junak.ttrpg.companion.ui.components.readableWidth
+import eu.junak.ttrpg.companion.ui.icons.IconStylePreference
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
@@ -46,8 +47,11 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(private val updater: Updater, private val preferences: AppPreferences) : ViewModel() {
     val update: StateFlow<UpdateState> = updater.state
     val themeMode: StateFlow<ThemeMode> = preferences.themeMode
+    val iconStyle: StateFlow<IconStylePreference> = preferences.iconStyle
 
     fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode)
+
+    fun setIconStyle(style: IconStylePreference) = preferences.setIconStyle(style)
 
     fun checkForUpdate() = updater.check()
 
@@ -64,6 +68,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     val spacing = LocalSpacing.current
     val update by viewModel.update.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val iconStyle by viewModel.iconStyle.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = { BackButton(onBack) }) },
@@ -89,6 +94,29 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                                     ThemeMode.DARK -> R.string.appearance_dark
                                 },
                             ),
+                        )
+                    }
+                }
+            }
+            Text(stringResource(R.string.icon_style_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = spacing.xs))
+            Text(stringResource(R.string.icon_style_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                IconStylePreference.entries.forEachIndexed { index, style ->
+                    SegmentedButton(
+                        selected = iconStyle == style,
+                        onClick = { viewModel.setIconStyle(style) },
+                        shape = SegmentedButtonDefaults.itemShape(index, IconStylePreference.entries.size),
+                    ) {
+                        Text(
+                            stringResource(
+                                when (style) {
+                                    IconStylePreference.SITE -> R.string.icon_style_site
+                                    IconStylePreference.MEDIEVAL -> R.string.icon_style_medieval
+                                    IconStylePreference.MODERN -> R.string.icon_style_modern
+                                    IconStylePreference.SCIFI -> R.string.icon_style_scifi
+                                },
+                            ),
+                            maxLines = 1,
                         )
                     }
                 }

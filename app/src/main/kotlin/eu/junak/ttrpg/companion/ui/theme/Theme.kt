@@ -10,11 +10,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import eu.junak.ttrpg.companion.core.model.CampaignSettings
 import eu.junak.ttrpg.companion.core.model.SiteTheme
+import eu.junak.ttrpg.companion.ui.icons.IconStylePreference
+import eu.junak.ttrpg.companion.ui.icons.LocalIconPack
+import eu.junak.ttrpg.companion.ui.icons.LocalIconStylePreference
+import eu.junak.ttrpg.companion.ui.icons.resolveIconPack
 
 /**
  * The website's palettes (`frontend/src/styles/tokens.css` in the host):
@@ -293,7 +299,9 @@ fun colorScheme(theme: SiteTheme, dark: Boolean): ColorScheme = when (theme) {
 @Composable
 fun CompanionTheme(
     siteTheme: SiteTheme = SiteTheme.CLASSIC,
+    siteSettings: CampaignSettings? = null,
     mode: ThemeMode = LocalThemeMode.current,
+    iconStylePreference: IconStylePreference = LocalIconStylePreference.current,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -301,8 +309,13 @@ fun CompanionTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
+    val iconPack = remember(iconStylePreference, siteSettings) {
+        resolveIconPack(iconStylePreference, siteSettings)
+    }
     CompositionLocalProvider(
         LocalThemeMode provides mode,
+        LocalIconStylePreference provides iconStylePreference,
+        LocalIconPack provides iconPack,
         LocalVitalColors provides if (dark) DarkVitals else LightVitals,
         LocalMarkColors provides if (dark) DarkMarks else LightMarks,
     ) {

@@ -145,6 +145,12 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
+    <string name="icon_style_title">Icon style</string>
+    <string name="icon_style_text">Follow each site’s icon pack, or choose one style across the app.</string>
+    <string name="icon_style_site">Site</string>
+    <string name="icon_style_medieval">Medieval</string>
+    <string name="icon_style_modern">Modern</string>
+    <string name="icon_style_scifi">Sci-Fi</string>
     <string name="updates_title">Updates</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>

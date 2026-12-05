@@ -11,10 +11,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -29,7 +26,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -37,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
@@ -57,7 +54,7 @@ fun RemovableChip(
     removeLabel: String,
     onRemove: () -> Unit,
     enabled: Boolean = true,
-    leading: ImageVector? = null,
+    leading: String? = null,
     onOpen: (() -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
@@ -78,7 +75,7 @@ fun RemovableChip(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (leading != null) Icon(leading, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+                    if (leading != null) UiIcon(leading, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
                     Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(
@@ -89,7 +86,7 @@ fun RemovableChip(
                         .clearAndSetSemantics { contentDescription = removeLabel },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+                    UiIcon("close", contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
                 }
             }
         }
@@ -111,16 +108,16 @@ fun RemovableChip(
             horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (leading != null) Icon(leading, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+            if (leading != null) UiIcon(leading, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+            UiIcon("close", contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
         }
     }
 }
 
 /** A dashed pill that adds something, such as "+ Condition". */
 @Composable
-fun AddChip(text: String, icon: ImageVector, onClick: () -> Unit, enabled: Boolean = true) {
+fun AddChip(text: String, icon: String, onClick: () -> Unit, enabled: Boolean = true) {
     val spacing = LocalSpacing.current
     val outline = MaterialTheme.colorScheme.outline
     val dash = with(LocalDensity.current) { spacing.xs.toPx() }
@@ -146,7 +143,7 @@ fun AddChip(text: String, icon: ImageVector, onClick: () -> Unit, enabled: Boole
             horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
+            UiIcon(icon, contentDescription = null, modifier = Modifier.size(spacing.iconSmall))
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
     }

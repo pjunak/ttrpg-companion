@@ -14,21 +14,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -42,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +45,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.core.model.Role
+import eu.junak.ttrpg.companion.core.model.UiArtSlot
 import eu.junak.ttrpg.companion.core.network.site.Site
 import eu.junak.ttrpg.companion.core.network.site.SiteRepository
 import eu.junak.ttrpg.companion.ui.components.ActionButton
@@ -59,6 +54,8 @@ import eu.junak.ttrpg.companion.ui.components.TappableCard
 import eu.junak.ttrpg.companion.ui.components.UpdateBadge
 import eu.junak.ttrpg.companion.ui.components.readableWidth
 import eu.junak.ttrpg.companion.ui.components.roleLabel
+import eu.junak.ttrpg.companion.ui.icons.UiArt
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -96,7 +93,7 @@ fun SitesScreen(
                 actions = {
                     IconButton(onClick = onSettings) {
                         UpdateBadge(updatePending) {
-                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.action_settings))
+                            UiIcon("settings", contentDescription = stringResource(R.string.action_settings))
                         }
                     }
                 },
@@ -105,7 +102,7 @@ fun SitesScreen(
         },
         floatingActionButton = {
             if (sites.isNotEmpty()) {
-                ActionButton(stringResource(R.string.sites_add), Icons.Default.Add, onAdd)
+                ActionButton(stringResource(R.string.sites_add), "add", onAdd)
             }
         },
     ) { padding ->
@@ -146,16 +143,11 @@ private fun Welcome(modifier: Modifier, onAdd: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(spacing.md, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(spacing.portraitLarge),
-        )
+        UiArt(UiArtSlot.LOADING_SEAL, modifier = Modifier.size(spacing.heroSymbol))
         Text(stringResource(R.string.sites_welcome), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Text(stringResource(R.string.sites_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Button(onClick = onAdd) {
-            Icon(Icons.Default.Add, contentDescription = null)
+            UiIcon("add", contentDescription = null)
             Spacer(Modifier.size(spacing.sm))
             Text(stringResource(R.string.sites_add))
         }
@@ -172,11 +164,15 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onSignIn: () -> Unit, onRem
                 Modifier.size(spacing.portrait).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_launcher_foreground),
+                UiIcon(
+                    name = when (site.role) {
+                        Role.DM -> "dm"
+                        Role.PLAYER -> "party"
+                        null -> "overview"
+                    },
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(spacing.portraitMedium),
+                    modifier = Modifier.size(spacing.iconLarge),
                 )
             }
             Column(Modifier.weight(1f).padding(horizontal = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
@@ -191,7 +187,7 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onSignIn: () -> Unit, onRem
             }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.action_more))
+                    UiIcon("more", contentDescription = stringResource(R.string.action_more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(

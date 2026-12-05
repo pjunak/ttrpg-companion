@@ -10,10 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -105,14 +101,14 @@ private fun SpellsGlance(casters: List<SpellCaster>, concentration: Concentratio
         val prepared = countOf(caster.preparedCount, caster.preparedLimit)
         val values = listOfNotNull(
             GlanceValue(
-                Icons.Outlined.TrackChanges,
+                "target",
                 caster.saveDc.toString(),
                 stringResource(R.string.sheet_save_dc),
                 stringResource(R.string.sheet_save_dc_description, caster.saveDc),
                 marked(marks, Shown.SaveDc(caster.classId), stringResource(R.string.mark_name_save_dc, caster.name), caster.saveDc.toString()),
             ),
             GlanceValue(
-                Icons.Outlined.AutoFixHigh,
+                "sparkle",
                 attack,
                 stringResource(R.string.sheet_spell_attack),
                 stringResource(R.string.sheet_spell_attack_description, attack),
@@ -120,7 +116,7 @@ private fun SpellsGlance(casters: List<SpellCaster>, concentration: Concentratio
             ),
             prepared?.let {
                 GlanceValue(
-                    Icons.AutoMirrored.Outlined.MenuBook,
+                    "library",
                     it,
                     stringResource(R.string.sheet_prepared),
                     stringResource(R.string.sheet_prepared_description, caster.preparedCount ?: 0, caster.preparedLimit ?: 0),
