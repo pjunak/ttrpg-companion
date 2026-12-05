@@ -44,6 +44,21 @@ android {
         }
     }
 
+    // Where the app is installed from. GitHub releases update themselves from
+    // Settings, which needs the install permission; Google Play updates the
+    // app itself and forbids self-updates, so its build has no updater.
+    // Both share the package name, signing key and build number.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            isDefault = true
+        }
+        create("play") {
+            dimension = "distribution"
+        }
+    }
+
     buildTypes {
         getByName("debug") {
             applicationIdSuffix = ".debug"
@@ -81,6 +96,16 @@ android {
     }
 }
 
+// Flavours have no lintDebug or lintRelease of their own; these lint both, so
+// `assembleDebug test lintDebug` still covers the app as it does the libraries.
+listOf("Debug", "Release").forEach { buildType ->
+    tasks.register("lint$buildType") {
+        group = "verification"
+        description = "Runs lint on every $buildType variant."
+        dependsOn("lintGithub$buildType", "lintPlay$buildType")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -90,7 +115,7 @@ kotlin {
 dependencies {
     implementation(project(":core-model"))
     implementation(project(":core-network"))
-    implementation(project(":feature-update"))
+    "githubImplementation"(project(":feature-update"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

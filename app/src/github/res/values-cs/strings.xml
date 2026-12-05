@@ -1,0 +1,11 @@
+<resources>
+    <string name="update_check">Zkontrolovat aktualizace</string>
+    <string name="update_checking">Kontroluji…</string>
+    <string name="update_up_to_date">Máš nejnovější verzi.</string>
+    <string name="update_available">K dispozici je verze %1$s.</string>
+    <string name="update_download">Stáhnout a nainstalovat</string>
+    <string name="update_downloading">Stahuji… %1$d %%</string>
+    <string name="update_downloaded">Verze %1$s je stažená.</string>
+    <string name="update_install">Nainstalovat</string>
+    <string name="update_dismiss">Zavřít</string>
+</resources>

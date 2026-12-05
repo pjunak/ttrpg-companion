@@ -20,8 +20,9 @@ jobs:
     timeout-minutes: 40
     env:
       # The run number is the Android build number, so it only grows. Releases
-      # are v0.1.<build> with one asset, ttrpg-companion-<build>.apk, which the
-      # in-app updater looks for.
+      # are v0.1.<build> with one asset, ttrpg-companion-<build>.apk (the
+      # github flavour), which the in-app updater looks for. The play flavour
+      # of the same build goes to Google Play as an app bundle.
       BUILD: ${{ github.run_number }}
       RELEASE: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
     steps:
@@ -69,18 +70,19 @@ jobs:
         run: |
           chmod +x ./gradlew
           tasks=(assembleDebug test lintDebug)
-          if [[ "$RELEASE" == true ]]; then tasks+=(lintRelease assembleRelease); fi
+          if [[ "$RELEASE" == true ]]; then tasks+=(lintRelease assembleGithubRelease bundlePlayRelease); fi
           ./gradlew "${tasks[@]}" "-Pcompanion.versionName=0.1.$BUILD" "-Pcompanion.versionCode=$BUILD" --stacktrace
 
       - name: Remove signing material
         if: always()
         run: rm -f -- keystore.properties "$RUNNER_TEMP/release.keystore"
 
-      - name: Name the signed APK
+      - name: Name the signed APK and app bundle
         if: env.RELEASE == 'true'
         run: |
-          mkdir -p release-output
-          cp app/build/outputs/apk/release/app-release.apk "release-output/ttrpg-companion-$BUILD.apk"
+          mkdir -p release-output play-output
+          cp app/build/outputs/apk/github/release/app-github-release.apk "release-output/ttrpg-companion-$BUILD.apk"
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "play-output/ttrpg-companion-$BUILD.aab"
 
       - name: Keep the signed APK for publication
         if: env.RELEASE == 'true'
@@ -88,6 +90,16 @@ jobs:
         with:
           name: signed-apk
           path: release-output/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      # Google Play's first upload is by hand in Play Console; this is that file.
+      - name: Keep the signed app bundle for Google Play
+        if: env.RELEASE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: play-bundle
+          path: play-output/*.aab
           if-no-files-found: error
           retention-days: 14
 
@@ -125,3 +137,32 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "TTRPG Companion 0.1.$BUILD" \
             --notes "Built and tested from \`$GITHUB_SHA\`. Install it from Settings → Updates in the app."
+
+  play:
+    name: Upload to Google Play internal testing
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # A service account's JSON key with release rights for this app in Play
+      # Console. Until it is set, the bundle stays a workflow artifact.
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+    steps:
+      - name: Note that Play uploads are off
+        if: env.PLAY_SERVICE_ACCOUNT_JSON == ''
+        run: echo "::notice::PLAY_SERVICE_ACCOUNT_JSON is not set, so the app bundle was not uploaded to Google Play."
+      - uses: actions/download-artifact@v8
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        with:
+          name: play-bundle
+          path: play-output
+      - name: Release the bundle to internal testers
+        if: env.PLAY_SERVICE_ACCOUNT_JSON != ''
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: eu.junak.ttrpg.companion
+          releaseFiles: play-output/*.aab
+          tracks: internal
+          status: completed

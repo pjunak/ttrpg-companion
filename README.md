@@ -71,9 +71,10 @@ An Android app for players and DMs of TTRPG Codex campaign sites.
   seconds; reconnecting catches up on what was missed.
 - **Website:** anything without a native screen (the Builder, DM tools, map
   editing, add-ons) opens the site's page in the phone's browser.
-- **Updates:** at start the app checks GitHub quietly; when a newer release
-  exists, the Settings button (or the menu on a site's home) shows a dot, and
-  Settings → Updates downloads, verifies and installs it.
+- **Updates:** installed from Google Play, the app is updated by Play.
+  Installed from GitHub, it checks GitHub quietly at start; when a newer
+  release exists, the Settings button (or the menu on a site's home) shows a
+  dot, and Settings → Updates downloads, verifies and installs it.
 
 ## Requirements
 
@@ -90,7 +91,10 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 ```
 
 The debug build installs beside a release build as
-`eu.junak.ttrpg.companion.debug`.
+`eu.junak.ttrpg.companion.debug`. The app has two distribution flavours,
+`github` (with the in-app updater, the default in Android Studio) and `play`
+(for Google Play, without it); the commands above cover both, and a single
+one builds with, for example, `assembleGithubDebug` or `bundlePlayRelease`.
 
 ## Testing against a local host
 
@@ -112,8 +116,11 @@ such a host; their README names the versions.
 ## Releases
 
 Every push to `main` that passes CI publishes a signed APK as release
-`v0.1.<build>`. Before the first release, create a signing key once and add it
-to the repository's Actions secrets:
+`v0.1.<build>` and, once Google Play is set up, releases the signed app bundle
+of the same build to Play's internal testing track. Both are signed with the
+same key; Play holds a copy of it (Play App Signing). Before the first
+release, create a signing key once and add it to the repository's Actions
+secrets:
 
 ```powershell
 keytool -genkeypair -v -keystore companion-release.jks -alias companion -keyalg RSA -keysize 4096 -validity 36500
@@ -125,11 +132,15 @@ keytool -genkeypair -v -keystore companion-release.jks -alias companion -keyalg 
 | `KEYSTORE_STORE_PASSWORD` | The keystore password |
 | `KEYSTORE_KEY_ALIAS` | `companion` |
 | `KEYSTORE_KEY_PASSWORD` | The key password |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Optional: a Google Play service account's JSON key; without it the app bundle is only kept as a workflow artifact |
 
 Keep the keystore outside the repository; losing it means players must
 uninstall before the next update. Players install the first APK from the
 release page (allowing installs from the browser once) and update from the
-app afterwards.
+app afterwards, or join the Play test and install from the Play Store; a
+phone can move from one to the other without reinstalling.
+[play-store/](play-store/README.md) holds the store listing and the Play
+Console steps.
 
 ## Layout
 

@@ -52,11 +52,17 @@ $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 app/             Compose UI, navigation, ViewModels, theme, live updates
 core-model/      Pure Kotlin: host wire formats, record pages, wiki links, search, map math
 core-network/    OkHttp client and per-site cookies, host client, sites, campaign and sheet copies, maps, events, add-on services
-feature-update/  GitHub release check, verified download, installer handoff
+feature-update/  GitHub release check, verified download, installer handoff (github flavour only)
 ```
 
 Dependencies point inward: `app` uses everything, `core-network` uses
 `core-model`, and `core-model` has no Android dependencies.
+
+The app has two distribution flavours. `github` (the default) includes
+`feature-update` and its install permission; `play` leaves both out, because
+Google Play forbids self-updates. Only `AppUpdates` and Settings'
+`UpdatesSection` differ (`app/src/github`, `app/src/play`); everything else is
+shared. `lintDebug` and `lintRelease` lint both.
 
 ## Host contract
 
@@ -178,10 +184,15 @@ Dependencies point inward: `app` uses everything, `core-network` uses
 
 ## Release
 
-A push to `main` builds, tests, lints, signs and publishes the APK as GitHub
-release `v0.1.<build>` (see [CI](.github/workflows/ci.yml)); the in-app
-updater offers it and Android's installer asks the user. The build number is
-the workflow run number and must only grow. Signing needs the
+A push to `main` builds, tests, lints and signs both flavours (see
+[CI](.github/workflows/ci.yml)). The `github` APK is published as GitHub
+release `v0.1.<build>`; the in-app updater offers it and Android's installer
+asks the user. The `play` app bundle is released to Google Play's internal
+testing track when the `PLAY_SERVICE_ACCOUNT_JSON` secret is set;
+[play-store/](play-store/README.md) holds the listing and the Play Console
+steps. The build number is the workflow run number and must only grow. Both
+flavours share it, the package name and the signing key, which Play also
+holds (Play App Signing). Signing needs the
 `KEYSTORE_BASE64`, `KEYSTORE_STORE_PASSWORD`, `KEYSTORE_KEY_ALIAS` and
 `KEYSTORE_KEY_PASSWORD` secrets; never commit a keystore or change the signing
 key without the owner. Commit locally after validation; pushing and publishing

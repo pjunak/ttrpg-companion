@@ -1,0 +1,36 @@
+TTRPG Companion přenese web tvé kampaně z TTRPG Codexu do telefonu. Čti kampaň, hledej cestu na jejích mapách, zapisuj sezení a hraj za svou postavu přímo u stolu, i bez připojení.
+
+TTRPG Codex je web kampaně, který si pro svou družinu provozuje vypravěč. Aplikace funguje s každým webem TTRPG Codex 2.x na HTTPS: přidej jeho adresu a přihlas se heslem webu pro hráče nebo pro vypravěče, nebo si veřejnou kampaň čti bez hesla. K používání aplikace takový web potřebuješ; aplikace nezakládá účty ani kampaně nehostuje.
+
+ČTENÍ KAMPANĚ
+• Všechny stránky kampaně: postavy, místa, události, záhady, frakce, panteon, artefakty, dějiny a společníci, s portréty, fakty, články a vztahy
+• Odkazy mezi záznamy se otevírají v aplikaci; stránky lze filtrovat podle jména, družiny a stavu
+• Hledání najde všechna slova v libovolném pořadí a nedbá na diakritiku
+• Každý web se otevře na své družině, posledním sezení a nedávno změněných záznamech
+
+MAPY
+• Posouvej a přibližuj mapu světa i vlastní mapu každého místa se značkou u každého místa, které smíš vidět
+• Ukaž na mapě cesty událostí příběhu a klepnutím na značku otevři její stránku
+
+ZÁPISKY ZE SEZENÍ
+• Začni další sezení a zapisuj poznámky u stolu; první řádek pojmenuje událost
+• Uprav sezení, datum, shrnutí, popis a postavy a místa, kterých se poznámka týká
+
+DENÍK POSTAVY
+Na webech s doplňkem Character Sheets se deník tvé postavy otevře přímo v aplikaci:
+• Životy s klávesnicí pro zranění, léčení a dočasné životy
+• Stavy, soustředění, inspirace, omezená použití, odpočinky a kostky životů
+• Pozice kouzel a všechny způsoby, jak kouzlo seslat
+• Výbava, mince a počty předmětů
+• Klepnutím na kouzlo, předmět nebo schopnost zobrazíš celý text pravidel, který po prvním načtení zůstane v telefonu
+• Hodnoty, které právě mění něco dočasného, jsou zvýrazněné
+
+OFFLINE I ŽIVĚ
+• Poslední kopie kampaně a každý otevřený deník zůstanou v telefonu ke čtení bez připojení
+• Když máš web otevřený, změny z webu se objeví během pár sekund
+
+VYPADÁ JAKO TVŮJ WEB
+Písma, barvy (Klasický nebo Měsíční archiv, světlé nebo tmavé) a ikony webu, česky nebo anglicky podle jazyka webu. Co nemá vlastní obrazovku, třeba tvorba postavy nebo nástroje vypravěče, se otevře jako stránka webu v prohlížeči.
+
+SOUKROMÍ
+Žádné reklamy, analytika ani sledování. Aplikace komunikuje jen s weby, které přidáš. Heslo se posílá jen danému webu k přihlášení a nikdy se neukládá; přihlášení je v telefonu uložené šifrovaně.

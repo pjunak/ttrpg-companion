@@ -1,0 +1,36 @@
+TTRPG Companion brings your TTRPG Codex campaign site to your phone. Read the campaign, find your way on its maps, write session notes and play your character at the table, even without a connection.
+
+TTRPG Codex is a campaign website that a game master hosts for their group. The app works with any TTRPG Codex 2.x site served over HTTPS: add its address and sign in with the site's player or DM password, or read the public campaign without one. You need such a site to use the app; the app does not create accounts or host campaigns.
+
+READ THE CAMPAIGN
+• Every page of the campaign: characters, locations, events, mysteries, factions, pantheon, artifacts, history and companions, with portraits, facts, articles and relationships
+• Wiki links open records in the app; filter pages by name, party and status
+• Search finds every word, in any order and ignoring accents
+• Each site opens on its party, the last session and recently changed records
+
+MAPS
+• Pan and zoom the world map and each location's own map, with a marker for every place you may see
+• Show the story trail of events on the map, and tap a marker to open its page
+
+SESSION NOTES
+• Start the next session and write notes at the table; the first line names the event
+• Edit a note's session, date, summary, description and the characters and places involved
+
+CHARACTER SHEET
+On sites with the Character Sheets add-on, your character's sheet opens natively:
+• Hit points with a keypad for damage, healing and temporary hit points
+• Conditions, concentration, inspiration, limited uses, rests and hit dice
+• Spell slots and every way to cast a spell
+• Gear, coins and item counts
+• Tap a spell, item or feature for its full rules text, kept on the phone once loaded
+• Values that something temporary changes right now are highlighted
+
+OFFLINE AND LIVE
+• The last campaign copy and every sheet you opened stay on the phone for reading offline
+• While a site is open, changes made on the website appear within seconds
+
+LOOKS LIKE YOUR SITE
+The site's own fonts, colours (Classic or Moonlit archive, light or dark) and icons, in English or Czech following the site's language. Anything without a native screen, such as building a character or the DM's tools, opens the site's page in your browser.
+
+PRIVACY
+No ads, no analytics, no tracking. The app talks only to the sites you add. Your password goes to that site to sign in and is never stored; the session is kept encrypted on your phone.
