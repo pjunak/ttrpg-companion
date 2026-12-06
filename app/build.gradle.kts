@@ -47,7 +47,10 @@ android {
     // Where the app is installed from. GitHub releases update themselves from
     // Settings, which needs the install permission; Google Play updates the
     // app itself and forbids self-updates, so its build has no updater.
-    // Both share the package name, signing key and build number.
+    // The Play build is its own app: eu.junak.ttrpg.companion is registered
+    // for developer verification in the Android Developer Console account,
+    // and Play takes only names registered in the Play account. Both share
+    // the signing key (Play's upload key) and the build number.
     flavorDimensions += "distribution"
     productFlavors {
         create("github") {
@@ -56,6 +59,7 @@ android {
         }
         create("play") {
             dimension = "distribution"
+            applicationIdSuffix = ".play"
         }
     }
 

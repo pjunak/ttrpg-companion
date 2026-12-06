@@ -62,7 +62,9 @@ The app has two distribution flavours. `github` (the default) includes
 `feature-update` and its install permission; `play` leaves both out, because
 Google Play forbids self-updates. Only `AppUpdates` and Settings'
 `UpdatesSection` differ (`app/src/github`, `app/src/play`); everything else is
-shared. `lintDebug` and `lintRelease` lint both.
+shared. The `play` build installs as its own app,
+`eu.junak.ttrpg.companion.play` (see Release). `lintDebug` and `lintRelease`
+lint both.
 
 ## Host contract
 
@@ -191,8 +193,12 @@ asks the user. The `play` app bundle is released to Google Play's internal
 testing track when the `PLAY_SERVICE_ACCOUNT_JSON` secret is set;
 [play-store/](play-store/README.md) holds the listing and the Play Console
 steps. The build number is the workflow run number and must only grow. Both
-flavours share it, the package name and the signing key, which Play also
-holds (Play App Signing). Signing needs the
+flavours share it and the signing key. The `play` build is its own app,
+`eu.junak.ttrpg.companion.play`, because `eu.junak.ttrpg.companion` is
+registered for developer verification in the Android Developer Console
+account and Google Play accepts only names registered in the Play account;
+Play signs installs with its own key and takes ours as the upload key.
+Signing needs the
 `KEYSTORE_BASE64`, `KEYSTORE_STORE_PASSWORD`, `KEYSTORE_KEY_ALIAS` and
 `KEYSTORE_KEY_PASSWORD` secrets; never commit a keystore or change the signing
 key without the owner. Commit locally after validation; pushing and publishing

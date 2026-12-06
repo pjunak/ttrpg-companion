@@ -117,8 +117,10 @@ such a host; their README names the versions.
 
 Every push to `main` that passes CI publishes a signed APK as release
 `v0.1.<build>` and, once Google Play is set up, releases the signed app bundle
-of the same build to Play's internal testing track. Both are signed with the
-same key; Play holds a copy of it (Play App Signing). Before the first
+of the same build to Play's internal testing track as its own app,
+`eu.junak.ttrpg.companion.play`. CI signs both with the same key; for Play it
+is the upload key, and Play signs what it installs with its own key (Play App
+Signing). Before the first
 release, create a signing key once and add it to the repository's Actions
 secrets:
 
@@ -137,8 +139,9 @@ keytool -genkeypair -v -keystore companion-release.jks -alias companion -keyalg 
 Keep the keystore outside the repository; losing it means players must
 uninstall before the next update. Players install the first APK from the
 release page (allowing installs from the browser once) and update from the
-app afterwards, or join the Play test and install from the Play Store; a
-phone can move from one to the other without reinstalling.
+app afterwards, or join the Play test and install from the Play Store. The
+two are separate apps: a player who moves to Play adds their sites again and
+can then uninstall the GitHub app.
 [play-store/](play-store/README.md) holds the store listing and the Play
 Console steps.
 
