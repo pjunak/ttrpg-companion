@@ -1,8 +1,11 @@
 package eu.junak.ttrpg.companion.ui.map
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -47,10 +51,12 @@ import coil3.toBitmap
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignMap
 import eu.junak.ttrpg.companion.core.model.MapViewport
+import eu.junak.ttrpg.companion.core.model.MarkerSpot
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.labelOrder
 import eu.junak.ttrpg.companion.core.model.markerScale
 import eu.junak.ttrpg.companion.core.model.stops
+import eu.junak.ttrpg.companion.core.model.tappedMarker
 import eu.junak.ttrpg.companion.core.model.trail
 import eu.junak.ttrpg.companion.core.network.maps.MapImage
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
@@ -191,6 +197,26 @@ private fun MapSurface(
     val ratio = map?.markerZoomRatio ?: 0.0
     val markerScale = { camera.viewport?.let { markerScale(it.zoom, ratio).toFloat() } ?: 1f }
 
+    val touch = with(density) { spacing.markerTouch.toPx() }
+    val pins = map?.pins.orEmpty()
+    val stops = remember(map, showEvents) { if (showEvents) map?.events?.stops().orEmpty() else emptyList() }
+    val pinSpots = remember(pins, density) { pins.map { MarkerSpot(it.x, it.y, max(touch, with(density) { it.size.dp.toPx() }) / 2.0) } }
+    val stopSpots = remember(stops, touch) { stops.map { MarkerSpot(it.x, it.y, touch / 2.0) } }
+    // Pins first, then the trail's stops, which are drawn over them.
+    val spots = remember(pinSpots, stopSpots) { pinSpots + stopSpots }
+    // The stop whose several events are offered in a menu.
+    var choosingStop by remember(stops) { mutableStateOf<Int?>(null) }
+    fun tapStop(index: Int) {
+        val events = stops[index].events
+        if (events.size == 1) onOpen(events.first().ref) else choosingStop = index
+    }
+    val markerAt by rememberUpdatedState { point: Offset ->
+        camera.viewport?.takeIf { camera.image == imageKey }?.tappedMarker(spots, point.x.toDouble(), point.y.toDouble())
+    }
+    val openMarker by rememberUpdatedState { index: Int ->
+        if (index < pins.size) onOpen(pins[index].ref) else tapStop(index - pins.size)
+    }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -206,7 +232,8 @@ private fun MapSurface(
             }
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { point -> camera.zoomBy(DOUBLE_TAP_ZOOM, point) })
-            },
+            }
+            .pointerInput(Unit) { detectMarkerTaps({ markerAt(it) }, { openMarker(it) }) },
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val viewport = camera.viewport?.takeIf { camera.image == imageKey } ?: return@Canvas
@@ -214,29 +241,30 @@ private fun MapSurface(
             if (showEvents && map != null) drawTrail(map, viewport, trailColor, trailWidth, dash)
         }
         if (map != null) {
-            val touch = with(density) { spacing.markerTouch.toPx() }
-            val pinSpots = remember(map, density) {
-                map.pins.map { MarkerSpot(it.x, it.y, max(touch, with(density) { it.size.dp.toPx() }) / 2) }
-            }
             MarkerLayer(camera, pinSpots) {
-                map.pins.forEach { pin ->
+                pins.forEach { pin ->
                     key(pin.ref.key) {
                         PinMarker(
                             pin = pin,
                             baseUrl = baseUrl,
                             focused = pin.ref.key == focus,
                             scale = markerScale,
-                            onClick = { onOpen(pin.ref) },
+                            onOpen = { onOpen(pin.ref) },
                         )
                     }
                 }
             }
             val labelOrder = remember(map, focus) { labelOrder(map.pins, focus) }
             LabelLayer(camera, map.pins, labelOrder, focus, touch, markerScale)
-            if (showEvents) {
-                val stops = remember(map) { map.events.stops() }
-                MarkerLayer(camera, stops.map { MarkerSpot(it.x, it.y, touch / 2) }) {
-                    stops.forEach { stop -> EventStopMarker(stop, onOpen) }
+            MarkerLayer(camera, stopSpots) {
+                stops.forEachIndexed { index, stop ->
+                    EventStopMarker(
+                        stop = stop,
+                        choosing = choosingStop == index,
+                        onTap = { tapStop(index) },
+                        onDismiss = { choosingStop = null },
+                        onOpen = onOpen,
+                    )
                 }
             }
         }
@@ -255,6 +283,23 @@ private fun MapSurface(
                 UiIcon("expand", contentDescription = stringResource(R.string.map_fit))
             }
         }
+    }
+}
+
+/**
+ * Opens the marker a tap lands on, as [tappedMarker] picks it: the nearest of
+ * overlapping touch areas, where the markers' own hit testing would give the
+ * one on top. It is the map's innermost gesture, so it sees a touch first: a
+ * tap it takes does not count towards a double tap, and a drag or pinch that
+ * starts on a marker still moves the map.
+ */
+private suspend fun PointerInputScope.detectMarkerTaps(markerAt: (Offset) -> Int?, open: (Int) -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val marker = markerAt(down.position) ?: return@awaitEachGesture
+        val up = waitForUpOrCancellation() ?: return@awaitEachGesture
+        up.consume()
+        open(marker)
     }
 }
 

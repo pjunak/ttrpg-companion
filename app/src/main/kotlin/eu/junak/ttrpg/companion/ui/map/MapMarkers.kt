@@ -2,7 +2,6 @@ package eu.junak.ttrpg.companion.ui.map
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,6 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,7 +47,8 @@ import eu.junak.ttrpg.companion.ui.theme.optionColor
  * A location's marker: its uploaded image, the website's marker type from the
  * active icon pack, or the type's symbol, ringed in its first attitude's
  * colour. [scale] follows the DM's marker zoom setting; the touch area stays
- * the same.
+ * the same. TalkBack opens it directly; a tap reaches [onOpen] through the
+ * map's [detectMarkerTaps].
  */
 @Composable
 internal fun PinMarker(
@@ -54,15 +56,14 @@ internal fun PinMarker(
     baseUrl: String,
     focused: Boolean,
     scale: () -> Float,
-    onClick: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     val spacing = LocalSpacing.current
     val ring = optionColor(pin.attitudeColors.firstOrNull(), MaterialTheme.colorScheme.primary)
     Box(
         Modifier
             .size(maxOf(spacing.markerTouch, pin.size.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = pin.ref.name },
+            .markerSemantics(pin.ref.name, onOpen),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -123,13 +124,19 @@ private fun PinArtwork(pin: MapPin, baseUrl: String) {
 }
 
 /**
- * A spot on the story trail, numbered with its first event's session. One
- * event opens at once; several are offered in a menu.
+ * A spot on the story trail, numbered with its first event's session.
+ * [onTap] opens its one event or, for several, offers them in a menu, shown
+ * while [choosing]. Taps arrive as [PinMarker]'s do.
  */
 @Composable
-internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
+internal fun EventStopMarker(
+    stop: MapEventStop,
+    choosing: Boolean,
+    onTap: () -> Unit,
+    onDismiss: () -> Unit,
+    onOpen: (RecordRef) -> Unit,
+) {
     val spacing = LocalSpacing.current
-    var choosing by remember { mutableStateOf(false) }
     val first = stop.events.first()
     val description = if (stop.events.size == 1) {
         stringResource(R.string.map_event_marker, first.ref.name)
@@ -139,8 +146,7 @@ internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
     Box(
         Modifier
             .size(spacing.markerTouch)
-            .clickable(role = Role.Button) { if (stop.events.size == 1) onOpen(first.ref) else choosing = true }
-            .semantics { contentDescription = description },
+            .markerSemantics(description, onTap),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -155,7 +161,7 @@ internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
-        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+        DropdownMenu(expanded = choosing, onDismissRequest = onDismiss) {
             stop.events.forEach { event ->
                 DropdownMenuItem(
                     text = {
@@ -166,7 +172,7 @@ internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
                         )
                     },
                     onClick = {
-                        choosing = false
+                        onDismiss()
                         onOpen(event.ref)
                     },
                 )
@@ -174,5 +180,16 @@ internal fun EventStopMarker(stop: MapEventStop, onOpen: (RecordRef) -> Unit) {
         }
     }
 }
+
+/** A marker reads as a button named [description] that TalkBack can press. */
+private fun Modifier.markerSemantics(description: String, onActivate: () -> Unit): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = description
+        role = Role.Button
+        onClick {
+            onActivate()
+            true
+        }
+    }
 
 private const val ARTWORK_SHARE = 0.62f

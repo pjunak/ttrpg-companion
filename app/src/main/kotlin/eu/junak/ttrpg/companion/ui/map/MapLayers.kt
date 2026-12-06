@@ -16,19 +16,18 @@ import eu.junak.ttrpg.companion.core.model.CampaignMap
 import eu.junak.ttrpg.companion.core.model.MapPin
 import eu.junak.ttrpg.companion.core.model.MapRect
 import eu.junak.ttrpg.companion.core.model.MapViewport
+import eu.junak.ttrpg.companion.core.model.MarkerSpot
 import eu.junak.ttrpg.companion.core.model.shownLabels
 import eu.junak.ttrpg.companion.core.model.trail
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** A marker's map position and how far down its own top its touch area's centre lies, in pixels. */
-internal data class MarkerSpot(val x: Double, val y: Double, val anchorY: Float)
-
 /**
- * Places each child, horizontally centred, with its touch area's centre on
- * its map spot. Positions are read while placing, so panning and zooming
- * move markers without recomposing them.
+ * Places each child with its touch area's centre on its map spot. Positions
+ * are read while placing, so panning and zooming move markers without
+ * recomposing them. Markers take no touches themselves: [detectMarkerTaps]
+ * routes a tap to the nearest one.
  */
 @Composable
 internal fun MarkerLayer(camera: MapCamera, spots: List<MarkerSpot>, content: @Composable () -> Unit) {
@@ -39,7 +38,7 @@ internal fun MarkerLayer(camera: MapCamera, spots: List<MarkerSpot>, content: @C
             placeables.forEachIndexed { index, placeable ->
                 val spot = spots.getOrNull(index) ?: return@forEachIndexed
                 val x = viewport.screenX(spot.x).roundToInt() - placeable.width / 2
-                val y = (viewport.screenY(spot.y) - spot.anchorY).roundToInt()
+                val y = (viewport.screenY(spot.y) - spot.half).roundToInt()
                 // A marker outside the view stays unplaced, which also keeps it out of TalkBack.
                 val visible = x + placeable.width > 0 && y + placeable.height > 0 && x < constraints.maxWidth && y < constraints.maxHeight
                 if (visible) placeable.place(x, y)
