@@ -54,11 +54,15 @@ key typed anywhere but on your own computer and in Play Console.
    graphic and screenshots. Store settings: category *Entertainment*, your
    contact email (shown on the listing), website
    `https://github.com/pjunak/ttrpg-companion`.
-6. **Let CI upload.** In Google Cloud Console: create a project, enable the
-   *Google Play Android Developer API*, create a service account with no
-   roles, and add a JSON key to it (Keys → Add key → JSON). In Play Console →
-   Users and permissions → Invite new users: the service account's email,
-   App permissions → TTRPG Companion → *Release apps to testing tracks* → Invite.
+6. **Let CI upload.** One Google Cloud project, *play-upload*, and its
+   service account *github-actions* upload all of your Play apps. If they do
+   not exist yet: create the project, enable the *Google Play Android
+   Developer API* in it, create the service account with no roles, and add a
+   JSON key to it (Keys → Add key → JSON). In Play Console → Users and
+   permissions: invite the service account's email (or open it, if it is
+   already there), App permissions → add TTRPG Companion → only *Release apps
+   to testing tracks* → Invite (or Apply). Leave the account-wide permissions
+   empty.
    In GitHub → the repository → Settings → Secrets and variables → Actions,
    add `PLAY_SERVICE_ACCOUNT_JSON` with the whole JSON file, then delete the
    downloaded file (a new key can be made at any time). From the next push on,
