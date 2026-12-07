@@ -1,4 +1,4 @@
-TTRPG Companion brings your TTRPG Codex campaign site to your phone. Read the campaign, find your way on its maps, write session notes and play your character at the table, even without a connection.
+Living Scroll brings your TTRPG Codex campaign site to your phone. Read the campaign, find your way on its maps, write session notes and play your character at the table, even without a connection.
 
 TTRPG Codex is a campaign website that a game master hosts for their group. The app works with any TTRPG Codex 2.x site served over HTTPS: add its address and sign in with the site's player or DM password, or read the public campaign without one. You need such a site to use the app; the app does not create accounts or host campaigns.
 

@@ -1,6 +1,8 @@
 # TTRPG Companion
 
-Native Android app for TTRPG Codex campaign sites. The host
+Native Android app for TTRPG Codex campaign sites, called **Living Scroll**
+on the phone and on Google Play (`app_name`; the repository and packages keep
+`ttrpg-companion`). The host
 ([`ttrpg-codex`](https://github.com/pjunak/ttrpg-codex)) owns every campaign
 record; the app signs in with a site's password, reads the role-projected
 campaign, keeps a copy for offline reading and opens the site's own web pages

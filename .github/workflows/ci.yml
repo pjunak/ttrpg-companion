@@ -135,7 +135,7 @@ jobs:
         run: |
           gh release create "v0.1.$BUILD" "release-output/ttrpg-companion-$BUILD.apk" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "TTRPG Companion 0.1.$BUILD" \
+            --title "Living Scroll 0.1.$BUILD" \
             --notes "Built and tested from \`$GITHUB_SHA\`. Install it from Settings → Updates in the app."
 
   play:

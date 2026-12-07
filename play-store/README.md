@@ -25,7 +25,7 @@ personal developer accounts), so the players use internal testing.
 Only the account owner can do these steps. Nothing here needs a password or
 key typed anywhere but on your own computer and in Play Console.
 
-1. **Create the app.** Play Console → Create app: name *TTRPG Companion*,
+1. **Create the app.** Play Console → Create app: name *Living Scroll*,
    package name `eu.junak.ttrpg.companion.play` (*Check availability*),
    default language *English (United States) – en-US*, *App*, *Free*, accept
    the declarations.
@@ -60,7 +60,7 @@ key typed anywhere but on your own computer and in Play Console.
    Developer API* in it, create the service account with no roles, and add a
    JSON key to it (Keys → Add key → JSON). In Play Console → Users and
    permissions: invite the service account's email (or open it, if it is
-   already there), App permissions → add TTRPG Companion → only *Release apps
+   already there), App permissions → add Living Scroll → only *Release apps
    to testing tracks* → Invite (or Apply). Leave the account-wide permissions
    empty.
    In GitHub → the repository → Settings → Secrets and variables → Actions,

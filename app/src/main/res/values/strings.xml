@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">TTRPG Companion</string>
+    <string name="app_name" translatable="false">Living Scroll</string>
 
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

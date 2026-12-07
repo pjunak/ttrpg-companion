@@ -1,9 +1,9 @@
-# TTRPG Companion privacy policy
+# Living Scroll privacy policy
 
-Effective 5 December 2026.
+Effective 7 December 2026.
 
-TTRPG Companion is an Android app for TTRPG Codex campaign sites, made by the
-developer named on its Google Play listing (GitHub:
+Living Scroll (TTRPG Companion) is an Android app for TTRPG Codex campaign
+sites, made by the developer named on its Google Play listing (GitHub:
 [pjunak](https://github.com/pjunak)). This policy covers the app as installed
 from Google Play and from the
 [GitHub releases](https://github.com/pjunak/ttrpg-companion/releases).

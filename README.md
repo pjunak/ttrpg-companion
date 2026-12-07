@@ -1,6 +1,7 @@
 # TTRPG Companion
 
-An Android app for players and DMs of TTRPG Codex campaign sites.
+**Living Scroll**, an Android app for players and DMs of TTRPG Codex campaign
+sites.
 
 ## What works
 

@@ -41,7 +41,8 @@ const fonts = [font("Cinzel", "cinzel_variable.ttf"), font("Lora", "lora_italic_
 
 const taglines = {
   "en-US": "Your campaign, maps and character sheet at the table",
-  "cs-CZ": "Kampaň, mapy a deník postavy přímo u stolu",
+  // Czech keeps a one-letter preposition on the line of the word after it.
+  "cs-CZ": "Kampaň, mapy a deník postavy přímo u stolu",
 };
 
 const featureGraphic = (tagline) => `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -56,7 +57,7 @@ h1 { margin: 0; font: 600 68px/1.05 "Cinzel", serif; color: #f0d58c; letter-spac
 p { margin: 22px 0 0; font: italic 400 30px/1.3 "Lora", serif; color: #d4c49a; }
 </style></head><body>
 <div class="die">${die(280)}</div>
-<div><h1>TTRPG<br>Companion</h1><p>${tagline}</p></div>
+<div><h1>Living<br>Scroll</h1><p>${tagline}</p></div>
 </body></html>`;
 
 const iconPage = `<!doctype html><html><head><style>

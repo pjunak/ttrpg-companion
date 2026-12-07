@@ -1,4 +1,4 @@
-TTRPG Companion přenese web tvé kampaně z TTRPG Codexu do telefonu. Čti kampaň, hledej cestu na jejích mapách, zapisuj sezení a hraj za svou postavu přímo u stolu, i bez připojení.
+Living Scroll přenese web tvé kampaně z TTRPG Codexu do telefonu. Čti kampaň, hledej cestu na jejích mapách, zapisuj sezení a hraj za svou postavu přímo u stolu, i bez připojení.
 
 TTRPG Codex je web kampaně, který si pro svou družinu provozuje vypravěč. Aplikace funguje s každým webem TTRPG Codex 2.x na HTTPS: přidej jeho adresu a přihlas se heslem webu pro hráče nebo pro vypravěče, nebo si veřejnou kampaň čti bez hesla. K používání aplikace takový web potřebuješ; aplikace nezakládá účty ani kampaně nehostuje.
 
