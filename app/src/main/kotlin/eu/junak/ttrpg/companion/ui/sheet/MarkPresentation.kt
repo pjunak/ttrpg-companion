@@ -90,11 +90,15 @@ fun tagTone(mark: ValueMark?, roll: RollMark): EffectTone? {
     }
 }
 
+@Composable
+fun rollWord(roll: RollMark): String =
+    stringResource(if (roll == RollMark.ADVANTAGE) R.string.sheet_advantage else R.string.sheet_disadvantage)
+
 /** A roll's Adv or Dis tag, in its cause's tone when [tagTone] gives one; a screen reader hears the whole word. */
 @Composable
 fun RollTag(roll: RollMark, mark: ValueMark?) {
     val advantage = roll == RollMark.ADVANTAGE
-    val word = stringResource(if (advantage) R.string.sheet_advantage else R.string.sheet_disadvantage)
+    val word = rollWord(roll)
     Tag(
         stringResource(if (advantage) R.string.sheet_advantage_tag else R.string.sheet_disadvantage_tag),
         Modifier.clearAndSetSemantics { contentDescription = word },

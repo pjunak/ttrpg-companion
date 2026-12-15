@@ -108,6 +108,7 @@ data class SheetHeader(
     val inspiration: Boolean,
     val concentration: Concentration?,
     val conditions: List<ActiveCondition>,
+    val initiativeRoll: RollMark? = null,
 )
 
 data class ClassLevel(val classId: String, val name: String, val level: Int, val subclassId: String?, val subclassName: String?)
@@ -235,16 +236,18 @@ data class AbilityRow(
     val modifier: Int,
     val save: Int,
     val saveProficient: Boolean,
+    val checkRoll: RollMark? = null,
+    val saveRoll: RollMark? = null,
 )
 
-/** A skill; [disadvantage] marks, for example, heavy armour on Stealth. */
+/** A skill with the net roll mark from its own view entry. */
 data class SkillRow(
     val id: String,
     val skill: Skill?,
     val abilityId: String,
     val bonus: Int,
     val proficiency: Proficiency,
-    val disadvantage: Boolean,
+    val roll: RollMark? = null,
 )
 
 data class SheetSpells(
@@ -545,6 +548,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
         armorClass = vitals.int("armorClass") ?: 0,
         speed = vitals.int("speed") ?: 0,
         initiative = vitals.int("initiative") ?: 0,
+        initiativeRoll = RollMark.of(vitals.string("initiativeRoll")),
         inspiration = vitals.bool("inspiration") ?: false,
         concentration = of("concentration").firstOrNull()?.let { Concentration(it.block.requireString("ref"), it.name, it.record) },
         conditions = of("condition").map {
@@ -605,7 +609,11 @@ private class ViewReader(private val view: Node, private val play: Node?) {
         abilities = of("ability").map {
             val ability = it.block
             val modifier = ability.int("modifier") ?: 0
-            AbilityRow(it.key, Ability.of(it.key), ability.int("score") ?: 0, modifier, ability.int("save") ?: modifier, ability.bool("saveProficient") ?: false)
+            AbilityRow(
+                it.key, Ability.of(it.key), ability.int("score") ?: 0, modifier, ability.int("save") ?: modifier, ability.bool("saveProficient") ?: false,
+                checkRoll = RollMark.of(ability.string("checkRoll")),
+                saveRoll = RollMark.of(ability.string("saveRoll")),
+            )
         },
         proficiencyBonus = vitals.int("proficiencyBonus") ?: 0,
         passivePerception = vitals.int("passivePerception") ?: 0,
@@ -613,7 +621,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             val skill = it.block
             SkillRow(
                 it.key, Skill.of(it.key), skill.string("ability") ?: "", skill.int("bonus") ?: 0, Proficiency.of(skill.string("training")),
-                RollMark.of(skill.string("roll")) == RollMark.DISADVANTAGE,
+                RollMark.of(skill.string("roll")),
             )
         },
         senses = of("sense").map { Sense(it.key, it.block.int("range") ?: 0) },

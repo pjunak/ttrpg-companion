@@ -36,7 +36,6 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.AbilityRow
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.Proficiency
-import eu.junak.ttrpg.companion.core.model.character.RollMark
 import eu.junak.ttrpg.companion.core.model.character.SheetAbilities
 import eu.junak.ttrpg.companion.core.model.character.SkillRow
 import eu.junak.ttrpg.companion.core.model.character.ValueMark
@@ -136,6 +135,8 @@ private fun AbilityTile(row: AbilityRow, marks: List<ValueMark>, modifier: Modif
     // The card is read as one; a marked check or save adds its sentence.
     val description = listOfNotNull(
         if (row.saveProficient) stringResource(R.string.sheet_ability_save_proficient, described) else described,
+        row.checkRoll?.let { stringResource(R.string.mark_name_check, name) + ", " + rollWord(it) },
+        row.saveRoll?.let { stringResource(R.string.mark_name_save, name) + ", " + rollWord(it) },
         check?.sentence,
         saving?.sentence,
     ).joinToString(". ")
@@ -153,6 +154,7 @@ private fun AbilityTile(row: AbilityRow, marks: List<ValueMark>, modifier: Modif
             Column(Modifier.fillMaxWidth().then(checkTap), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(row.id, style = MaterialTheme.typography.labelLarge.copy(fontFamily = TitleFont), color = colors.primary)
                 MarkedText(signed(row.modifier), check, NumberStyles.Large, touch = false)
+                row.checkRoll?.let { RollTag(it, check?.mark) }
             }
             Row(Modifier.fillMaxWidth().then(saveTap).padding(horizontal = spacing.sm), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(row.score.toString(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
@@ -172,6 +174,7 @@ private fun AbilityTile(row: AbilityRow, marks: List<ValueMark>, modifier: Modif
                     )
                 }
             }
+            row.saveRoll?.let { RollTag(it, saving?.mark) }
         }
     }
 }
@@ -183,10 +186,9 @@ private fun SkillLine(skill: SkillRow, marks: List<ValueMark>) {
     val trained = skill.proficiency != Proficiency.NONE
     val name = skill.skill?.let { stringResource(skillName(it)) } ?: skill.id
     val training = stringResource(proficiencyName(skill.proficiency))
-    val disadvantage = stringResource(R.string.sheet_disadvantage)
     val marked = marked(marks, Shown.Skill(skill.id), name, signed(skill.bonus))
     val open = LocalMarkDetails.current
-    val described = listOfNotNull(name, training, signed(skill.bonus), disadvantage.takeIf { skill.disadvantage }).joinToString(", ")
+    val described = listOfNotNull(name, training, signed(skill.bonus), skill.roll?.let { rollWord(it) }).joinToString(", ")
     val description = marked?.let { described + ". " + it.sentence } ?: described
     // A marked skill opens its causes from the whole line, which keeps the list's rhythm.
     val tap = if (marked != null) Modifier.clickable(role = Role.Button) { open(marked) } else Modifier
@@ -205,7 +207,7 @@ private fun SkillLine(skill: SkillRow, marks: List<ValueMark>) {
                     color = if (trained) colors.onSurface else colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (skill.disadvantage) RollTag(RollMark.DISADVANTAGE, marked?.mark)
+                skill.roll?.let { RollTag(it, marked?.mark) }
             }
             MarkedText(
                 signed(skill.bonus),

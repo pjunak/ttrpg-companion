@@ -39,7 +39,9 @@ sites.
   temporary hit points, armor, speed, initiative, inspiration, concentration
   and conditions, then attacks, limited uses, feature switches, resistances and
   immunities, hit dice and rests. Abilities: proficiency, Passive Perception
-  and special senses, the abilities with their saves, and skills. Spells: save
+  and special senses, the abilities with their saves, and skills. Initiative,
+  checks, saves, skills and attacks show the sheet's net Advantage or
+  Disadvantage, with the full word for screen readers. Spells: save
   DC, spell attack and prepared spells per casting class, concentration, slots
   and every way to cast. Gear: carried weight, attunement and coins (a tap on
   a coin spends or adds an amount), then quick use, hands, worn and carried

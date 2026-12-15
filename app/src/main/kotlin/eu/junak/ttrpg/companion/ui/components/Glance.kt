@@ -96,6 +96,8 @@ fun GlanceTile(
     onToggle: ((Boolean) -> Unit)? = null,
     enabled: Boolean = true,
     marked: MarkedValue? = null,
+    tagDescription: String? = null,
+    tag: (@Composable () -> Unit)? = null,
 ) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
@@ -108,6 +110,7 @@ fun GlanceTile(
         else -> Modifier
     }
     val dimmed = onToggle != null && !enabled
+    val spoken = listOfNotNull(marked?.sentence ?: description, tagDescription).joinToString(", ")
     Column(
         modifier
             // A layer that is always there: adding and removing one (Modifier.alpha) as the
@@ -121,7 +124,7 @@ fun GlanceTile(
                 spacing.hairline,
             )
             .then(toggle)
-            .clearAndSetSemantics { contentDescription = marked?.sentence ?: description }
+            .clearAndSetSemantics { contentDescription = spoken }
             .padding(horizontal = spacing.xs + spacing.xxs, vertical = spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -140,6 +143,7 @@ fun GlanceTile(
             }
         }
         GlanceLabel(label, if (lit) colors.onPrimaryContainer else colors.onSurfaceVariant, TextAlign.Center)
+        tag?.invoke()
     }
 }
 

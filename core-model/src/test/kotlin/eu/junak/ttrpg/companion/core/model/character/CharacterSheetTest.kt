@@ -115,7 +115,7 @@ class CharacterSheetTest {
         assertEquals(3, abilities.proficiencyBonus)
         assertEquals(11, abilities.passivePerception)
         // Heavy armour puts Stealth at Disadvantage; proficiency is the sheet's word.
-        assertTrue(abilities.skills.first { it.id == "stealth" }.disadvantage)
+        assertEquals(RollMark.DISADVANTAGE, abilities.skills.first { it.id == "stealth" }.roll)
         assertTrue(abilities.skills.any { it.proficiency == Proficiency.PROFICIENT })
         assertTrue(mira.abilities.skills.any { it.proficiency == Proficiency.EXPERTISE })
         assertEquals(emptyList<Sense>(), abilities.senses)
@@ -327,6 +327,25 @@ class CharacterSheetTest {
     }
 
     @Test
+    fun netRollMarksAreReadSeparatelyForInitiativeChecksSavesAndSkills() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        val vitals = JsonObject(view.getValue("vitals").jsonObject + ("initiativeRoll" to JsonPrimitive("disadvantage")))
+        val entries = JsonArray(listOf(
+            json("""{"id":"ability:DEX","kind":"ability","name":"DEX","ability":{"checkRoll":"disadvantage","saveRoll":"advantage"}}"""),
+            json("""{"id":"skill:perception","kind":"skill","name":"Perception","skill":{"roll":"advantage"}}"""),
+            json("""{"id":"skill:stealth","kind":"skill","name":"Stealth","skill":{"roll":"unknown"}}"""),
+        ))
+        val changed = JsonObject(result + ("view" to JsonObject(view + mapOf("vitals" to vitals, "entries" to entries))))
+        val read = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft"))
+        assertEquals(RollMark.DISADVANTAGE, read.header.initiativeRoll)
+        assertEquals(RollMark.DISADVANTAGE, read.abilities.abilities.single().checkRoll)
+        assertEquals(RollMark.ADVANTAGE, read.abilities.abilities.single().saveRoll)
+        assertEquals(RollMark.ADVANTAGE, read.abilities.skills.first().roll)
+        assertNull(read.abilities.skills.last().roll)
+    }
+
+    @Test
     fun unknownRowsAndIdsAreKeptOrSkippedNotFatal() {
         val result = Recordings.read("sheet-bren-load").result.jsonObject
         val view = result.getValue("view").jsonObject
@@ -342,7 +361,7 @@ class CharacterSheetTest {
         val changed = JsonObject(result + ("view" to JsonObject(view + mapOf("entries" to more, "newPart" to JsonPrimitive(1)))))
         val read = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft"))
         assertEquals(AbilityRow("LCK", null, 11, 0, 0, false), read.abilities.abilities.last())
-        assertEquals(SkillRow("astrology", null, "INT", -1, Proficiency.NONE, false), read.abilities.skills.last())
+        assertEquals(SkillRow("astrology", null, "INT", -1, Proficiency.NONE), read.abilities.skills.last())
         // A use of a kind the app does not know stays a limited use; a recharge the rules work out another way has no amount.
         assertEquals(
             LimitedUse("rage", "Rage", "fury", null, 3, 3, 0, listOf(Recharge("long", null), Recharge("dawn", "halfLevel")), FeatureSource("class", null, null, null)),

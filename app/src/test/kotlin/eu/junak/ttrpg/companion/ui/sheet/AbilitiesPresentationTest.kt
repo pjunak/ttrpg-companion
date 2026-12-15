@@ -18,7 +18,7 @@ class AbilitiesPresentationTest {
 
     @Test
     fun skillsFillTwoColumnsTopToBottomInTheSheetsOrder() {
-        val skills = Skill.entries.map { SkillRow(it.id, it, "STR", 0, Proficiency.NONE, false) }
+        val skills = Skill.entries.map { SkillRow(it.id, it, "STR", 0, Proficiency.NONE) }
         val (left, right) = skillColumns(skills)
         assertEquals(skills.take(9), left)
         assertEquals(skills.drop(9), right)

@@ -91,13 +91,16 @@ internal fun CombatGlance(
                 tile,
                 marked = marked(marks, Shown.Speed, stringResource(R.string.sheet_speed), header.speed.toString()),
             )
+            val initiative = marked(marks, Shown.Initiative, stringResource(R.string.mark_name_initiative), signed(header.initiative))
             GlanceTile(
                 "bolt",
                 signed(header.initiative),
                 stringResource(R.string.sheet_initiative),
                 stringResource(R.string.sheet_initiative_description, signed(header.initiative)),
                 tile,
-                marked = marked(marks, Shown.Initiative, stringResource(R.string.mark_name_initiative), signed(header.initiative)),
+                marked = initiative,
+                tagDescription = header.initiativeRoll?.let { rollWord(it) },
+                tag = { header.initiativeRoll?.let { RollTag(it, initiative?.mark) } },
             )
             GlanceTile(
                 if (header.inspiration) "star-filled" else "star",
