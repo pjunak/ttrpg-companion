@@ -320,7 +320,7 @@ class CharacterSession internal constructor(
     }
 
     private fun concerns(event: HostEvent): Boolean = when (event) {
-        is HostEvent.Hello, is HostEvent.Reset, is HostEvent.CampaignRestored -> true
+        is HostEvent.Hello, is HostEvent.Reset, is HostEvent.CampaignRestored, is HostEvent.AddonsChanged -> true
         is HostEvent.AddonDataChanged -> services.binding(site, CharacterService.CONTRACT)?.provider?.addonId?.let(event::isFrom) == true
         is HostEvent.CampaignChanged, is HostEvent.Other -> false
     }
@@ -468,7 +468,7 @@ class CharacterSession internal constructor(
         }
     }
 
-    private fun failed(attempt: Attempt, failure: ServiceFailure, scope: CoroutineScope) {
+    private suspend fun failed(attempt: Attempt, failure: ServiceFailure, scope: CoroutineScope) {
         val definite = when (failure) {
             is ServiceFailure.InvalidRequest, ServiceFailure.Forbidden, ServiceFailure.NotFound, ServiceFailure.MethodNotFound,
             ServiceFailure.NotOffered, ServiceFailure.HostTooOld, ServiceFailure.SignedOut,
@@ -497,11 +497,11 @@ class CharacterSession internal constructor(
                 else -> CharacterNotice.NotSaved(failure)
             },
         )
-        finish()
-        if (failure == ServiceFailure.SignedOut) {
-            _state.update { it.copy(signedOut = true) }
+        if (hidesCopy(failure)) {
+            loadFailed(failure)
             dropQueue()
         }
+        finish()
     }
 
     private enum class LoadMode {
@@ -516,10 +516,9 @@ class CharacterSession internal constructor(
     }
 
     /**
-     * Loads the character. Once a sheet is shown, a failed load keeps it (only
-     * an ended session is noted), and a refresh takes only an answer that
-     * differs in revision, status or changed rules, or brings a missing
-     * evaluation.
+     * A transient failure keeps the visible sheet. Loss of access clears it.
+     * A refresh checks the revision, status, rules, role and play view because
+     * the site can change what the player sees without saving the character.
      */
     private suspend fun load(mode: LoadMode) {
         val showingCopy = _state.value.copy != null
@@ -544,8 +543,9 @@ class CharacterSession internal constructor(
             return
         }
         val current = _state.value.answer
+        // A rules change can alter the view without writing a new character revision.
         val differs = current == null || answer.revision != current.revision || answer.status != current.status ||
-            answer.rulesChanged != current.rulesChanged
+            answer.rulesChanged != current.rulesChanged || answer.state?.view != current.state?.view || answer.role != current.role
         if (mode == LoadMode.REFRESH && !differs && !viewStale && !_state.value.signedOut) return
         if (answer.state == null) {
             noSheet(answer)
@@ -598,8 +598,6 @@ class CharacterSession internal constructor(
      * found, not offered, a host too old) replaces it all the same.
      */
     private suspend fun loadFailed(failure: ServiceFailure, keepSheet: Boolean = true) {
-        if (failure == ServiceFailure.SignedOut) _state.update { it.copy(signedOut = true) }
-        if (failure == ServiceFailure.Forbidden || failure == ServiceFailure.NotFound) forgetCopy()
         if (keepSheet && _state.value.load is SheetLoad.Sheet && !hidesCopy(failure)) return
         val outcome = when (failure) {
             ServiceFailure.NotOffered -> SheetLoad.NotOffered(hostTooOld = false)
@@ -608,7 +606,10 @@ class CharacterSession internal constructor(
             ServiceFailure.Forbidden -> SheetLoad.Forbidden
             else -> SheetLoad.Failed(failure)
         }
-        _state.update { it.copy(load = outcome) }
+        if (failure == ServiceFailure.Forbidden || failure == ServiceFailure.NotFound) forgetCopy()
+        _state.update {
+            it.copy(load = outcome, signedOut = failure == ServiceFailure.SignedOut, answer = null, play = null, copy = null)
+        }
     }
 
     /**

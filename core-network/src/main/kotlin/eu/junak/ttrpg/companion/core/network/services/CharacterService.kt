@@ -5,9 +5,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The character sheet module's service: `dnd5e.character` 4.1 or newer (the
- * first with the play view) from whichever add-on provides it on a site. This
- * is the one place that names it.
+ * The character sheet module uses `dnd5e.character` from whichever add-on
+ * provides it on a site. [CONTRACT] sets the minimum compatible version.
  */
 @Singleton
 class CharacterService @Inject constructor(private val services: AddonServices) {

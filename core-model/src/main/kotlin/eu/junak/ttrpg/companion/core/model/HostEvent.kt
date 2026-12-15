@@ -20,6 +20,9 @@ sealed interface HostEvent {
     /** The campaign was restored from a recovery point: reload everything (`campaign-restored`). */
     data class CampaignRestored(override val cursor: Long) : HostEvent
 
+    /** A provider or its configuration changed, including the site's rules policy. */
+    data class AddonsChanged(override val cursor: Long) : HostEvent
+
     /**
      * An add-on saved some of its data (`addon-data-changed`). [resourceId] is
      * `<add-on ID>/<kind>/<data ID>`; the event names no record, so a reader
@@ -48,6 +51,7 @@ sealed interface HostEvent {
                 "reset" -> Reset(cursor)
                 "campaign-data-changed" -> CampaignChanged(cursor, body.text("resourceId"))
                 "campaign-restored" -> CampaignRestored(cursor)
+                "browser-addons-changed" -> AddonsChanged(cursor)
                 "addon-data-changed" -> AddonDataChanged(cursor, body.text("resourceId"))
                 else -> Other(cursor, name)
             }

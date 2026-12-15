@@ -118,7 +118,7 @@ class LiveUpdatesTest {
         val events = Channel<HostEvent>(Channel.UNLIMITED)
         val first = HostEvent.Hello(1)
         val second = HostEvent.AddonDataChanged(2, "dnd-sheets/record-extension/dnd-sheets")
-        val third = HostEvent.AddonDataChanged(3, "dnd-sheets/record-extension/dnd-sheets")
+        val third = HostEvent.AddonsChanged(3)
         events.trySend(first)
         events.trySend(second)
         events.trySend(third)

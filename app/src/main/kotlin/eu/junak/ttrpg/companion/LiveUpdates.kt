@@ -48,7 +48,10 @@ class LiveUpdates @Inject constructor(
             // Add-on data (a character sheet) is not campaign data; its readers follow it via [events].
             events.collect { event ->
                 shared.tryEmit(event)
-                if (event !is HostEvent.Other && event !is HostEvent.AddonDataChanged) signals.send(Unit)
+                when (event) {
+                    is HostEvent.Hello, is HostEvent.Reset, is HostEvent.CampaignRestored, is HostEvent.CampaignChanged -> signals.send(Unit)
+                    is HostEvent.Other, is HostEvent.AddonDataChanged, is HostEvent.AddonsChanged -> Unit
+                }
             }
             signals.close()
         }

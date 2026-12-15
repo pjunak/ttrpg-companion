@@ -60,6 +60,8 @@ sealed interface SheetBanner {
     data object RulesChanged : SheetBanner
 
     data object RulesUnavailable : SheetBanner
+
+    data object Incomplete : SheetBanner
 }
 
 /** The phone's copy gets a banner only once a load failed; before that the badge says it is updating. */
@@ -73,6 +75,7 @@ fun sheetBanner(state: CharacterSessionState): SheetBanner? {
         copy != null -> null
         state.answer?.rulesChanged == true -> SheetBanner.RulesChanged
         state.answer?.status == CharacterStatus.UNAVAILABLE -> SheetBanner.RulesUnavailable
+        state.play?.ready == false -> SheetBanner.Incomplete
         else -> null
     }
 }
@@ -169,6 +172,9 @@ fun conditionChoices(options: List<ConditionOption>, active: List<ActiveConditio
  */
 fun offersSheet(signedIn: Boolean, availability: ServiceAvailability?, hasCopy: Boolean): Boolean = signedIn && when (availability) {
     is ServiceAvailability.Available -> true
-    is ServiceAvailability.Unknown -> hasCopy
+    is ServiceAvailability.Unknown -> hasCopy && when (availability.failure) {
+        ServiceFailure.SignedOut, ServiceFailure.Forbidden, ServiceFailure.NotFound -> false
+        else -> true
+    }
     ServiceAvailability.NotOffered, ServiceAvailability.HostTooOld, null -> false
 }

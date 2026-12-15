@@ -394,7 +394,8 @@ class CharacterSessionTest {
 
         val after = session.until { it.signedOut }
         assertFalse(after.canWrite)
-        assertTrue(after.load is SheetLoad.Sheet)
+        assertEquals(SheetLoad.SignedOut, after.load)
+        assertNull(after.answer)
         assertFalse(session.play(PlayChange.Damage(1)))
     }
 
@@ -500,6 +501,40 @@ class CharacterSessionTest {
         assertTrue(session.play(PlayChange.Heal(4)))
         session.until { it.answer?.revision == 4L }
         assertEquals("a new change goes on the loaded revision", params("save-play-heal"), sent(3))
+    }
+
+    @Test
+    fun losingAccessOnSaveHidesTheSheetDropsTheQueueAndRemovesTheCopy() = runTest {
+        for ((code, kind) in listOf(403 to "FORBIDDEN", 404 to "NOT_FOUND")) {
+            ids += "mira-play-0001"
+            f.host.serviceRequests.clear()
+            val session = open(answer("load-sheet"), error(code, kind))
+            session.loaded()
+            assertTrue(session.play(PlayChange.Damage(1)))
+            assertTrue(session.play(PlayChange.Damage(2)))
+            val state = session.until { it.pending == 0 }
+            assertFalse(state.canWrite)
+            assertNull(state.answer)
+            assertNull(state.play)
+            assertNull(f.store.readCharacter(f.site("player").id, KEY))
+            assertEquals(listOf("load", "save"), methods())
+            session.close()
+        }
+    }
+
+    @Test
+    fun newRulesCanChangeTheViewAtTheSameRevision() = runTest {
+        val original = result("load-sheet")
+        val view = original.getValue("view").jsonObject
+        val changed = JsonObject(view + ("ready" to JsonPrimitive(false)))
+        val session = open(answer("load-sheet"), wrap(JsonObject(original + ("view" to changed))))
+        assertTrue(session.loaded().canWrite)
+        events.subscriptionCount.first { it > 0 }
+        repeat(3) { events.emit(HostEvent.AddonsChanged(it + 1L)) }
+        val state = session.until { it.answer?.state?.view == changed }
+        assertEquals(1L, state.answer!!.revision)
+        assertFalse(state.canWrite)
+        assertEquals(listOf("load", "load"), methods())
     }
 
     @Test

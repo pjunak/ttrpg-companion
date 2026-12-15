@@ -1,6 +1,7 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
 import android.content.res.Resources
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +85,27 @@ fun SheetScreen(
         return
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Popping the route cancels this session, including its queue and retries.
+    // Read the live count even if Back immediately follows a tap on a command.
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    val requestBack = {
+        if (viewModel.state.value.pending > 0) leaving = true else onBack()
+    }
+    BackHandler(onBack = requestBack)
+    if (leaving) {
+        if (state.pending == 0) {
+            // Stay to show any refusal or conflict that just arrived.
+            LaunchedEffect(Unit) { leaving = false }
+        } else {
+            AlertDialog(
+                onDismissRequest = { leaving = false },
+                title = { Text(stringResource(R.string.sheet_leave_title)) },
+                text = { Text(stringResource(R.string.sheet_leave_text)) },
+                confirmButton = { TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.action_wait)) } },
+                dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.action_leave)) } },
+            )
+        }
+    }
     val name by viewModel.name.collectAsStateWithLifecycle()
     val myCharacter by viewModel.myCharacter.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
@@ -126,7 +149,7 @@ fun SheetScreen(
                         }
                     }
                 },
-                navigationIcon = { BackButton(onBack) },
+                navigationIcon = { BackButton(requestBack) },
                 actions = { if (sheet != null) SaveBadgeView(saveBadge(state)) },
             )
         },
@@ -163,14 +186,19 @@ fun SheetScreen(
             }
         }
     }
-    causes?.let { MarkCausesSheet(it) { causes = null } }
     if (sheet != null) {
+        causes?.let { MarkCausesSheet(it) { causes = null } }
         val open = detail?.let(DetailTarget::decode)?.takeIf { detailOf(it, sheet) != null }
         if (open != null) {
             CompositionLocalProvider(LocalRulesRecords provides viewModel::record) { DetailSheet(open, sheet, actions) { detail = null } }
         } else if (detail != null) {
             // The row is gone (a condition ended elsewhere): forget it, so it does not reopen when it returns.
             LaunchedEffect(detail) { detail = null }
+        }
+    } else if (causes != null || detail != null) {
+        LaunchedEffect(Unit) {
+            causes = null
+            detail = null
         }
     }
 }
@@ -245,6 +273,9 @@ private fun SheetBannerView(banner: SheetBanner?, name: String, refreshing: Bool
             BannerButton(stringResource(R.string.sheet_open), website)
         }
         SheetBanner.RulesUnavailable -> Banner(stringResource(R.string.sheet_banner_rules_unavailable), BannerTone.INFO, place)
+        SheetBanner.Incomplete -> Banner(stringResource(R.string.sheet_incomplete), BannerTone.INFO, place, actionsBelow = true) {
+            BannerButton(stringResource(R.string.sheet_open_builder), website)
+        }
         null -> Unit
     }
 }

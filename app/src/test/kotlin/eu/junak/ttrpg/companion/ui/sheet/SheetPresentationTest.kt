@@ -8,6 +8,7 @@ import eu.junak.ttrpg.companion.core.model.character.CharacterStatus
 import eu.junak.ttrpg.companion.core.model.character.ClassLevel
 import eu.junak.ttrpg.companion.core.model.character.ConditionOption
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
+import eu.junak.ttrpg.companion.core.model.character.PlayableView
 import eu.junak.ttrpg.companion.core.model.character.SheetHeader
 import eu.junak.ttrpg.companion.core.network.HostFailure
 import eu.junak.ttrpg.companion.core.network.character.CharacterSessionState
@@ -17,6 +18,8 @@ import eu.junak.ttrpg.companion.core.network.services.CharacterService
 import eu.junak.ttrpg.companion.core.network.services.ServiceAvailability
 import eu.junak.ttrpg.companion.core.network.services.ServiceBinding
 import eu.junak.ttrpg.companion.core.network.services.ServiceFailure
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,6 +59,14 @@ class SheetPresentationTest {
         assertEquals(SheetBanner.RulesChanged, sheetBanner(CharacterSessionState(answer = changed)))
         assertEquals(SheetBanner.RulesUnavailable, sheetBanner(CharacterSessionState(answer = answer(CharacterStatus.UNAVAILABLE))))
         assertNull(sheetBanner(CharacterSessionState(answer = answer())))
+    }
+
+    @Test
+    fun unfinishedCharactersPointToTheBuilderOnlyUnderCurrentRules() {
+        val unfinished = CharacterSessionState(play = PlayableView(JsonObject(mapOf("ready" to JsonPrimitive(false)))))
+        assertEquals(SheetBanner.Incomplete, sheetBanner(unfinished))
+        assertEquals(SheetBanner.RulesChanged, sheetBanner(unfinished.copy(answer = answer(rulesChanged = true))))
+        assertNull(sheetBanner(unfinished.copy(copy = DeviceCopy(1L))))
     }
 
     @Test
@@ -156,6 +167,9 @@ class SheetPresentationTest {
         assertTrue(offersSheet(signedIn = true, available, hasCopy = false))
         assertTrue("the host cannot be asked, the phone has a copy", offersSheet(signedIn = true, unknown, hasCopy = true))
         assertFalse(offersSheet(signedIn = true, unknown, hasCopy = false))
+        for (failure in listOf(ServiceFailure.SignedOut, ServiceFailure.Forbidden, ServiceFailure.NotFound)) {
+            assertFalse(offersSheet(signedIn = true, ServiceAvailability.Unknown(failure), hasCopy = true))
+        }
         assertFalse("the site does not offer sheets", offersSheet(signedIn = true, ServiceAvailability.NotOffered, hasCopy = true))
         assertFalse(offersSheet(signedIn = true, ServiceAvailability.HostTooOld, hasCopy = true))
         assertFalse("not yet answered", offersSheet(signedIn = true, null, hasCopy = true))

@@ -53,11 +53,14 @@ sites.
   (a condition, a feature switched on, a DM grant that expires) takes a
   colour, green for a bonus, red for a penalty, violet for both or neither,
   with a soft glow and a small marker; tapping it lists what changes it.
-  Building the character, the rest of the equipment, import and export open
-  the website. Every sheet the app has shown stays on the phone and opens
-  without a connection, read-only and marked as the phone's copy; changes
-  need the site, are saved one at a time, and a change that could not be
-  saved waits with "Try again" and "Discard". "My character" puts one
+  An unfinished character links to the web Builder. Equipment management,
+  import and export also open the website. The phone keeps a read-only
+  copy for offline use. The app removes it when the site reports a missing
+  character or denies access. An open sheet refreshes when rules change.
+  Changes need the site and save one at a time. If a save stalls, choose
+  "Try again" or "Discard". Back asks before leaving with changes pending.
+  Leaving stops retries and drops queued actions. A request already sent
+  may still succeed. "My character" puts one
   character on the site's home screen.
 - **Look and language:** the website's fonts (Cinzel and Lora), the site's
   Classic or Moonlit colours in light or dark, and English or Czech following

@@ -66,9 +66,10 @@ class HostProtocolTest {
             ),
         )
         assertEquals(
-            HostEvent.Other(43, "browser-addons-changed"),
+            HostEvent.AddonsChanged(43),
             HostEvent.parse("browser-addons-changed", Json.parseToJsonElement("{}"), "43"),
         )
+        assertEquals(HostEvent.Other(44, "unknown"), HostEvent.parse("unknown", Json.parseToJsonElement("{}"), "44"))
     }
 
     /** As a second session received it while a character sheet was saved (`character/events-addon-data-changed.txt`). */

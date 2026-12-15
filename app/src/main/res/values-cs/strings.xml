@@ -246,7 +246,9 @@
     <string name="sheet_updating">Aktualizuje se</string>
     <string name="sheet_offline">Offline</string>
     <string name="sheet_not_saved">Neuloženo</string>
-    <string name="sheet_banner_not_saved">Změna není uložená. Zkontrolujte připojení; dokud se neuloží, nic dalšího se změnit nedá.</string>
+    <string name="sheet_banner_not_saved">Web zatím nepotvrdil změnu. Další změny čekají. Zahozením zastavíte opakování a vymažete čekající změny.</string>
+    <string name="sheet_leave_title">Odejít s nepotvrzenými změnami?</string>
+    <string name="sheet_leave_text">Odchod zastaví opakování a zahodí čekající změny. Web už mohl poslední požadavek uložit. Než ho zopakujete, zkontrolujte list postavy.</string>
     <string name="sheet_banner_copy_unreachable">Toto je kopie deníku v telefonu z %1$s. Web není dostupný, takže se nedá měnit.</string>
     <string name="sheet_banner_rules_changed">Pravidla na tomto webu se změnila. Než začnete hrát, zkontrolujte postavu %1$s na webu.</string>
     <string name="sheet_banner_rules_unavailable">Pravidla teď na tomto webu nejsou dostupná. Deník lze číst, ale ne měnit.</string>
@@ -270,6 +272,7 @@
     <string name="sheet_none_title">Zatím bez deníku</string>
     <string name="sheet_none_text">Postavte postavu %1$s na webu. Objeví se tu, jakmile bude uložená.</string>
     <string name="sheet_open_builder">Otevřít tvorbu postavy</string>
+    <string name="sheet_incomplete">Abyste mohli hrát na telefonu, dokončete tvorbu postavy na webu.</string>
     <string name="sheet_signed_out">Vaše přihlášení na tomto webu skončilo. Pro otevření deníku se přihlaste znovu.</string>
     <string name="sheet_forbidden">Deník této postavy pro vás není otevřený.</string>
     <string name="sheet_not_offered">Tento web deníky postav nenabízí.</string>
