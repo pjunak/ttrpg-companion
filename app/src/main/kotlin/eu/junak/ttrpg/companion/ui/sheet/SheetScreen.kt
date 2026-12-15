@@ -288,7 +288,7 @@ private fun SheetTabs(selected: SheetTab, onSelect: (SheetTab) -> Unit) {
                 SheetTab.COMBAT -> "weapon" to R.string.sheet_tab_combat
                 SheetTab.ABILITIES -> "abilities" to R.string.sheet_tab_abilities
                 SheetTab.SPELLS -> "spell" to R.string.sheet_tab_spells
-                SheetTab.GEAR -> "pack" to R.string.sheet_tab_gear
+                SheetTab.GEAR -> "gear" to R.string.sheet_tab_gear
                 SheetTab.MORE -> "more" to R.string.sheet_tab_more
             }
             NavigationBarItem(
