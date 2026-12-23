@@ -50,7 +50,7 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignOverview
 import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.RecordRef
-import eu.junak.ttrpg.companion.core.model.RecordSummary
+import eu.junak.ttrpg.companion.core.model.ref
 import eu.junak.ttrpg.companion.core.model.overview
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignProblem
 import eu.junak.ttrpg.companion.ui.components.BackButton
@@ -380,5 +380,3 @@ private fun PageTile(icon: String, label: String, count: Int?, modifier: Modifie
         }
     }
 }
-
-private fun RecordSummary.ref() = RecordRef(page, key, name, portrait, icon)

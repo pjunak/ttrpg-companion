@@ -10,7 +10,7 @@ import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.character.PlayChange
 import eu.junak.ttrpg.companion.core.model.character.RecordRef
 import eu.junak.ttrpg.companion.core.model.character.RulesRecord
-import eu.junak.ttrpg.companion.core.model.text
+import eu.junak.ttrpg.companion.core.model.displayName
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignState
 import eu.junak.ttrpg.companion.core.network.character.CharacterNotice
@@ -62,7 +62,7 @@ class SheetViewModel @Inject constructor(
 
     /** The character's name from its campaign record. */
     val name: StateFlow<String?> = (site?.let(campaigns::state) ?: MutableStateFlow(CampaignState()))
-        .map { campaign -> campaign.dataset?.record(CampaignPage.CHARACTERS.collection, route.key)?.value?.text("name")?.ifEmpty { null } }
+        .map { campaign -> campaign.dataset?.record(CampaignPage.CHARACTERS.collection, route.key)?.displayName }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Whether this character is the site's "My character". */

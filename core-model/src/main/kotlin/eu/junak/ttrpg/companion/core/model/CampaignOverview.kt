@@ -46,10 +46,11 @@ fun CampaignDataset.overview(recentLimit: Int = 8): CampaignOverview {
         events.filter { it.value.positiveInt("sitting") == lastSession }
             .sortedWith(compareBy<CampaignRecord> { it.value.number("order") ?: 0.0 }.thenBy(collator) { it.value.text("name") })
     }
+    val context = summaryContext
     return CampaignOverview(
         name = name,
         tagline = record("campaign", "main")?.value?.text("tagline").orEmpty(),
-        party = partyRecords.map { it.summary(CampaignPage.CHARACTERS, settings.party.badge) }.sortedWith(compareBy(collator) { it.name }),
+        party = partyRecords.map { it.summary(CampaignPage.CHARACTERS, context) }.sortedWith(compareBy(collator) { it.name }),
         companions = companions.map { it.summary(CampaignPage.COMPANIONS) },
         lastSession = lastSession,
         lastSessionEvents = sessionEvents.map { it.summary(CampaignPage.EVENTS) },
@@ -60,9 +61,9 @@ fun CampaignDataset.overview(recentLimit: Int = 8): CampaignOverview {
 
 /** Visible records by their newest change, newest first (`recentCampaignActivity`). */
 fun CampaignDataset.recentChanges(limit: Int): List<RecentChange> {
-    val partyBadge = settings.party.badge
+    val context = summaryContext
     return CampaignPage.entries.flatMap { page ->
-        records(page.collection).mapNotNull { record -> record.activity()?.let { RecentChange(record.summary(page, partyBadge), it) } }
+        records(page.collection).mapNotNull { record -> record.activity()?.let { RecentChange(record.summary(page, context), it) } }
     }.sortedWith(compareByDescending<RecentChange> { it.activity.at }.thenBy { it.summary.page.recordPath(it.summary.key) })
         .take(limit)
 }

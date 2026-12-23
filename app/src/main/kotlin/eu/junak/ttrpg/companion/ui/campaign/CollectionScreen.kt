@@ -28,18 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignPage
-import eu.junak.ttrpg.companion.core.model.Choice
 import eu.junak.ttrpg.companion.core.model.CollectionFilter
 import eu.junak.ttrpg.companion.core.model.collectionView
 import eu.junak.ttrpg.companion.core.model.summary
-import eu.junak.ttrpg.companion.core.model.text
+import eu.junak.ttrpg.companion.core.model.summaryContext
 import eu.junak.ttrpg.companion.ui.components.BackButton
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
 import eu.junak.ttrpg.companion.ui.components.RecordRow
@@ -148,32 +145,15 @@ fun CollectionScreen(
                     CenteredMessage(stringResource(if (records.isEmpty()) R.string.collection_empty else R.string.collection_no_match))
                 } else {
                     val baseUrl = site?.baseUrl.orEmpty()
+                    val context = remember(state.dataset) { state.dataset?.summaryContext }
                     LazyColumn(Modifier.fillMaxSize().readableWidth(), contentPadding = PaddingValues(bottom = spacing.lg)) {
-                        // Only a status other than the first (usual) one is marked, as the website marks the dead and missing.
-                        val usualStatus = settings?.characterStatuses?.firstOrNull()?.id
                         items(shown, key = { it.key }) { record ->
-                            val status = settings?.characterStatus(record.value.text("status"))?.takeIf { it.id != usualStatus }
-                            RecordRow(
-                                baseUrl,
-                                record.summary(page, settings?.party?.badge.orEmpty()),
-                                trailing = status?.let { { StatusMark(it) } },
-                            ) { onOpenRecord(page, record.key) }
+                            RecordRow(baseUrl, record.summary(page, context)) { onOpenRecord(page, record.key) }
                         }
                     }
                 }
             }
         }
-    }
-}
-
-/** A status's own symbol in its colour, or a dot when it has none. */
-@Composable
-private fun StatusMark(status: Choice) {
-    val color = optionColor(status.color, MaterialTheme.colorScheme.primary)
-    if (status.icon.isEmpty()) {
-        StatusDot(color)
-    } else {
-        Text(status.icon, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = status.label })
     }
 }
 

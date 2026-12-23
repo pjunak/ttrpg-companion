@@ -67,6 +67,7 @@ import eu.junak.ttrpg.companion.core.network.campaign.CampaignProblem
 import eu.junak.ttrpg.companion.ui.campaign.campaignProblemText
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
 import eu.junak.ttrpg.companion.ui.components.Notice
+import eu.junak.ttrpg.companion.ui.components.MarkedPortrait
 import eu.junak.ttrpg.companion.ui.components.Portrait
 import eu.junak.ttrpg.companion.ui.components.SectionHeader
 import eu.junak.ttrpg.companion.ui.components.StatusDot
@@ -366,7 +367,7 @@ private fun RecordPicker(
     var chosen by rememberSaveable { mutableStateOf(options.map { it.key }.filter { it in selected }) }
     val shown = remember(options, query) {
         val needle = normalizeIdentity(query)
-        options.filter { needle.isEmpty() || needle in normalizeIdentity(it.name) }
+        options.filter { needle.isEmpty() || needle in normalizeIdentity("${it.name} ${it.title}") }
     }
     ModalBottomSheet(onDismissRequest = { onChange(chosen); onDismiss() }) {
         Column(Modifier.padding(horizontal = spacing.md)) {
@@ -389,8 +390,8 @@ private fun RecordPicker(
                 val toggle = { chosen = if (checked) chosen - summary.key else chosen + summary.key }
                 ListItem(
                     headlineContent = { Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    supportingContent = summary.subtitle.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 1) } },
-                    leadingContent = { Portrait(baseUrl, summary.portrait, page, spacing.portraitSmall, summary.icon) },
+                    supportingContent = summary.title.ifEmpty { summary.subtitle }.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 1) } },
+                    leadingContent = { MarkedPortrait(baseUrl, summary.portrait, page, spacing.portraitSmall, summary.icon, summary.marks) },
                     trailingContent = { Checkbox(checked = checked, onCheckedChange = { toggle() }) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable(onClick = toggle),

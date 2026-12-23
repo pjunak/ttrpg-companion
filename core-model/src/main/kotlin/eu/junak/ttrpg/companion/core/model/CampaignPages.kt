@@ -24,8 +24,8 @@ enum class CampaignPage(
     /** Fields a list row's excerpt comes from; the first non-empty one wins, a list by its first item. */
     val excerptFields: List<String>,
 ) {
-    // Subtitles and excerpts follow `secondaryFields` and `excerptFields` in the host's campaign-projection.ts.
-    CHARACTERS("characters", "characters", listOf("title", "species"), listOf("description", "circumstances"), listOf("description", "known", "circumstances")),
+    // A character's title is handled apart, by [summary]. Subtitles and excerpts follow `secondaryFields` and `excerptFields` in the host's campaign-projection.ts.
+    CHARACTERS("characters", "characters", listOf("species"), listOf("description", "circumstances"), listOf("description", "known", "circumstances")),
     LOCATIONS("locations", "locations", listOf("region", "type"), listOf("description", "history", "mapNotes"), listOf("description", "history", "mapNotes")),
     EVENTS("events", "events", listOf("date", "short"), listOf("short", "description"), listOf("short", "description")),
     MYSTERIES("mysteries", "mysteries", listOf("priority"), listOf("description"), listOf("description", "questions")),
@@ -84,6 +84,7 @@ fun articleLink(uri: String, baseUrl: String): ArticleLink {
 data class RecordSummary(
     val page: CampaignPage,
     val key: String,
+    /** The name, or a title standing in for it. */
     val name: String,
     val subtitle: String,
     val excerpt: String,
@@ -93,6 +94,9 @@ data class RecordSummary(
     val icon: String = "",
     /** Hidden from players. */
     val dmOnly: Boolean = false,
+    /** A character's title, shown above the name; empty when it stands in for the name. */
+    val title: String = "",
+    val marks: PortraitMarks = PortraitMarks(),
 ) {
     /** The row's second line: the subtitle and the excerpt, each once (an event's `short` can be both). */
     val detailLine: String get() = listOf(subtitle, excerpt).filter(String::isNotEmpty).distinct().joinToString(" · ")
@@ -100,14 +104,22 @@ data class RecordSummary(
 
 /**
  * A record's list row, as the website projects it (`projectEntityWithContext`
- * in the host's `campaign-projection.ts`). A party member shows the party's
- * [partyBadge] (the campaign settings' badge); other records their own icon,
- * or else their badge, when it is at most four characters.
+ * in the host's `campaign-projection.ts`). A character's title goes above the
+ * name; a party member's holds the class and is the subtitle. A party member
+ * shows the party's badge; other records their own icon, or else their badge,
+ * when it is at most four characters.
  */
-fun CampaignRecord.summary(page: CampaignPage, partyBadge: String = ""): RecordSummary {
-    val subtitle = page.subtitleFields.map(value::text).firstOrNull(String::isNotEmpty).orEmpty()
+fun CampaignRecord.summary(page: CampaignPage, context: SummaryContext? = null): RecordSummary {
+    val named = value.text("name").isNotEmpty()
+    val title = if (named) linkableTitle(page) else ""
+    val partyTitle = if (named && page == CampaignPage.CHARACTERS && title.isEmpty()) value.text("title") else ""
+    val subtitle = when {
+        title.isNotEmpty() -> ""
+        partyTitle.isNotEmpty() -> partyTitle
+        else -> page.subtitleFields.map(value::text).firstOrNull(String::isNotEmpty).orEmpty()
+    }
     val icon = if (page == CampaignPage.CHARACTERS && value.text("faction") == "party") {
-        partyBadge.ifEmpty { DEFAULT_PARTY_BADGE }
+        context?.partyBadge.orEmpty().ifEmpty { DEFAULT_PARTY_BADGE }
     } else {
         // `icon ?? badge`: only a missing icon falls back, an empty one does not.
         shortIcon((value["icon"]?.takeUnless { it is JsonNull } ?: value["badge"]).stringOrNull())
@@ -115,12 +127,14 @@ fun CampaignRecord.summary(page: CampaignPage, partyBadge: String = ""): RecordS
     return RecordSummary(
         page = page,
         key = key,
-        name = value.text("name").ifEmpty { key },
+        name = displayName,
         subtitle = subtitle,
         excerpt = plainExcerpt(excerptSource(page)),
         portrait = value.text("portrait").takeIf(::isMediaPath),
         icon = icon,
         dmOnly = dmOnly,
+        title = title,
+        marks = context?.marks(page, value) ?: PortraitMarks(),
     )
 }
 
@@ -151,8 +165,8 @@ private fun shortIcon(value: String?): String {
 }
 
 fun CampaignDataset.summaries(page: CampaignPage): List<RecordSummary> {
-    val badge = settings.party.badge
-    return records(page.collection).map { it.summary(page, badge) }
+    val context = summaryContext
+    return records(page.collection).map { it.summary(page, context) }
 }
 
 /** Case-, accent- and spacing-insensitive identity, as the web app compares names. */

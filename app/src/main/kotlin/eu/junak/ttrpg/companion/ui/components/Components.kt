@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -52,7 +55,9 @@ import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignPage
+import eu.junak.ttrpg.companion.core.model.Choice
 import eu.junak.ttrpg.companion.core.model.DEFAULT_PARTY_BADGE
+import eu.junak.ttrpg.companion.core.model.PortraitMarks
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.RecordSummary
 import eu.junak.ttrpg.companion.core.model.UiArtSlot
@@ -61,6 +66,7 @@ import eu.junak.ttrpg.companion.ui.icons.UiArt
 import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.ReadableWidth
+import eu.junak.ttrpg.companion.ui.theme.optionColor
 
 @Composable
 fun BackButton(onBack: () -> Unit) {
@@ -84,8 +90,9 @@ fun UpdateBadge(pending: Boolean, content: @Composable () -> Unit) {
 
 /**
  * A record's portrait from the host; without one, the record's own [icon]
- * (such as a companion's emoji) or its page icon. [ring] draws the theme's
- * accent around it, as the website frames portraits.
+ * (such as a companion's emoji) or its page icon. The border takes the colours
+ * of [marks]' attitudes, one line each; without any, [ring] draws the theme's
+ * accent. The dead are grey.
  */
 @Composable
 fun Portrait(
@@ -96,10 +103,14 @@ fun Portrait(
     icon: String = "",
     ring: Boolean = false,
     shape: Shape = CircleShape,
+    marks: PortraitMarks = PortraitMarks(),
 ) {
     val colors = MaterialTheme.colorScheme
     var modifier = Modifier.size(size)
-    if (ring) modifier = modifier.border(BorderStroke(size / 48 + LocalSpacing.current.xxs, colors.primary), shape)
+    val line = size / 48 + LocalSpacing.current.xxs
+    val attitudes = marks.attitudes.mapNotNull(Choice::color)
+    attitudes.forEach { modifier = modifier.border(BorderStroke(line, Color(it)), shape).padding(line) }
+    if (ring && attitudes.isEmpty()) modifier = modifier.border(BorderStroke(line, colors.primary), shape)
     modifier = modifier.clip(shape).background(colors.surfaceContainerHighest)
     if (path == null) {
         val customIcon = icon.takeUnless {
@@ -125,10 +136,54 @@ fun Portrait(
             // Decorative: every portrait sits beside the record's name, which TalkBack reads instead.
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            colorFilter = if (marks.dead) grey else null,
             modifier = modifier,
         )
     }
 }
+
+private val grey = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+/**
+ * A [Portrait] with small emblems in its corner: the party, and any status but
+ * the ordinary one. TalkBack reads them and the attitudes the border shows.
+ */
+@Composable
+fun MarkedPortrait(baseUrl: String, path: String?, page: CampaignPage, size: Dp, icon: String, marks: PortraitMarks, ring: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = LocalSpacing.current
+    val party = marks.party
+    val status = marks.status
+    val description = (marks.attitudes.filter { it.color != null }.map { it.label } + listOfNotNull(party?.let { partyName(it.name) }, status?.label))
+        .distinct().joinToString()
+    Box(if (description.isEmpty()) Modifier else Modifier.clearAndSetSemantics { contentDescription = description }) {
+        Portrait(baseUrl, path, page, size, icon, ring = ring, marks = marks)
+        if (party != null || status != null) {
+            // The corner sticks out a little, so the emblems leave the face free.
+            Row(Modifier.align(Alignment.BottomEnd).offset(x = spacing.xs, y = spacing.xs)) {
+                party?.let { CornerMark(it.badge.ifEmpty { DEFAULT_PARTY_BADGE }, optionColor(it.color, colors.primary)) }
+                status?.let { CornerMark(marks.statusSymbol, optionColor(it.color, colors.onSurfaceVariant)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CornerMark(symbol: String, color: Color) {
+    val spacing = LocalSpacing.current
+    val colors = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(spacing.iconMedium).background(colors.surfaceContainerLowest, CircleShape).border(spacing.hairline, color, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        StoredIcon(symbol, tint = color, size = spacing.iconMedium * 0.65f, textStyle = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** A character's title, above the name. */
+@Composable
+private fun TitleLine(title: String) =
+    Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** A record's name on one line, marked when players cannot see the record. */
 @Composable
@@ -160,9 +215,10 @@ fun RecordRow(
     val spacing = LocalSpacing.current
     val secondLine = supporting ?: summary.detailLine
     ListItem(
+        overlineContent = summary.title.takeIf(String::isNotEmpty)?.let { { TitleLine(it) } },
         headlineContent = { RecordName(summary.name, summary.dmOnly) },
         supportingContent = secondLine.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = { Portrait(baseUrl, summary.portrait, summary.page, spacing.portrait, summary.icon) },
+        leadingContent = { MarkedPortrait(baseUrl, summary.portrait, summary.page, spacing.portrait, summary.icon, summary.marks) },
         trailingContent = trailing,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
@@ -173,16 +229,17 @@ fun RecordRow(
 @Composable
 fun RefRow(baseUrl: String, ref: RecordRef, supporting: String? = null, onClick: () -> Unit) {
     ListItem(
+        overlineContent = ref.title.takeIf(String::isNotEmpty)?.let { { TitleLine(it) } },
         headlineContent = { RecordName(ref.name, ref.dmOnly) },
         supportingContent = supporting?.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = { Portrait(baseUrl, ref.portrait, ref.page, LocalSpacing.current.portraitSmall, ref.icon) },
+        leadingContent = { MarkedPortrait(baseUrl, ref.portrait, ref.page, LocalSpacing.current.portraitSmall, ref.icon, ref.marks) },
         trailingContent = { UiIcon("chevron-right", contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
 
-/** A portrait with the name under it, for the party strip. */
+/** A portrait with the name under it, for the party strip, whose heading already says they are the party. */
 @Composable
 fun PortraitTile(baseUrl: String, ref: RecordRef, onClick: () -> Unit) {
     val spacing = LocalSpacing.current
@@ -191,7 +248,7 @@ fun PortraitTile(baseUrl: String, ref: RecordRef, onClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        Portrait(baseUrl, ref.portrait, ref.page, spacing.portraitMedium, ref.icon, ring = true)
+        MarkedPortrait(baseUrl, ref.portrait, ref.page, spacing.portraitMedium, ref.icon, ref.marks.copy(party = null), ring = true)
         Text(
             ref.name,
             style = MaterialTheme.typography.labelMedium,

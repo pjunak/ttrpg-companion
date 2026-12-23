@@ -50,7 +50,8 @@ class CampaignModelTest {
     @Test
     fun summariesUseTheWebFieldsAndOnlyHostMedia() {
         val (kael, ines, old) = dataset.summaries(CampaignPage.CHARACTERS)
-        assertEquals("Warden", kael.subtitle)
+        assertEquals("Warden", kael.title)
+        assertEquals("the title stands above the name instead", "", kael.subtitle)
         assertEquals("Sworn to Ashfall and Ines.", kael.excerpt)
         assertEquals("/api/media/b_0123456789abcdef0123456789abcdef", kael.portrait)
         assertEquals("Elf", ines.subtitle)

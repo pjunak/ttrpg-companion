@@ -22,7 +22,7 @@ object CollectionFilter {
 }
 
 /**
- * The records of [page] whose name contains [query] (ignoring case, accents
+ * The records of [page] whose name or character title contains [query] (ignoring case, accents
  * and spacing) and that match [filter] (see [CollectionFilter]).
  */
 fun CampaignDataset.collectionView(page: CampaignPage, query: String, filter: String?): CollectionView {
@@ -30,7 +30,7 @@ fun CampaignDataset.collectionView(page: CampaignPage, query: String, filter: St
     val needle = normalizeIdentity(query)
     val shown = records.filter { record ->
         val value = record.value
-        val nameMatches = needle.isEmpty() || needle in normalizeIdentity(value.text("name").ifEmpty { record.key })
+        val nameMatches = needle.isEmpty() || needle in normalizeIdentity("${record.displayName} ${record.linkableTitle(page)}")
         val filterMatches = when (filter) {
             null -> true
             CollectionFilter.PARTY -> value.text("faction") == "party"

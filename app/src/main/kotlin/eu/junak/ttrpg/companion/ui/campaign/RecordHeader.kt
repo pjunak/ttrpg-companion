@@ -26,7 +26,7 @@ import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
 
-/** Portrait, name, subtitle and the status and attitude badges. */
+/** Portrait, title, name, subtitle and the status and attitude badges. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Hero(baseUrl: String, details: RecordDetails) {
@@ -38,13 +38,23 @@ internal fun Hero(baseUrl: String, details: RecordDetails) {
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         val size = if (summary.portrait != null) spacing.portraitLarge else spacing.heroSymbol
-        Portrait(baseUrl, summary.portrait, summary.page, size, summary.icon, ring = true)
-        Text(
-            summary.name,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-        )
+        Portrait(baseUrl, summary.portrait, summary.page, size, summary.icon, ring = true, marks = summary.marks)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (summary.title.isNotEmpty()) {
+                Text(
+                    summary.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(
+                summary.name,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (summary.subtitle.isNotEmpty()) {
             Text(
                 summary.subtitle,

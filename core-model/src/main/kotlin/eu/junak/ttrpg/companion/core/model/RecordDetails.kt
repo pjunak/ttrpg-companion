@@ -12,6 +12,9 @@ data class RecordRef(
     val icon: String = "",
     /** Hidden from players. */
     val dmOnly: Boolean = false,
+    /** A character's title, shown above the name (see [RecordSummary.title]). */
+    val title: String = "",
+    val marks: PortraitMarks = PortraitMarks(),
 )
 
 /** Which structured field a [Fact] shows; the app names each one in the reader's language. */
@@ -77,6 +80,7 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
     val record = record(page.collection, key) ?: return null
     val value = record.value
     val settings = settings
+    val context = summaryContext
     val facts = mutableListOf<Fact>()
     val related = mutableListOf<RelatedGroup>()
     fun fact(kind: FactKind, field: String) {
@@ -98,7 +102,7 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
         (value.text(field).takeIf(String::isNotEmpty)?.let(::listOf) ?: value.textList(field)).distinct().mapNotNull { ref(target, it) }
     // Other records that name this one (`articleContext`).
     fun records(target: CampaignPage, matches: (JsonObject) -> Boolean): List<RecordRef> =
-        records(target.collection).filter { it.key != key && matches(it.value) }.map { it.ref(target, settings.party.badge) }
+        records(target.collection).filter { it.key != key && matches(it.value) }.map { it.ref(target, context) }
 
     when (page) {
         CampaignPage.CHARACTERS -> {
@@ -171,11 +175,9 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
     }
 
     return RecordDetails(
-        summary = record.summary(page, settings.party.badge),
+        summary = record.summary(page, context),
         facts = facts,
-        attitudes = (value["attitudes"] as? JsonArray).orEmpty()
-            .mapNotNull { (it as? JsonObject)?.text("id") }
-            .mapNotNull(settings::attitude),
+        attitudes = value.attitudeIds().mapNotNull(settings::attitude),
         tags = value.textList("tags"),
         known = value.textList("known"),
         questions = questions(value[if (page == CampaignPage.MYSTERIES) "questions" else "unknown"]),
@@ -213,27 +215,32 @@ private fun solved(value: JsonObject): Boolean {
 
 /**
  * The facts a record's page lists under its header: the status shows as a
- * badge and the subtitle under the name, so neither is repeated.
+ * badge, a character's title and the subtitle beside the name, so none is
+ * repeated.
  */
 val RecordDetails.listedFacts: List<Fact>
-    get() = facts.filter { it.kind != FactKind.STATUS && !(it.link == null && it.text == summary.subtitle) }
+    get() = facts.filter {
+        it.kind != FactKind.STATUS &&
+            !(it.kind == FactKind.TITLE && summary.page == CampaignPage.CHARACTERS) &&
+            !(it.link == null && it.text == summary.subtitle)
+    }
 
 /** Visible records whose article text links to the record [key] on [page], in page order. */
 fun CampaignDataset.mentionsOf(page: CampaignPage, key: String): List<RecordRef> {
-    val partyBadge = settings.party.badge
+    val context = summaryContext
     return CampaignPage.entries.flatMap { source ->
         records(source.collection).filter { record ->
             !(source == page && record.key == key) && source.articleFields.any { field ->
                 CampaignMarkdown.links(record.value.text(field), this).any { it == page to key }
             }
-        }.map { it.ref(source, partyBadge) }
+        }.map { it.ref(source, context) }
     }
 }
 
 /** A link to the visible record [key] on [page], or null when this session cannot see it. */
 fun CampaignDataset.recordRef(page: CampaignPage, key: String): RecordRef? =
     key.takeIf(String::isNotEmpty)?.let { record(page.collection, it) }?.let { record ->
-        record.ref(page, settings.party.badge)
+        record.ref(page, summaryContext)
     }
 
 /** A link to the record at a `<page id>/<key>` address, as the recently opened list stores them. */
@@ -244,10 +251,9 @@ fun CampaignDataset.recordRef(address: String): RecordRef? {
 
 private fun CampaignDataset.ref(page: CampaignPage, key: String): RecordRef? = recordRef(page, key)
 
-private fun CampaignRecord.ref(page: CampaignPage, partyBadge: String = ""): RecordRef {
-    val summary = summary(page, partyBadge)
-    return RecordRef(page, key, summary.name, summary.portrait, summary.icon, summary.dmOnly)
-}
+private fun CampaignRecord.ref(page: CampaignPage, context: SummaryContext): RecordRef = summary(page, context).ref()
+
+fun RecordSummary.ref() = RecordRef(page, key, name, portrait, icon, dmOnly, title, marks)
 
 /** "party" is the players' group; other values name a faction record, and anything else is no faction. */
 private fun CampaignDataset.factionFact(id: String, settings: CampaignSettings): Fact? = when {

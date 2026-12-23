@@ -47,12 +47,10 @@ object CampaignMarkdown {
         } else {
             listOf(CampaignPage.forScope(hint) ?: return null)
         }
-        for (page in pages) {
-            val match = dataset.records(page.collection).firstOrNull {
-                normalizeIdentity(it.value.text("name")) == normalizedLabel
-            }
-            if (match != null) return page to match.key
+        fun match(called: (CampaignPage, CampaignRecord) -> String): Pair<CampaignPage, String>? = pages.firstNotNullOfOrNull { page ->
+            dataset.records(page.collection).firstOrNull { normalizeIdentity(called(page, it)) == normalizedLabel }?.let { page to it.key }
         }
-        return null
+        // Names win over titles in every collection.
+        return match { _, record -> record.value.text("name") } ?: match { page, record -> record.linkableTitle(page) }
     }
 }

@@ -38,11 +38,22 @@ class CampaignSearchTest {
 
     @Test
     fun theNameScoresMostThenSubtitleTagsAndExcerpt() {
-        // "spy": Spy's whole name 120, Mira's title 24, the docks' excerpt 6.
+        // "spy": Spy's whole name 120, Mira's title 40, the docks' excerpt 6.
         assertEquals(listOf("Spy", "Mira Vale", "Harbour docks"), campaign.search("spy").map { it.name })
         // "vale": both names contain it (70 at the start for both); equal scores go by name.
         assertEquals(listOf("Mira Vale", "Old Vale"), campaign.search("vale").map { it.name })
     }
+
+    @Test
+    fun aTitleCountsNearlyAsMuchAsAName() {
+        // "duke's" starts Mira's title (60); no name has it.
+        assertEquals(listOf("Mira Vale"), campaign.search("duke's").map { it.name })
+        assertEquals("a whole title beats the start of a name", listOf("Tom", "Reeve Hill"), titled.search("reeve").map { it.name })
+    }
+
+    private val titled = dataset(
+        collection("characters", "hill" to """{"name": "Reeve Hill"}""", "tom" to """{"name": "Tom", "title": "Reeve"}"""),
+    )
 
     @Test
     fun pagesComeInTheOrderOfTheirBestMatch() {

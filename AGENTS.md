@@ -33,6 +33,8 @@ simple, clear code over extra hardening or process.
   characters, `codex-character-profile.ts`. `core-model` turns them into
   `CampaignPages`, `CampaignOverview`, `RecordDetails` and
   `CampaignSettings`.
+- Titles beside names and the marks on portraits follow `record-name.ts` and
+  `character-marks.ts` (`RecordNaming.kt`).
 - Revealing and hiding whole records follows `codex-record-audience.ts` and
   `campaign-preparation.ts` (`CampaignAudience.kt`), search follows `campaign-search.ts`
   (`CampaignSearch.kt`) and sessions follow `campaign-timeline.ts`
