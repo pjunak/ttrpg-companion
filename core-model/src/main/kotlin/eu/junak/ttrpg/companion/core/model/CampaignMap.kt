@@ -57,8 +57,7 @@ fun CampaignDataset.campaignMap(parentId: String?): CampaignMap? {
     val parent = parentId?.let { record(CampaignPage.LOCATIONS.collection, it) ?: return null }
     val definitions = (record("settings", "pinTypes")?.element as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
     val attitudes = settings.attitudes
-    // One pin per twin pair, as the website projects locations.
-    val pins = groupedRecords(CampaignPage.LOCATIONS.collection).mapNotNull { record ->
+    val pins = records(CampaignPage.LOCATIONS.collection).mapNotNull { record ->
         val value = record.value
         val x = value.number("x")
         val y = value.number("y")

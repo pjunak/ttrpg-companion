@@ -16,8 +16,8 @@ sites.
   records, the records that mention it and a preview of a location's own map.
   Wiki links open records natively; pages filter by name, party and status;
   search finds every word, in any order and ignoring accents, across names,
-  subtitles, tags and excerpts, as the website does. A DM sees one entry per
-  public/DM twin pair, as on the website.
+  subtitles, tags and excerpts, as the website does. A DM sees which entries
+  are hidden from players and can reveal or hide an entry from its page.
 - **Maps:** the world map and each location's own map, panned and pinched
   across the site's map tiles (or the original image when the site does not
   tile it), with a marker for every placed location this session may see and,
@@ -26,8 +26,8 @@ sites.
 - **Session notes:** sessions list the campaign's events by session; start
   the next session, write a note whose first line becomes the event's name,
   or open the full editor for its session, date, priority, summary,
-  description and the characters and places involved (DMs can keep an event
-  to themselves). Saving needs a connection and a signed-in session. Leaving
+  description and the characters and places involved (a DM's new events
+  start hidden unless the campaign's settings say otherwise). Saving needs a connection and a signed-in session. Leaving
   with an unsent note or unsaved changes asks first, leaving while a save is
   on its way offers to wait for it, and a save keeps going if the screen is
   left anyway.

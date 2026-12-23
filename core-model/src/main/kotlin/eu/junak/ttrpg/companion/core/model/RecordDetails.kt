@@ -10,6 +10,8 @@ data class RecordRef(
     val name: String,
     val portrait: String?,
     val icon: String = "",
+    /** Hidden from players. */
+    val dmOnly: Boolean = false,
 )
 
 /** Which structured field a [Fact] shows; the app names each one in the reader's language. */
@@ -94,10 +96,9 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
     // `articleReferences`: one key or a list of keys, each once.
     fun references(target: CampaignPage, field: String): List<RecordRef> =
         (value.text(field).takeIf(String::isNotEmpty)?.let(::listOf) ?: value.textList(field)).distinct().mapNotNull { ref(target, it) }
-    // Records that name either half of this record's twin pair, one per pair of their own (`articleContext`).
-    val keys = twinKeys(page.collection, key)
+    // Other records that name this one (`articleContext`).
     fun records(target: CampaignPage, matches: (JsonObject) -> Boolean): List<RecordRef> =
-        groupTwins(records(target.collection).filter { it.key !in keys && matches(it.value) }).map { it.ref(target, settings.party.badge) }
+        records(target.collection).filter { it.key != key && matches(it.value) }.map { it.ref(target, settings.party.badge) }
 
     when (page) {
         CampaignPage.CHARACTERS -> {
@@ -110,21 +111,21 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
             factionFact(value.text("faction"), settings)?.let(facts::add)
             link(FactKind.LOCATION, CampaignPage.LOCATIONS, "location")
             group(RelatedKind.COMPANIONS, records(CampaignPage.COMPANIONS) {
-                it.text("ownerType") == "character" && it.text("ownerId") in keys
+                it.text("ownerType") == "character" && it.text("ownerId") == key
             })
-            group(RelatedKind.EVENTS, records(CampaignPage.EVENTS) { event -> event.textList("characters").any { it in keys } })
+            group(RelatedKind.EVENTS, records(CampaignPage.EVENTS) { event -> event.textList("characters").contains(key) })
         }
         CampaignPage.LOCATIONS -> {
             fact(FactKind.TYPE, "type")
             fact(FactKind.REGION, "region")
             link(FactKind.PARENT, CampaignPage.LOCATIONS, "parentId")
             option(FactKind.MARKER, "pinType", settings::pinType)
-            group(RelatedKind.PLACES_WITHIN, records(CampaignPage.LOCATIONS) { it.text("parentId") in keys })
+            group(RelatedKind.PLACES_WITHIN, records(CampaignPage.LOCATIONS) { it.text("parentId") == key })
             group(RelatedKind.PEOPLE_HERE, records(CampaignPage.CHARACTERS) { character ->
-                character.text("location") in keys ||
-                    (character["locationRoles"] as? JsonArray).orEmpty().any { (it as? JsonObject)?.text("locationId") in keys }
+                character.text("location") == key ||
+                    (character["locationRoles"] as? JsonArray).orEmpty().any { (it as? JsonObject)?.text("locationId") == key }
             })
-            group(RelatedKind.EVENTS, records(CampaignPage.EVENTS) { event -> event.textList("locations").any { it in keys } })
+            group(RelatedKind.EVENTS, records(CampaignPage.EVENTS) { event -> event.textList("locations").contains(key) })
         }
         CampaignPage.EVENTS -> {
             fact(FactKind.DATE, "date")
@@ -245,7 +246,7 @@ private fun CampaignDataset.ref(page: CampaignPage, key: String): RecordRef? = r
 
 private fun CampaignRecord.ref(page: CampaignPage, partyBadge: String = ""): RecordRef {
     val summary = summary(page, partyBadge)
-    return RecordRef(page, key, summary.name, summary.portrait, summary.icon)
+    return RecordRef(page, key, summary.name, summary.portrait, summary.icon, summary.dmOnly)
 }
 
 /** "party" is the players' group; other values name a faction record, and anything else is no faction. */

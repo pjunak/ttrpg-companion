@@ -91,6 +91,8 @@ data class RecordSummary(
     val portrait: String?,
     /** A short symbol (usually an emoji) the record sets for itself, or "". */
     val icon: String = "",
+    /** Hidden from players. */
+    val dmOnly: Boolean = false,
 ) {
     /** The row's second line: the subtitle and the excerpt, each once (an event's `short` can be both). */
     val detailLine: String get() = listOf(subtitle, excerpt).filter(String::isNotEmpty).distinct().joinToString(" · ")
@@ -118,6 +120,7 @@ fun CampaignRecord.summary(page: CampaignPage, partyBadge: String = ""): RecordS
         excerpt = plainExcerpt(excerptSource(page)),
         portrait = value.text("portrait").takeIf(::isMediaPath),
         icon = icon,
+        dmOnly = dmOnly,
     )
 }
 

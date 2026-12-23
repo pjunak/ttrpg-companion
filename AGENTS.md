@@ -33,8 +33,8 @@ simple, clear code over extra hardening or process.
   characters, `codex-character-profile.ts`. `core-model` turns them into
   `CampaignPages`, `CampaignOverview`, `RecordDetails` and
   `CampaignSettings`.
-- Public/DM twins are grouped as `campaign-twins.ts` does
-  (`CampaignTwins.kt`), search follows `campaign-search.ts`
+- Revealing and hiding whole records follows `codex-record-audience.ts` and
+  `campaign-preparation.ts` (`CampaignAudience.kt`), search follows `campaign-search.ts`
   (`CampaignSearch.kt`) and sessions follow `campaign-timeline.ts`
   (`SessionNotes.kt`).
 

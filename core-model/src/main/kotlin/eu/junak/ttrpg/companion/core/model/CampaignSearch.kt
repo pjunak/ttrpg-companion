@@ -8,8 +8,7 @@ import java.text.Normalizer
  * `campaign-search.ts`): every word of [query] must appear, in any order, in
  * a record's name, subtitle, tags or excerpt, ignoring case and accents. A
  * word scores most in the name (whole, start, anywhere), then the subtitle,
- * the tags and the excerpt. A twin pair counts once, as its better-scoring
- * half. The best [limit] results come grouped by page, the page with the best
+ * the tags and the excerpt. The best [limit] results come grouped by page, the page with the best
  * match first, as the website lists them.
  */
 fun CampaignDataset.search(query: String, limit: Int = 60): List<RecordSummary> {
@@ -18,16 +17,11 @@ fun CampaignDataset.search(query: String, limit: Int = 60): List<RecordSummary> 
     val badge = settings.party.badge
     val matches = mutableListOf<SearchMatch>()
     for (page in CampaignPage.entries) {
-        val records = records(page.collection)
-        val representatives = twinRepresentatives(records)
-        val grouped = LinkedHashMap<String, SearchMatch>()
-        for (record in records) {
+        for (record in records(page.collection)) {
             val summary = record.summary(page, badge)
             val score = searchScore(summary, record.value.textList("tags"), plainExcerpt(record.excerptSource(page), Int.MAX_VALUE), tokens)
-            val identity = representatives.getValue(record.key)
-            if (score > (grouped[identity]?.score ?: 0)) grouped[identity] = SearchMatch(summary, score)
+            if (score > 0) matches += SearchMatch(summary, score)
         }
-        matches += grouped.values
     }
     val collator = Collator.getInstance()
     val accepted = matches.sortedWith(

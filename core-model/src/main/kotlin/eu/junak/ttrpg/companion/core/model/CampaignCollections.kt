@@ -1,7 +1,7 @@
 package eu.junak.ttrpg.companion.core.model
 
 /**
- * What a collection page lists: its [records] (one per twin pair), those
+ * What a collection page lists: its [records], those
  * [shown] by the name filter and chip, and which chips to offer: the party
  * when a character belongs to it, and the character statuses in use (more
  * than one, since one alone filters nothing).
@@ -26,7 +26,7 @@ object CollectionFilter {
  * and spacing) and that match [filter] (see [CollectionFilter]).
  */
 fun CampaignDataset.collectionView(page: CampaignPage, query: String, filter: String?): CollectionView {
-    val records = groupedRecords(page.collection)
+    val records = records(page.collection)
     val needle = normalizeIdentity(query)
     val shown = records.filter { record ->
         val value = record.value

@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -128,6 +130,24 @@ fun Portrait(
     }
 }
 
+/** A record's name on one line, marked when players cannot see the record. */
+@Composable
+fun RecordName(name: String, dmOnly: Boolean, modifier: Modifier = Modifier, style: TextStyle = LocalTextStyle.current) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.xs), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        if (dmOnly) HiddenMark()
+    }
+}
+
+/** Marks what only the DM sees. */
+@Composable
+fun HiddenMark(modifier: Modifier = Modifier) = UiIcon(
+    "dm",
+    contentDescription = stringResource(R.string.event_dm_only),
+    modifier = modifier.size(LocalSpacing.current.iconSmall),
+    tint = MaterialTheme.colorScheme.tertiary,
+)
+
 /** A list row for a record: portrait, name and a short description. */
 @Composable
 fun RecordRow(
@@ -140,7 +160,7 @@ fun RecordRow(
     val spacing = LocalSpacing.current
     val secondLine = supporting ?: summary.detailLine
     ListItem(
-        headlineContent = { Text(summary.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { RecordName(summary.name, summary.dmOnly) },
         supportingContent = secondLine.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
         leadingContent = { Portrait(baseUrl, summary.portrait, summary.page, spacing.portrait, summary.icon) },
         trailingContent = trailing,
@@ -153,7 +173,7 @@ fun RecordRow(
 @Composable
 fun RefRow(baseUrl: String, ref: RecordRef, supporting: String? = null, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(ref.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { RecordName(ref.name, ref.dmOnly) },
         supportingContent = supporting?.takeIf(String::isNotEmpty)?.let { { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) } },
         leadingContent = { Portrait(baseUrl, ref.portrait, ref.page, LocalSpacing.current.portraitSmall, ref.icon) },
         trailingContent = { UiIcon("chevron-right", contentDescription = null) },

@@ -173,6 +173,16 @@
     <string name="home_all_sessions">All sessions</string>
     <string name="home_start_notes">Start session notes</string>
 
+    <string name="audience_hidden">Hidden from players</string>
+    <string name="audience_visible">Players see this entry</string>
+    <string name="audience_reveal">Reveal</string>
+    <string name="audience_hide">Hide</string>
+    <string name="audience_reveal_title">Reveal to players?</string>
+    <string name="audience_reveal_text">Players see this entry and every link to it at once.</string>
+    <string name="audience_hide_title">Hide from players?</string>
+    <string name="audience_hide_text">The entry and every link to it disappear for players.</string>
+    <string name="audience_party">Party characters are always visible.</string>
+
     <string name="event_new">New event</string>
     <string name="event_edit">Edit event</string>
     <string name="event_delete_title">Delete %1$s?</string>

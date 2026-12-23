@@ -36,8 +36,7 @@ class CampaignMapTest {
                   {"key": "well", "revision": 1, "value": {"name": "Well", "pinType": "unknown", "parentId": "radov", "x": 0.3, "y": 0.4}},
                   {"key": "unplaced", "revision": 1, "value": {"name": "Unplaced", "x": 0.5}},
                   {"key": "text", "revision": 1, "value": {"name": "Text coordinates", "x": "0.5", "y": "0.5"}},
-                  {"key": "fort", "revision": 1, "value": {"name": "Fort", "x": 0.6, "y": 0.6, "visibility": "public", "linkedTwinId": "fort-dm"}},
-                  {"key": "fort-dm", "revision": 1, "value": {"name": "Fort (truth)", "x": 0.61, "y": 0.6, "visibility": "dm", "linkedTwinId": "fort"}}
+                  {"key": "fort", "revision": 1, "value": {"name": "Fort", "x": 0.6, "y": 0.6}}
                 ]},
                 {"name": "events", "materialized": true, "revision": 4, "records": [
                   {"key": "late", "revision": 1, "value": {"name": "Late", "sitting": 2, "order": 1, "locations": ["radov", "camp"]}},
@@ -56,7 +55,7 @@ class CampaignMapTest {
         val world = dataset.campaignMap(null)!!
         assertNull(world.parent)
         assertNull(world.localImage)
-        assertEquals(listOf("radov", "camp", "fort-dm"), world.pins.map { it.ref.key })
+        assertEquals(listOf("radov", "camp", "fort"), world.pins.map { it.ref.key })
         val radov = world.pins[0]
         assertEquals(0.25 to 0.5, radov.x to radov.y)
         assertEquals(40, radov.size)

@@ -172,6 +172,16 @@
     <string name="home_all_sessions">Všechna sezení</string>
     <string name="home_start_notes">Začít zapisovat sezení</string>
 
+    <string name="audience_hidden">Skryto před hráči</string>
+    <string name="audience_visible">Tento záznam vidí hráči</string>
+    <string name="audience_reveal">Odhalit</string>
+    <string name="audience_hide">Skrýt</string>
+    <string name="audience_reveal_title">Odhalit hráčům?</string>
+    <string name="audience_reveal_text">Hráči ihned uvidí záznam i odkazy na něj.</string>
+    <string name="audience_hide_title">Skrýt před hráči?</string>
+    <string name="audience_hide_text">Hráčům zmizí záznam i odkazy na něj.</string>
+    <string name="audience_party">Postavy družiny jsou vždy viditelné.</string>
+
     <string name="event_new">Nová událost</string>
     <string name="event_edit">Upravit událost</string>
     <string name="event_delete_title">Smazat %1$s?</string>

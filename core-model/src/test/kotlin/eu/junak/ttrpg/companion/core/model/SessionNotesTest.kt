@@ -59,15 +59,14 @@ class SessionNotesTest {
         assertEquals(listOf("Zed", "Amy"), tied.sessions().single().events.map { it.name })
     }
 
-    /** `placeTimelineEvent` counts one event per twin pair, and the DM half stands for it. */
     @Test
-    fun aNewEventGoesAfterTheGroupedTwins() {
-        val dm = dataset(
-            """{"key": "fight", "revision": 1, "value": {"name": "Fight", "sitting": 4, "order": 9, "linkedTwinId": "fight-dm"}},
-               {"key": "fight-dm", "revision": 1, "value": {"name": "Fight (truth)", "sitting": 4, "order": 2, "visibility": "dm", "linkedTwinId": "fight"}}""",
+    fun aNewEventGoesAfterTheHighestOrder() {
+        val gaps = dataset(
+            """{"key": "fight", "revision": 1, "value": {"name": "Fight", "sitting": 4, "order": 9}},
+               {"key": "talk", "revision": 1, "value": {"name": "Talk", "sitting": 4, "order": 2}}""",
         )
-        val put = (dm.prepareEventSave(EventBase.new("Next"), EventFields(name = "Next", sitting = 4), true) as EventSave.Ready).mutation
-        assertEquals(3L, put.value["order"]?.jsonPrimitive?.content?.toLong())
+        val put = (gaps.prepareEventSave(EventBase.new("Next"), EventFields(name = "Next", sitting = 4), true) as EventSave.Ready).mutation
+        assertEquals(10L, put.value["order"]?.jsonPrimitive?.content?.toLong())
         val negative = dataset("""{"key": "odd", "revision": 1, "value": {"name": "Odd", "sitting": 2, "order": -5}}""")
         val first = (negative.prepareEventSave(EventBase.new("New"), EventFields(name = "New", sitting = 2), true) as EventSave.Ready).mutation
         assertEquals("orders start at 1", 1L, first.value["order"]?.jsonPrimitive?.content?.toLong())

@@ -58,6 +58,7 @@ import eu.junak.ttrpg.companion.ui.campaign.CampaignViewModel
 import eu.junak.ttrpg.companion.ui.components.ActionButton
 import eu.junak.ttrpg.companion.ui.components.BackButton
 import eu.junak.ttrpg.companion.ui.components.CenteredMessage
+import eu.junak.ttrpg.companion.ui.components.HiddenMark
 import eu.junak.ttrpg.companion.ui.components.Notice
 import eu.junak.ttrpg.companion.ui.components.Portrait
 import eu.junak.ttrpg.companion.ui.components.StatusDot
@@ -278,6 +279,7 @@ private fun EventCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f).padding(top = spacing.md),
                 )
+                if (event.dmOnly) HiddenMark(Modifier.padding(start = spacing.xs))
                 if (canEdit) {
                     IconButton(onClick = onEdit) {
                         UiIcon("edit", contentDescription = stringResource(R.string.event_edit))

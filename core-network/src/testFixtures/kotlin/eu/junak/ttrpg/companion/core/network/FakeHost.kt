@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import eu.junak.ttrpg.companion.core.model.ClientServiceProvider
 import eu.junak.ttrpg.companion.core.model.HostJson
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
+import eu.junak.ttrpg.companion.core.network.campaign.AudienceWriter
 import eu.junak.ttrpg.companion.core.network.campaign.EventWriter
 import eu.junak.ttrpg.companion.core.network.services.AddonServices
 import eu.junak.ttrpg.companion.core.network.session.SessionVault
@@ -279,6 +280,7 @@ class Fixture(private val directory: File) : Closeable {
     val sites = SiteRepository(client, store, cookies, campaigns, services)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val writer = EventWriter(campaigns, scope)
+    val audience = AudienceWriter(campaigns, scope)
     val baseUrl = server.url("/").toString().trimEnd('/')
 
     /** A saved site, signed in as [role] (with a session the host knows) or read signed out. */

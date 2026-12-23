@@ -49,16 +49,4 @@ class CampaignSearchTest {
         // The docks' name starts with "harbour" (70); Mira only has it as a tag (16).
         assertEquals(listOf("Harbour docks", "Mira Vale"), campaign.search("harbour").map { it.name })
     }
-
-    @Test
-    fun aTwinPairCountsOnceAsItsBetterHalf() {
-        val dm = dataset(
-            collection(
-                "characters",
-                "mira" to """{"name": "Mira", "linkedTwinId": "mira-dm", "description": "A spy for the duke."}""",
-                "mira-dm" to """{"name": "Mira the spy", "visibility": "dm", "linkedTwinId": "mira"}""",
-            ),
-        )
-        assertEquals(listOf("Mira the spy"), dm.search("spy").map { it.name })
-    }
 }

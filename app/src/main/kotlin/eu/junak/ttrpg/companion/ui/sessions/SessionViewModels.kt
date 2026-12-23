@@ -14,6 +14,7 @@ import eu.junak.ttrpg.companion.core.model.EventFields
 import eu.junak.ttrpg.companion.core.model.EventProblem
 import eu.junak.ttrpg.companion.core.model.HostJson
 import eu.junak.ttrpg.companion.core.model.Role
+import eu.junak.ttrpg.companion.core.model.newEntriesHidden
 import eu.junak.ttrpg.companion.core.model.newRecordKey
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignProblem
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
@@ -65,6 +66,7 @@ enum class Leave {
 class SessionNotesViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val sites: SiteStore,
+    private val campaigns: CampaignRepository,
     private val writer: EventWriter,
 ) : ViewModel() {
 
@@ -89,7 +91,7 @@ class SessionNotesViewModel @Inject constructor(
     fun send() {
         val site = sites.site(route.siteId) ?: return
         val note = text
-        val fields = EventFields.note(note, route.number)
+        val fields = EventFields.note(note, route.number, campaigns.state(site).value.startsHidden())
         fields.problem?.let { _problem.value = SaveProblem.Invalid(it); return }
         val key = savedState.get<String>(KEY_PENDING)?.takeIf { savedState.get<String>(KEY_PENDING_TEXT) == note }
             ?: newRecordKey(fields.name, UUID.randomUUID().toString())
@@ -212,6 +214,9 @@ class EventEditorViewModel @Inject constructor(
         viewModelScope.launch { open() }
     }
 
+    /** A new event before anything is written in it. */
+    private fun blank() = EventFields(sitting = route.sitting, dmOnly = campaign.value.startsHidden())
+
     /** Tries again to load the campaign after it could not be loaded. */
     fun retry() {
         if (_status.value !is EditorStatus.CannotLoad) return
@@ -237,7 +242,7 @@ class EventEditorViewModel @Inject constructor(
         }
         remember(opening)
         initial = if (opening.creating) {
-            if (route.note.isBlank()) EventFields(sitting = route.sitting) else EventFields.note(route.note, route.sitting)
+            if (route.note.isBlank()) blank() else EventFields.note(route.note, route.sitting, blank().dmOnly)
         } else {
             EventFields.of(opening.value)
         }
@@ -253,7 +258,7 @@ class EventEditorViewModel @Inject constructor(
     val dirty: Boolean
         get() {
             val fields = fields ?: return false
-            return if (creating) fields != EventFields(sitting = route.sitting) else fields != initial
+            return if (creating) fields.copy(dmOnly = false) != EventFields(sitting = route.sitting) else fields != initial
         }
 
     /** Changes the draft; ignored while saving, when the form is locked. */
@@ -381,6 +386,9 @@ class EventEditorViewModel @Inject constructor(
         const val LIST_SEPARATOR = "\u001F"
     }
 }
+
+/** Whether what this session creates starts hidden: the DM's setting; players' entries never do. */
+private fun CampaignState.startsHidden(): Boolean = role == Role.DM && dataset?.newEntriesHidden == true
 
 private fun EventSaveResult.problem(): SaveProblem = when (this) {
     is EventSaveResult.Conflict -> SaveProblem.Conflict(fields)

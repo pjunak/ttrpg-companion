@@ -18,12 +18,12 @@ data class Session(val number: Int, val events: List<RecordSummary>)
 /**
  * The campaign's sessions, newest first, as the website's timeline lists them
  * (`timelineColumns` and `timelineSessions` in the host's
- * `campaign-timeline.ts`): one event per twin pair, ordered by `order` with
+ * `campaign-timeline.ts`): ordered by `order` with
  * ties in record order, empty sessions between occupied ones kept, and
  * session 1 even before the first event.
  */
 fun CampaignDataset.sessions(): List<Session> {
-    val events = groupedRecords(CampaignPage.EVENTS.collection)
+    val events = records(CampaignPage.EVENTS.collection)
     val bySession = events.groupBy { sitting(it.value) }
     val latest = bySession.keys.maxOrNull() ?: 1
     // Keep corrupt or very sparse session numbers from listing millions of empty sessions.
@@ -53,7 +53,7 @@ fun CampaignDataset.sessionEntries(number: Int): List<SessionEntry> {
 
 /** The newest session number with events, or 0 before the first event. */
 fun CampaignDataset.latestSession(): Int =
-    groupedRecords(CampaignPage.EVENTS.collection).maxOfOrNull { sitting(it.value) } ?: 0
+    records(CampaignPage.EVENTS.collection).maxOfOrNull { sitting(it.value) } ?: 0
 
 /** A session number as the website reads it: a missing or invalid one counts as session 1. */
 fun sitting(value: JsonObject): Int = value.positiveInt("sitting") ?: 1
@@ -114,15 +114,15 @@ data class EventFields(
          * description. A first line too long for a name stays whole in the
          * description under a shortened name.
          */
-        fun note(text: String, sitting: Int): EventFields {
+        fun note(text: String, sitting: Int, dmOnly: Boolean = false): EventFields {
             val trimmed = text.trim()
             val first = trimmed.lineSequence().first().trim()
             val rest = trimmed.substringAfter('\n', "").trim()
             return if (first.length <= NOTE_NAME_LENGTH) {
-                EventFields(name = first, description = rest, sitting = sitting)
+                EventFields(name = first, description = rest, sitting = sitting, dmOnly = dmOnly)
             } else {
                 val cut = first.take(NOTE_NAME_LENGTH).substringBeforeLast(' ').ifEmpty { first.take(NOTE_NAME_LENGTH) }
-                EventFields(name = "${cut.trimEnd()}…", description = trimmed, sitting = sitting)
+                EventFields(name = "${cut.trimEnd()}…", description = trimmed, sitting = sitting, dmOnly = dmOnly)
             }
         }
 
@@ -208,11 +208,10 @@ fun CampaignDataset.prepareEventSave(
 
 /**
  * The events of session [sitting] other than [key] end before this order
- * (`placeTimelineEvent`): one event per twin pair counts, and the order
- * never starts below 1.
+ * (`placeTimelineEvent`), which never starts below 1.
  */
 private fun CampaignDataset.nextOrder(sitting: Int, key: String): Long {
-    val last = groupedRecords(CampaignPage.EVENTS.collection)
+    val last = records(CampaignPage.EVENTS.collection)
         .filter { it.key != key && sitting(it.value) == sitting }
         .fold(0.0) { highest, event -> maxOf(highest, event.value.number("order") ?: 0.0) }
     return kotlin.math.floor(last).toLong() + 1

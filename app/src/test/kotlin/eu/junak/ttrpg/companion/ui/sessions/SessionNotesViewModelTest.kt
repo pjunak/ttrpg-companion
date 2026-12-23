@@ -55,10 +55,10 @@ class SessionNotesViewModelTest {
     }
 
     /** The composer of session 3 on a signed-in site whose campaign is loaded. */
-    private suspend fun composer(): SessionNotesViewModel {
-        val site = f.site("player")
+    private suspend fun composer(role: String = "player"): SessionNotesViewModel {
+        val site = f.site(role)
         f.campaigns.refresh(site)
-        return SessionNotesViewModel(SavedStateHandle(mapOf("siteId" to site.id, "number" to 3)), f.store, f.writer)
+        return SessionNotesViewModel(SavedStateHandle(mapOf("siteId" to site.id, "number" to 3)), f.store, f.campaigns, f.writer)
     }
 
     /** Sends the note and waits until the composer has the answer. */
@@ -98,6 +98,17 @@ class SessionNotesViewModelTest {
         assertEquals(1, f.host.commits.size)
         assertEquals("", composer.text)
         assertNull(composer.problem.value)
+    }
+
+    @Test
+    fun theDmsNotesStartHiddenUnlikeThePlayers() = runTest {
+        for ((role, visibility) in listOf("dm" to "dm", "player" to null)) {
+            val composer = composer(role)
+            composer.setText("Met the mayor")
+            send(composer)
+            val value = Json.parseToJsonElement(f.host.commits.last()).jsonObject["mutations"]!!.jsonArray.single().jsonObject["value"]!!.jsonObject
+            assertEquals(visibility, value["visibility"]?.jsonPrimitive?.content)
+        }
     }
 
     @Test
@@ -207,13 +218,13 @@ class SessionNotesViewModelTest {
     @Test
     fun theFullEditorTakesTheNote() = runTest {
         val state = SavedStateHandle(mapOf("siteId" to f.site("player").id, "number" to 3))
-        val composer = SessionNotesViewModel(state, f.store, f.writer)
+        val composer = SessionNotesViewModel(state, f.store, f.campaigns, f.writer)
         composer.setText("Met the mayor\nHe lied.")
 
         assertEquals("Met the mayor\nHe lied.", composer.handOver())
 
         assertEquals("", composer.text)
-        assertEquals("the composer stays empty after process death", "", SessionNotesViewModel(state, f.store, f.writer).text)
+        assertEquals("the composer stays empty after process death", "", SessionNotesViewModel(state, f.store, f.campaigns, f.writer).text)
     }
 
     @Test

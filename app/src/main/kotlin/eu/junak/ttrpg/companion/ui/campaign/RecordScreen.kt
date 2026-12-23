@@ -41,6 +41,7 @@ import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.Role
 import eu.junak.ttrpg.companion.core.model.articleLink
+import eu.junak.ttrpg.companion.core.model.audienceChange
 import eu.junak.ttrpg.companion.core.model.details
 import eu.junak.ttrpg.companion.core.model.listedFacts
 import eu.junak.ttrpg.companion.core.model.mapPlace
@@ -86,6 +87,7 @@ fun RecordScreen(
     val dataset = state.dataset
     val dm = state.role == Role.DM
     val details = remember(dataset, page, key, dm) { dataset?.details(page, key, dm) }
+    val audience = remember(dataset, page, key, dm) { if (dm) dataset?.audienceChange(page, key) else null }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     LaunchedEffect(page, key, details != null) { if (details != null) viewModel.noteOpened(page, key) }
     val shownOn = remember(dataset, page, key) { dataset?.mapPlace(page, key) }
@@ -98,6 +100,7 @@ fun RecordScreen(
                 title = { Text(pageLabel(page), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { BackButton(onBack) },
                 actions = {
+                    audience?.let { AudienceButton(page, key, it) }
                     if (offersSheet && details != null) {
                         IconButton(onClick = onOpenSheet) {
                             UiIcon("characters", contentDescription = stringResource(R.string.record_open_sheet))
