@@ -17,11 +17,11 @@ class CampaignDetailsTest {
               "contractVersion": "campaign-data.v1",
               "collections": [
                 {"name": "campaign", "materialized": true, "revision": 1,
-                 "records": [{"key": "main", "revision": 1, "value": {"name": "Asurai", "tagline": "Ash and iron"}}]},
+                 "records": [{"key": "main", "revision": 1, "value": {"name": "Aeltera", "tagline": "Ash and iron"}}]},
                 {"name": "settings", "materialized": true, "revision": 5, "records": [
                   {"key": "appearance", "revision": 1, "value": {"theme": "moonlit"}},
                   {"key": "language", "revision": 1, "value": {"defaultLocale": "cs", "enabledLocales": ["cs", "en", "bad tag"]}},
-                  {"key": "branding", "revision": 1, "value": {"title": "Asurai", "subtitle": "Wiki", "logoUrl": "https://evil.example/logo.png"}},
+                  {"key": "branding", "revision": 1, "value": {"title": "Aeltera", "subtitle": "Wiki", "logoUrl": "https://evil.example/logo.png"}},
                   {"key": "playerParty", "revision": 1, "value": {"name": "Ashen Band", "icon": "🛡", "color": "#c8a040"}},
                   {"key": "characterStatuses", "revision": 1, "value": [
                     {"id": "alive", "label": "Alive", "icon": "●", "color": "#4caf50"},

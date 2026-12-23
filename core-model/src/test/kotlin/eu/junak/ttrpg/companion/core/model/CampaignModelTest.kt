@@ -15,7 +15,7 @@ class CampaignModelTest {
               "contractVersion": "campaign-data.v1",
               "collections": [
                 {"name": "campaign", "shape": "keyed", "materialized": true, "revision": 3,
-                 "records": [{"key": "main", "revision": 2, "value": {"name": "Asurai"}}]},
+                 "records": [{"key": "main", "revision": 2, "value": {"name": "Aeltera"}}]},
                 {"name": "characters", "shape": "list", "materialized": true, "revision": 9, "records": [
                   {"key": "c1", "revision": 4, "value": {"name": "Kael Vor", "title": "Warden",
                     "description": "Sworn to **[[Ashfall]]** and [[Ines|character]].",
@@ -35,7 +35,7 @@ class CampaignModelTest {
 
     @Test
     fun parsesCollectionsAndCampaignName() {
-        assertEquals("Asurai", dataset.name)
+        assertEquals("Aeltera", dataset.name)
         assertEquals(3, dataset.records("characters").size)
         assertEquals(emptyList<CampaignRecord>(), dataset.records("events"))
     }
@@ -61,9 +61,9 @@ class CampaignModelTest {
     fun wikiLinksBecomeRecordLinksOrPlainText() {
         val markdown = "See [[ashfall]], [[Nobody]], [[Inés|characters:c2]] and ![map](/api/media/b_1)."
         assertEquals(
-            "See [ashfall](https://asurai.example/locations/l%2F1), Nobody, " +
-                "[Inés](https://asurai.example/characters/c2) and ![map](https://asurai.example/api/media/b_1).",
-            CampaignMarkdown.prepare(markdown, dataset, "https://asurai.example"),
+            "See [ashfall](https://aeltera.example/locations/l%2F1), Nobody, " +
+                "[Inés](https://aeltera.example/characters/c2) and ![map](https://aeltera.example/api/media/b_1).",
+            CampaignMarkdown.prepare(markdown, dataset, "https://aeltera.example"),
         )
     }
 

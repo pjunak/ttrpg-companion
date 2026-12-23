@@ -35,7 +35,7 @@ class MapRepositoryTest {
     @After
     fun stop() = server.close()
 
-    private val site get() = Site("s1", server.url("/").toString().trimEnd('/'), "Asurai")
+    private val site get() = Site("s1", server.url("/").toString().trimEnd('/'), "Aeltera")
 
     /** The same site while its host cannot be reached. */
     private val unreachable: Site

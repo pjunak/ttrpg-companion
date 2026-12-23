@@ -190,10 +190,10 @@ class FakeHost : Dispatcher() {
         fun provider(addonId: String, version: String = "4.2.0", mark: Char = 'a') =
             ClientServiceProvider(addonId, version, mark.toString().repeat(64))
 
-        /** A `campaign-data.v1` body named Asurai with these [events] (see [event]). */
+        /** A `campaign-data.v1` body named Aeltera with these [events] (see [event]). */
         fun campaign(vararg events: String): String =
             """{"contractVersion":"campaign-data.v1","collections":[""" +
-                """{"name":"campaign","materialized":true,"revision":1,"records":[{"key":"main","revision":1,"value":{"name":"Asurai"}}]},""" +
+                """{"name":"campaign","materialized":true,"revision":1,"records":[{"key":"main","revision":1,"value":{"name":"Aeltera"}}]},""" +
                 """{"name":"events","materialized":true,"revision":1,"records":[${events.joinToString(",")}]}]}"""
 
         fun event(key: String, revision: Long, value: String) = """{"key":"$key","revision":$revision,"value":$value}"""
@@ -287,7 +287,7 @@ class Fixture(private val directory: File) : Closeable {
             host.role = role
             vault.write(SiteCookieJar.origin(server.url("/")), "s-$role")
         }
-        return store.save(Site("s1", baseUrl, "Asurai", role))
+        return store.save(Site("s1", baseUrl, "Aeltera", role))
     }
 
     fun state(site: Site) = campaigns.state(site).value

@@ -48,7 +48,7 @@ class SiteRepositoryTest {
         val site = f.sites.add(f.baseUrl, "dm-secret", allowLocalHttp = true)
 
         assertEquals(Role.DM, site.role)
-        assertEquals("Asurai", site.name)
+        assertEquals("Aeltera", site.name)
         assertEquals(listOf(site), f.sites.sites.value)
         assertEquals(campaign(arrival), f.store.readCampaign(site.id)?.json)
         assertTrue(f.cookies.hasSession(f.baseUrl))

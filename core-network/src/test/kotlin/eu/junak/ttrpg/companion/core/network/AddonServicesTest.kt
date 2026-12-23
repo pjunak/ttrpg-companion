@@ -149,7 +149,7 @@ class AddonServicesTest {
         // The refused call, then the question whether the session ended.
         assertEquals(listOf("POST /api/services/call", "GET /api/auth"), f.host.requests.takeLast(2))
 
-        val reader = f.store.save(Site("s2", f.baseUrl, "Asurai"))
+        val reader = f.store.save(Site("s2", f.baseUrl, "Aeltera"))
         f.host.serviceRequests.clear()
         assertEquals(ServiceResult.Failure(ServiceFailure.SignedOut), call(reader))
         assertEquals(emptyList<String>(), routes())

@@ -10,8 +10,8 @@ class HostProtocolTest {
     @Test
     fun siteAddressDefaultsToHttpsAndKeepsAPrefix() {
         assertEquals(
-            SiteAddressResult.Valid("https://asurai.junak.eu"),
-            SiteAddress.normalize(" asurai.junak.eu/ ", allowLocalHttp = false),
+            SiteAddressResult.Valid("https://aeltera.junak.eu"),
+            SiteAddress.normalize(" aeltera.junak.eu/ ", allowLocalHttp = false),
         )
         assertEquals(
             SiteAddressResult.Valid("https://example.com:8443/codex"),
@@ -22,7 +22,7 @@ class HostProtocolTest {
     @Test
     fun plainHttpOnlyForLocalHostsInDebugBuilds() {
         val https = SiteAddressResult.Invalid(SiteAddressResult.Reason.HTTPS_REQUIRED)
-        assertEquals(https, SiteAddress.normalize("http://asurai.junak.eu", allowLocalHttp = true))
+        assertEquals(https, SiteAddress.normalize("http://aeltera.junak.eu", allowLocalHttp = true))
         assertEquals(https, SiteAddress.normalize("http://10.0.2.2:3017", allowLocalHttp = false))
         assertEquals(
             SiteAddressResult.Valid("http://10.0.2.2:3017"),

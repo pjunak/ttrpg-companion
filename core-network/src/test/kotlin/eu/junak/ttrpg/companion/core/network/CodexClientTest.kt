@@ -116,7 +116,7 @@ class CodexClientTest {
         assertEquals(HostFailure.Reason.MALFORMED, HostFailure.of(HostException(200, "response must be JSON")).reason)
         assertEquals(HostFailure.Reason.MALFORMED, HostFailure.of(HostException(null, "version is missing")).reason)
         assertEquals(HostFailure.Reason.TIMEOUT, HostFailure.of(java.net.SocketTimeoutException("timeout")).reason)
-        assertEquals(HostFailure.Reason.OFFLINE, HostFailure.of(java.net.UnknownHostException("asurai.example")).reason)
+        assertEquals(HostFailure.Reason.OFFLINE, HostFailure.of(java.net.UnknownHostException("aeltera.example")).reason)
         assertEquals(HostFailure.Reason.OFFLINE, HostFailure.of(java.net.ConnectException("refused")).reason)
         assertEquals(HostFailure(HostFailure.Reason.OTHER, "odd"), HostFailure.of(java.io.IOException("odd")))
     }
