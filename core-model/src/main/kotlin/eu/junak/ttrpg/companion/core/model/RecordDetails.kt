@@ -40,14 +40,11 @@ data class Fact(
     val flag: Boolean? = null,
 )
 
-/** An open or answered question about a character or mystery. */
-data class Question(val text: String, val answer: String)
-
 /** A relationship from the `relationships` collection, seen from one character. */
 data class Relation(val type: Choice?, val typeId: String, val label: String, val other: RecordRef, val outgoing: Boolean)
 
 /** Groups of records related to the one shown, each named by the app. */
-enum class RelatedKind { CHARACTERS, LOCATIONS, PLACES_WITHIN, PEOPLE_HERE, EVENTS, COMPANIONS }
+enum class RelatedKind { CHARACTERS, LOCATIONS, PLACES_WITHIN, PEOPLE_HERE, EVENTS, COMPANIONS, RELATED_MYSTERIES, CLUE_IN }
 
 data class RelatedGroup(val kind: RelatedKind, val records: List<RecordRef>)
 
@@ -57,8 +54,11 @@ data class RecordDetails(
     val facts: List<Fact>,
     val attitudes: List<Choice>,
     val tags: List<String>,
-    val known: List<String>,
     val questions: List<Question>,
+    /** A mystery's theories, each with its clues; empty for other records. */
+    val theories: List<Theory>,
+    /** A mystery's clues that belong to no theory. */
+    val clues: List<Clue>,
     val relations: List<Relation>,
     val related: List<RelatedGroup>,
     /** Records whose text links to this one. */
@@ -140,11 +140,10 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
             group(RelatedKind.LOCATIONS, value.textList("locations").mapNotNull { ref(CampaignPage.LOCATIONS, it) })
         }
         CampaignPage.MYSTERIES -> {
-            // A mystery's priority is shown as written, unlike an event's option.
-            fact(FactKind.PRIORITY, "priority")
-            facts += Fact(FactKind.SOLVED, "", flag = solved(value))
-            group(RelatedKind.CHARACTERS, references(CampaignPage.CHARACTERS, "characters"))
-            group(RelatedKind.LOCATIONS, references(CampaignPage.LOCATIONS, "locations"))
+            facts += Fact(FactKind.SOLVED, "", flag = mysterySolved(value))
+            // Either side may name the other (`relatedMysteries`).
+            val naming = records(CampaignPage.MYSTERIES) { it.textList("related").contains(key) }
+            group(RelatedKind.RELATED_MYSTERIES, (references(CampaignPage.MYSTERIES, "related") + naming).distinct())
         }
         CampaignPage.FACTIONS -> Unit
         CampaignPage.ARTIFACTS -> {
@@ -174,13 +173,16 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
         }
     }
 
+    group(RelatedKind.CLUE_IN, records(CampaignPage.MYSTERIES) { usesAsClue(it, page, key) })
+
     return RecordDetails(
         summary = record.summary(page, context),
         facts = facts,
         attitudes = value.attitudeIds().mapNotNull(settings::attitude),
         tags = value.textList("tags"),
-        known = value.textList("known"),
-        questions = questions(value[if (page == CampaignPage.MYSTERIES) "questions" else "unknown"]),
+        questions = questions(value),
+        theories = if (page == CampaignPage.MYSTERIES) theories(value) else emptyList(),
+        clues = if (page == CampaignPage.MYSTERIES) looseClues(value) else emptyList(),
         relations = if (page == CampaignPage.CHARACTERS) relations(key, settings) else emptyList(),
         related = related,
         mentionedIn = mentionsOf(page, key),
@@ -201,16 +203,6 @@ private fun CampaignDataset.rankLabel(value: JsonObject): String? {
         .firstOrNull { it.text("id").isNotEmpty() && it.text("id") == chainId }
     val rank = value.text("rank")
     return (if (chain != null) "${chain.text("name")} — $rank" else rank).takeIf(String::isNotEmpty)
-}
-
-/** `investigationStatus(value).solved`: marked solved, or every question answered. */
-private fun solved(value: JsonObject): Boolean {
-    if (value["solved"].booleanOrNull() == true) return true
-    val answers = (value["questions"] as? JsonArray).orEmpty().mapNotNull { item ->
-        val question = item.stringOrNull() ?: (item as? JsonObject)?.get("text").stringOrNull()
-        if (question.isNullOrBlank()) null else (item as? JsonObject)?.get("answer").stringOrNull()?.trim().orEmpty()
-    }
-    return answers.isNotEmpty() && answers.all(String::isNotEmpty)
 }
 
 /**
@@ -269,11 +261,4 @@ private fun CampaignDataset.relations(key: String, settings: CampaignSettings): 
         val other = ref(CampaignPage.CHARACTERS, value.text(if (outgoing) "target" else "source")) ?: return@mapNotNull null
         val typeId = value.text("type")
         Relation(settings.relationshipType(typeId), typeId, value.text("label"), other, outgoing)
-    }
-
-private fun questions(element: kotlinx.serialization.json.JsonElement?): List<Question> =
-    (element as? JsonArray).orEmpty().mapNotNull { item ->
-        val question = item.stringOrNull() ?: (item as? JsonObject)?.text("text")
-        val answer = (item as? JsonObject)?.text("answer").orEmpty()
-        question?.trim()?.takeIf(String::isNotEmpty)?.let { Question(it, answer) }
     }

@@ -28,10 +28,13 @@ class RecordFactsTest {
                 {"key": "fort", "revision": 1, "value": {"name": "Fort", "notes": "The cellar hides the duke."}}
               ]},
               {"name": "mysteries", "materialized": true, "revision": 1, "records": [
-                {"key": "bell", "revision": 1, "value": {"name": "Bell", "priority": "high", "characters": ["mira", "hidden"], "locations": "fort",
-                  "questions": [{"text": "Who rang it?", "answer": "The monk."}, "Why?"]}},
-                {"key": "map", "revision": 1, "value": {"name": "Map", "questions": [{"text": "Where?", "answer": "North"}]}},
-                {"key": "duke", "revision": 1, "value": {"name": "Duke", "solved": true}}
+                {"key": "bell", "revision": 1, "value": {"name": "Bell",
+                  "theories": [{"id": "b", "text": "The wind", "state": "ruledOut"}, {"id": "a", "text": "The monk", "state": ""}],
+                  "clues": [{"id": "1", "text": "Had the key", "theory": "a", "collection": "characters", "key": "mira"},
+                    {"id": "2", "text": "Was away", "theory": "a", "against": true}, {"id": "3", "text": "A torn rope", "theory": "gone"},
+                    {"id": "4", "text": "", "collection": "locations", "key": "fort"}]}},
+                {"key": "map", "revision": 1, "value": {"name": "Map", "related": ["bell"], "questions": [{"text": "Where?", "answer": "North"}]}},
+                {"key": "duke", "revision": 1, "value": {"name": "Duke", "theories": [{"id": "a", "text": "Poison", "state": "accepted"}]}}
               ]},
               {"name": "artifacts", "materialized": true, "revision": 1, "records": [
                 {"key": "ring", "revision": 1, "value": {"name": "Ring", "ownerCharacterId": "mira", "locationId": "fort"}}
@@ -53,19 +56,33 @@ class RecordFactsTest {
         campaign.details(page, key)!!.related.associate { group -> group.kind to group.records.map { it.key } }
 
     @Test
-    fun aMysteryShowsItsPriorityAsWrittenAndWhetherItIsSolved() {
-        assertEquals(listOf(Fact(FactKind.PRIORITY, "high"), Fact(FactKind.SOLVED, "", flag = false)), facts(CampaignPage.MYSTERIES, "bell"))
-        assertEquals("every question answered", true, facts(CampaignPage.MYSTERIES, "map").single { it.kind == FactKind.SOLVED }.flag)
-        assertEquals("marked solved", true, facts(CampaignPage.MYSTERIES, "duke").single { it.kind == FactKind.SOLVED }.flag)
+    fun aMysteryIsSolvedByAnAcceptedTheory() {
+        assertEquals(listOf(Fact(FactKind.SOLVED, "", flag = false)), facts(CampaignPage.MYSTERIES, "bell"))
+        assertEquals("answers do not solve it", false, facts(CampaignPage.MYSTERIES, "map").single().flag)
+        assertEquals(true, facts(CampaignPage.MYSTERIES, "duke").single().flag)
     }
 
     @Test
-    fun aMysteryNamesItsCharactersAndLocations() {
+    fun aMysteryListsItsTheoriesAndClues() {
+        val details = campaign.details(CampaignPage.MYSTERIES, "bell")!!
+        assertEquals(listOf("The monk" to TheoryState.OPEN, "The wind" to TheoryState.RULED_OUT), details.theories.map { it.text to it.state })
         assertEquals(
-            "a reference the session cannot see is left out",
-            mapOf(RelatedKind.CHARACTERS to listOf("mira"), RelatedKind.LOCATIONS to listOf("fort")),
-            related(CampaignPage.MYSTERIES, "bell"),
+            listOf(Triple("Had the key", "mira", false), Triple("Was away", null, true)),
+            details.theories.first().clues.map { Triple(it.text, it.record?.key, it.against) },
         )
+        assertEquals(
+            "a clue whose theory is gone stays readable",
+            listOf("A torn rope" to null, "" to "fort"),
+            details.clues.map { it.text to it.record?.key },
+        )
+    }
+
+    @Test
+    fun mysteriesAreLinkedFromBothSides() {
+        assertEquals(listOf("map"), related(CampaignPage.MYSTERIES, "bell")[RelatedKind.RELATED_MYSTERIES])
+        assertEquals(listOf("bell"), related(CampaignPage.MYSTERIES, "map")[RelatedKind.RELATED_MYSTERIES])
+        assertEquals(listOf("bell"), related(CampaignPage.CHARACTERS, "mira")[RelatedKind.CLUE_IN])
+        assertEquals(listOf("bell"), related(CampaignPage.LOCATIONS, "fort")[RelatedKind.CLUE_IN])
     }
 
     @Test

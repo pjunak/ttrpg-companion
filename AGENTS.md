@@ -30,7 +30,8 @@ simple, clear code over extra hardening or process.
   `frontend/src/app/routes.ts` and `campaign-projection.ts`; the dashboard
   and settings lists follow `campaign-projection.ts`, `campaign-party.ts`
   and the record views; record facts follow `codex-record-page.ts` and, for
-  characters, `codex-character-profile.ts`. `core-model` turns them into
+  characters, `codex-character-profile.ts`; questions, theories and clues
+  follow `campaign-notebook.ts` (`Notebook.kt`). `core-model` turns them into
   `CampaignPages`, `CampaignOverview`, `RecordDetails` and
   `CampaignSettings`.
 - Titles beside names and the marks on portraits follow `record-name.ts` and

@@ -34,8 +34,7 @@ class RecordSummaryTest {
     }
 
     @Test
-    fun excerptsUseKnownFactsAndQuestionsWhenThereIsNoDescription() {
-        assertEquals("Hates the duke.", summary(CampaignPage.CHARACTERS, """{"name": "Mira", "known": ["  ", "Hates the duke."]}""").excerpt)
+    fun aMysterysExcerptUsesItsQuestionsWhenThereIsNoDescription() {
         assertEquals(
             "Who rang the bell?",
             summary(CampaignPage.MYSTERIES, """{"name": "Bell", "questions": [{"text": "Who rang the bell?", "answer": ""}]}""").excerpt,

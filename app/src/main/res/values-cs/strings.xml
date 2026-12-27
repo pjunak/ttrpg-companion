@@ -63,7 +63,11 @@
 
     <string name="record_missing">Tento záznam už není vidět.</string>
     <string name="record_open_website">Otevřít na webu</string>
-    <string name="record_known">Co víme</string>
+    <string name="record_theories">Teorie</string>
+    <string name="record_theory_accepted">Přijatá</string>
+    <string name="record_theory_ruled_out">Vyloučená</string>
+    <string name="record_clues">Stopy</string>
+    <string name="record_clue_against">Proti</string>
     <string name="record_questions">Otázky</string>
     <plurals name="record_questions_open">
         <item quantity="one">otevřena %1$d z %2$d</item>
@@ -84,6 +88,8 @@
     <string name="related_people_here">Kdo je tady</string>
     <string name="related_events">Události</string>
     <string name="related_companions">Společníci</string>
+    <string name="related_mysteries">Související záhady</string>
+    <string name="related_clue_in">Stopa v záhadách</string>
 
     <string name="fact_status">Stav</string>
     <string name="fact_title">Titul</string>

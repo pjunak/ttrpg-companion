@@ -18,17 +18,17 @@ enum class CampaignPage(
     val subtitleFields: List<String>,
     /**
      * Fields whose Markdown makes up the article, in reading order. Lists such
-     * as known facts and questions are shown from [RecordDetails] instead.
+     * as questions are shown from [RecordDetails] instead.
      */
     val articleFields: List<String>,
     /** Fields a list row's excerpt comes from; the first non-empty one wins, a list by its first item. */
     val excerptFields: List<String>,
 ) {
     // A character's title is handled apart, by [summary]. Subtitles and excerpts follow `secondaryFields` and `excerptFields` in the host's campaign-projection.ts.
-    CHARACTERS("characters", "characters", listOf("species"), listOf("description", "circumstances"), listOf("description", "known", "circumstances")),
+    CHARACTERS("characters", "characters", listOf("species"), listOf("description", "circumstances"), listOf("description", "circumstances")),
     LOCATIONS("locations", "locations", listOf("region", "type"), listOf("description", "history", "mapNotes"), listOf("description", "history", "mapNotes")),
     EVENTS("events", "events", listOf("date", "short"), listOf("short", "description"), listOf("short", "description")),
-    MYSTERIES("mysteries", "mysteries", listOf("priority"), listOf("description"), listOf("description", "questions")),
+    MYSTERIES("mysteries", "mysteries", emptyList(), listOf("description"), listOf("description", "questions")),
     FACTIONS("factions", "factions", emptyList(), listOf("description"), listOf("description")),
     PANTHEON("pantheon", "pantheon", listOf("domain", "title"), listOf("description"), listOf("description")),
     ARTIFACTS("artifacts", "artifacts", emptyList(), listOf("description"), listOf("description")),

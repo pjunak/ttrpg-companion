@@ -60,7 +60,7 @@ import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
 /**
  * One record: its portrait and name, structured facts, Markdown article,
- * known facts and questions, relationships, related records and the records
+ * theories, clues and questions, relationships, related records and the records
  * that mention it. Links to other records open natively; other pages of the
  * site and other addresses open in the browser.
  */
@@ -168,16 +168,13 @@ fun RecordScreen(
                             }
                         }
                     }
-                    if (details.known.isNotEmpty()) {
-                        SectionHeader(stringResource(R.string.record_known))
-                        ArticleTheme {
-                            details.known.forEach { fact ->
-                                Row(Modifier.padding(vertical = spacing.xs)) {
-                                    Text("•", color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(spacing.md))
-                                    Text(fact, style = MaterialTheme.typography.bodyLarge)
-                                }
-                            }
-                        }
+                    if (details.theories.isNotEmpty()) {
+                        SectionHeader(stringResource(R.string.record_theories))
+                        details.theories.forEach { TheoryRow(baseUrl, it, open) }
+                    }
+                    if (details.clues.isNotEmpty()) {
+                        SectionHeader(stringResource(R.string.record_clues))
+                        details.clues.forEach { ClueRow(baseUrl, it, open) }
                     }
                     if (details.questions.isNotEmpty()) {
                         val unanswered = details.questions.count { it.answer.isEmpty() }

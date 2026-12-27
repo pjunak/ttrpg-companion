@@ -35,7 +35,7 @@ class CampaignDetailsTest {
                 {"name": "characters", "materialized": true, "revision": 9, "records": [
                   {"key": "kael", "revision": 3, "value": {"name": "Kael", "faction": "party", "status": "alive",
                     "species": "Human", "location": "radov", "attitudes": [{"id": "wary"}, {"id": "unknown"}],
-                    "known": ["Carries a shield", "", 4], "unknown": [{"text": "Who sent him?", "answer": ""}, "Why?"],
+                    "questions": [{"text": "Who hired him?", "answer": "The guild"}, {"text": "Who sent him?", "answer": ""}, "Why?"],
                     "tags": ["Radov"], "lastChange": ${change("updated", 300)}}},
                   {"key": "ines", "revision": 1, "value": {"name": "Ines", "faction": "party", "status": "dead",
                     "description": "Travels with [[Kael]] to [Radov](/locations/radov).", "updatedAt": 200}},
@@ -121,8 +121,7 @@ class CampaignDetailsTest {
         assertEquals("Ashen Band", details.facts[2].text)
         assertEquals(RecordRef(CampaignPage.LOCATIONS, "radov", "Radov", null), details.facts[3].link)
         assertEquals(listOf("Wary"), details.attitudes.map { it.label })
-        assertEquals(listOf("Carries a shield"), details.known)
-        assertEquals(listOf(Question("Who sent him?", ""), Question("Why?", "")), details.questions)
+        assertEquals(listOf(Question("Who sent him?", ""), Question("Why?", ""), Question("Who hired him?", "The guild")), details.questions)
         assertEquals(listOf("Radov"), details.tags)
         val relation = details.relations.single()
         assertEquals("Bohdan", relation.other.name)

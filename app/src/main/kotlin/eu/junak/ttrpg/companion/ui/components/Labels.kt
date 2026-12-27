@@ -80,6 +80,8 @@ fun relatedLabel(kind: RelatedKind): String = stringResource(
         RelatedKind.PEOPLE_HERE -> R.string.related_people_here
         RelatedKind.EVENTS -> R.string.related_events
         RelatedKind.COMPANIONS -> R.string.related_companions
+        RelatedKind.RELATED_MYSTERIES -> R.string.related_mysteries
+        RelatedKind.CLUE_IN -> R.string.related_clue_in
     },
 )
 
