@@ -65,7 +65,11 @@ internal fun FactRow(fact: Fact, onOpen: (RecordRef) -> Unit) {
             modifier = Modifier.weight(0.4f),
         )
         Row(Modifier.weight(0.6f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
-            if (fact.color != null) StatusDot(optionColor(fact.color, MaterialTheme.colorScheme.primary))
+            if (fact.color != null) {
+                StatusDot(optionColor(fact.color, MaterialTheme.colorScheme.primary))
+            } else if (fact.icon.isNotEmpty()) {
+                UiIcon(fact.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(spacing.iconSmall))
+            }
             val flag = fact.flag
             val text = when {
                 flag != null -> stringResource(if (flag) R.string.fact_yes else R.string.fact_no)
@@ -73,7 +77,7 @@ internal fun FactRow(fact: Fact, onOpen: (RecordRef) -> Unit) {
                 else -> fact.text
             }
             Text(
-                listOf(fact.icon.takeIf { fact.color == null }.orEmpty(), text).filter(String::isNotEmpty).joinToString(" "),
+                text,
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (link != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f, fill = false),

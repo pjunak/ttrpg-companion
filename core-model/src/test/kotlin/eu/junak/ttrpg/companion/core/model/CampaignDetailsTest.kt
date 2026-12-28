@@ -22,10 +22,10 @@ class CampaignDetailsTest {
                   {"key": "appearance", "revision": 1, "value": {"theme": "moonlit"}},
                   {"key": "language", "revision": 1, "value": {"defaultLocale": "cs", "enabledLocales": ["cs", "en", "bad tag"]}},
                   {"key": "branding", "revision": 1, "value": {"title": "Aeltera", "subtitle": "Wiki", "logoUrl": "https://evil.example/logo.png"}},
-                  {"key": "playerParty", "revision": 1, "value": {"name": "Ashen Band", "icon": "🛡", "color": "#c8a040"}},
+                  {"key": "playerParty", "revision": 1, "value": {"name": "Ashen Band", "icon": "icon:shield", "color": "#c8a040"}},
                   {"key": "characterStatuses", "revision": 1, "value": [
-                    {"id": "alive", "label": "Alive", "icon": "●", "color": "#4caf50"},
-                    {"id": "dead", "label": "Dead", "icon": "✝", "color": "not a colour"},
+                    {"id": "alive", "label": "Alive", "icon": "icon:heart", "color": "#4caf50"},
+                    {"id": "dead", "label": "Dead", "icon": "icon:skull", "color": "not a colour"},
                     {"label": "no id"}
                   ]},
                   {"key": "eventPriorities", "revision": 1, "value": [{"id": "high", "label": "High", "color": "#d0a040"}]},
@@ -72,7 +72,7 @@ class CampaignDetailsTest {
         assertEquals(SiteTheme.MOONLIT, settings.theme)
         assertEquals(SiteLanguages("cs", listOf("cs", "en")), settings.languages)
         assertNull("only host media may be a logo", settings.logo)
-        assertEquals(PartyIdentity("Ashen Band", "🛡", 0xFFC8A040), settings.party)
+        assertEquals(PartyIdentity("Ashen Band", "shield", 0xFFC8A040), settings.party)
         assertEquals(listOf("alive", "dead"), settings.characterStatuses.map { it.id })
         assertNull(settings.characterStatus("dead")?.color)
         assertEquals(0xFFFFB74D, settings.attitude("wary")?.color)
@@ -117,7 +117,7 @@ class CampaignDetailsTest {
             details.facts.map { it.kind },
         )
         val status = details.facts.first()
-        assertEquals(Fact(FactKind.STATUS, "Alive", color = 0xFF4CAF50, icon = "●"), status)
+        assertEquals(Fact(FactKind.STATUS, "Alive", color = 0xFF4CAF50, icon = "heart"), status)
         assertEquals("Ashen Band", details.facts[2].text)
         assertEquals(RecordRef(CampaignPage.LOCATIONS, "radov", "Radov", null), details.facts[3].link)
         assertEquals(listOf("Wary"), details.attitudes.map { it.label })

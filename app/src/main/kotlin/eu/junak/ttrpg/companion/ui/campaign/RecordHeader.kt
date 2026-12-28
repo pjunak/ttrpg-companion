@@ -22,6 +22,7 @@ import eu.junak.ttrpg.companion.core.model.details
 import eu.junak.ttrpg.companion.core.model.text
 import eu.junak.ttrpg.companion.ui.components.Portrait
 import eu.junak.ttrpg.companion.ui.components.StatusDot
+import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.optionColor
@@ -88,7 +89,7 @@ private fun Badge(label: String, color: Long?, icon: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
         ) {
-            if (icon.isEmpty()) StatusDot(tint) else Text(icon, color = tint, style = MaterialTheme.typography.labelLarge)
+            if (icon.isEmpty()) StatusDot(tint) else UiIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(spacing.iconSmall))
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }

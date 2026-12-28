@@ -81,7 +81,7 @@ val CampaignDataset.settings: CampaignSettings
             BuiltInIconStyle.parseOrNull(style) != null || iconPacks.any { it.id == style }
         } ?: BuiltInIconStyle.MEDIEVAL.wire
         val party = obj("playerParty")
-        val partyBadge = party.line("badge", 100).ifEmpty { party.line("icon", 100) }
+        val partyBadge = storedIconName(party.text("badge")) ?: storedIconName(party.text("icon")) ?: DEFAULT_PARTY_ICON
         return CampaignSettings(
             brandingTitle = branding.line("title", 200),
             brandingSubtitle = branding.line("subtitle", 300),
@@ -135,7 +135,7 @@ private fun choices(element: JsonElement?, colorFields: List<String> = listOf("c
             id = id,
             label = value.line("label", 200).ifEmpty { id },
             color = colorFields.firstNotNullOfOrNull { parseColor(value.text(it)) },
-            icon = value.line("icon", 100),
+            icon = storedIconName(value.text("icon")).orEmpty(),
         )
     }
 

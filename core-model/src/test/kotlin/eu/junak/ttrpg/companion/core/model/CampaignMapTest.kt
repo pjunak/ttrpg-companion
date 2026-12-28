@@ -21,7 +21,7 @@ class CampaignMapTest {
               "collections": [
                 {"name": "settings", "materialized": true, "revision": 3, "records": [
                   {"key": "pinTypes", "revision": 1, "value": [
-                    {"id": "city", "label": "City", "size": 40, "icon": "🏙"},
+                    {"id": "city", "label": "City", "size": 40},
                     {"id": "camp", "label": "Camp", "defaultIconId": "tower"},
                     {"id": "shop", "label": "Shop", "iconConfig": {"strategy": "random", "files": [{"url": "$icon1"}, {"url": "$icon2"}]}}
                   ]},
@@ -60,7 +60,6 @@ class CampaignMapTest {
         assertEquals(0.25 to 0.5, radov.x to radov.y)
         assertEquals(40, radov.size)
         assertEquals("city", radov.iconId)
-        assertEquals("🏙", radov.glyph)
         assertEquals(listOf(0xFFB00000), radov.attitudeColors)
         assertTrue(radov.hasLocalMap)
         // Positions outside the image stay; sizes are clamped; a type's bundled icon can be another's.
@@ -86,7 +85,6 @@ class CampaignMapTest {
         val well = local.pins[1]
         assertEquals(28, well.size)
         assertEquals("", well.iconId)
-        assertEquals("", well.glyph)
         assertEquals(1.0, local.markerZoomRatio, 0.0)
     }
 

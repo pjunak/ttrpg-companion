@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * List rows as the website projects them: `projectEntityWithContext`,
- * `secondaryFields`, `excerptFields`, `firstExcerpt` and `shortIcon` in the
+ * `secondaryFields`, `excerptFields`, `firstExcerpt` and `ownIcon` in the
  * host's `campaign-projection.ts`, and the party badge from `campaign-party.ts`.
  */
 class RecordSummaryTest {
@@ -61,24 +61,18 @@ class RecordSummaryTest {
 
     @Test
     fun anIconFallsBackToTheBadgeOnlyWhenMissing() {
-        assertEquals("⚔", summary(CampaignPage.FACTIONS, """{"name": "Guard", "badge": "⚔"}""").icon)
-        assertEquals("🏰", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": "🏰", "badge": "⚔"}""").icon)
-        assertEquals("", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": "", "badge": "⚔"}""").icon)
-        assertEquals("⚔", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": null, "badge": "⚔"}""").icon)
-    }
-
-    @Test
-    fun anIconHasAtMostFourCodePoints() {
-        assertEquals("👨‍👩", summary(CampaignPage.FACTIONS, """{"name": "Kin", "icon": "👨‍👩"}""").icon)
-        assertEquals("", summary(CampaignPage.FACTIONS, """{"name": "Kin", "icon": "👨‍👩‍👧"}""").icon)
-        assertEquals("", summary(CampaignPage.FACTIONS, """{"name": "Kin", "icon": "GUARD"}""").icon)
+        assertEquals("blades", summary(CampaignPage.FACTIONS, """{"name": "Guard", "badge": "icon:blades"}""").icon)
+        assertEquals("fortress", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": "icon:fortress", "badge": "icon:blades"}""").icon)
+        assertEquals("", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": "", "badge": "icon:blades"}""").icon)
+        assertEquals("blades", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": null, "badge": "icon:blades"}""").icon)
+        assertEquals("text is no icon", "", summary(CampaignPage.FACTIONS, """{"name": "Guard", "icon": "G"}""").icon)
     }
 
     @Test
     fun aPartyMemberShowsThePartyBadge() {
-        val playerParty = """{"key": "playerParty", "revision": 1, "value": {"name": "Company", "badge": "🐺"}}"""
-        assertEquals("🐺", summary(CampaignPage.CHARACTERS, """{"name": "Mira", "faction": "party", "icon": "🗡"}""", playerParty).icon)
-        assertEquals(DEFAULT_PARTY_BADGE, summary(CampaignPage.CHARACTERS, """{"name": "Mira", "faction": "party"}""").icon)
-        assertEquals("🗡", summary(CampaignPage.CHARACTERS, """{"name": "Tom", "faction": "guard", "icon": "🗡"}""").icon)
+        val playerParty = """{"key": "playerParty", "revision": 1, "value": {"name": "Company", "badge": "icon:wolf"}}"""
+        assertEquals("wolf", summary(CampaignPage.CHARACTERS, """{"name": "Mira", "faction": "party", "icon": "icon:dagger"}""", playerParty).icon)
+        assertEquals("the default marks nobody", "", summary(CampaignPage.CHARACTERS, """{"name": "Mira", "faction": "party"}""").icon)
+        assertEquals("dagger", summary(CampaignPage.CHARACTERS, """{"name": "Tom", "faction": "guard", "icon": "icon:dagger"}""").icon)
     }
 }

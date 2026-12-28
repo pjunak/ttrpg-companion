@@ -8,9 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -33,8 +31,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -44,8 +40,6 @@ import eu.junak.ttrpg.companion.core.model.IconDef
 import eu.junak.ttrpg.companion.core.model.SpriteSheetDef
 import eu.junak.ttrpg.companion.core.model.UiArtSlot
 import eu.junak.ttrpg.companion.core.model.VectorShape
-import eu.junak.ttrpg.companion.core.model.storedIconName
-import eu.junak.ttrpg.companion.core.model.storedIconPlainText
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -156,34 +150,6 @@ fun UiArt(
         contentScale = ContentScale.Fit,
         modifier = modifier,
     )
-}
-
-/**
- * Renders a stored badge/icon value (`icon:<name>` or legacy default glyph)
- * through the active icon pack, or literal text/emoji when user-authored.
- */
-@Composable
-fun StoredIcon(
-    value: String,
-    tint: Color,
-    size: Dp,
-    contentDescription: String? = null,
-    textStyle: TextStyle = LocalTextStyle.current,
-) {
-    val resolved = storedIconName(value)
-    if (resolved != null) {
-        UiIcon(resolved, contentDescription = contentDescription, modifier = Modifier.size(size), tint = tint)
-        return
-    }
-    val plain = storedIconPlainText(value)
-    if (plain.isNotEmpty()) {
-        val semantics = if (contentDescription != null) {
-            Modifier.semantics { this.contentDescription = contentDescription }
-        } else {
-            Modifier
-        }
-        Text(plain, color = tint, style = textStyle, maxLines = 1, modifier = semantics)
-    }
 }
 
 @Composable

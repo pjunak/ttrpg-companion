@@ -15,6 +15,9 @@ val CampaignRecord.displayName: String
 internal fun CampaignRecord.linkableTitle(page: CampaignPage): String =
     if (page == CampaignPage.CHARACTERS && value.text("faction") != "party") value.text("title") else ""
 
+/** The icon of a status that has none (`campaign-settings.ts`). */
+private const val DEFAULT_STATUS_ICON = "mask"
+
 /** What a portrait says without words, as the website marks it (`character-marks.ts`). */
 data class PortraitMarks(
     /** How the record stands towards the party; the border takes their colours. */
@@ -26,16 +29,8 @@ data class PortraitMarks(
 ) {
     val dead: Boolean get() = status?.id == "dead"
 
-    /** The status's symbol. The starter ones for dead (a cross) and unknown (a dot) are too faint for a corner. */
-    val statusSymbol: String
-        get() {
-            val icon = status?.icon.orEmpty()
-            return when {
-                dead && (icon.isEmpty() || storedIconName(icon) == "cross") -> "icon:skull"
-                icon.isEmpty() || icon == "·" -> "?"
-                else -> icon
-            }
-        }
+    /** The status's icon. */
+    val statusIcon: String get() = status?.icon.orEmpty().ifEmpty { DEFAULT_STATUS_ICON }
 }
 
 /** What records' summaries need from the rest of the campaign, read once for a whole list. */

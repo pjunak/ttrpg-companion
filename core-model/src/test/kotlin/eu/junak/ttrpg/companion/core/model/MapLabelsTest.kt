@@ -7,7 +7,7 @@ import org.junit.Test
 class MapLabelsTest {
 
     private fun pin(key: String, size: Int = 32) =
-        MapPin(RecordRef(CampaignPage.LOCATIONS, key, key, null), 0.5, 0.5, size, "", null, "", emptyList(), false)
+        MapPin(RecordRef(CampaignPage.LOCATIONS, key, key, null), 0.5, 0.5, size, "", null, emptyList(), false)
 
     private fun rect(left: Double, top: Double, width: Double = 100.0, height: Double = 20.0) =
         MapRect(left, top, left + width, top + height)

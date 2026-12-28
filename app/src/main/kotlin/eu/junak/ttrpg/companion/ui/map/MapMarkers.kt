@@ -36,7 +36,6 @@ import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.MapEventStop
 import eu.junak.ttrpg.companion.core.model.MapPin
 import eu.junak.ttrpg.companion.core.model.RecordRef
-import eu.junak.ttrpg.companion.ui.icons.StoredIcon
 import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.icons.UiMapMarker
 import eu.junak.ttrpg.companion.ui.theme.Emphasis
@@ -118,7 +117,6 @@ private fun PinArtwork(pin: MapPin, baseUrl: String) {
             modifier = Modifier.size(iconSize),
         )
         pin.iconId.isNotEmpty() -> UiMapMarker(pin.iconId, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
-        pin.glyph.isNotEmpty() -> StoredIcon(pin.glyph, tint = MaterialTheme.colorScheme.primary, size = iconSize, textStyle = MaterialTheme.typography.labelLarge)
         else -> UiIcon("locations", contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(iconSize))
     }
 }

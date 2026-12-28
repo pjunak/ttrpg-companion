@@ -90,7 +90,7 @@ data class RecordSummary(
     val excerpt: String,
     /** A host media path (`/api/media/b_…`) or null. */
     val portrait: String?,
-    /** A short symbol (usually an emoji) the record sets for itself, or "". */
+    /** The name of the icon the record sets for itself, or "". */
     val icon: String = "",
     /** Hidden from players. */
     val dmOnly: Boolean = false,
@@ -106,8 +106,7 @@ data class RecordSummary(
  * A record's list row, as the website projects it (`projectEntityWithContext`
  * in the host's `campaign-projection.ts`). A character's title goes above the
  * name; a party member's holds the class and is the subtitle. A party member
- * shows the party's badge; other records their own icon, or else their badge,
- * when it is at most four characters.
+ * shows the party's badge; other records their own icon, or else their badge.
  */
 fun CampaignRecord.summary(page: CampaignPage, context: SummaryContext? = null): RecordSummary {
     val named = value.text("name").isNotEmpty()
@@ -119,10 +118,11 @@ fun CampaignRecord.summary(page: CampaignPage, context: SummaryContext? = null):
         else -> page.subtitleFields.map(value::text).firstOrNull(String::isNotEmpty).orEmpty()
     }
     val icon = if (page == CampaignPage.CHARACTERS && value.text("faction") == "party") {
-        context?.partyBadge.orEmpty().ifEmpty { DEFAULT_PARTY_BADGE }
+        // The party's default does not mark its members.
+        context?.partyBadge?.takeUnless { it == DEFAULT_PARTY_ICON }
     } else {
         // `icon ?? badge`: only a missing icon falls back, an empty one does not.
-        shortIcon((value["icon"]?.takeUnless { it is JsonNull } ?: value["badge"]).stringOrNull())
+        storedIconName((value["icon"]?.takeUnless { it is JsonNull } ?: value["badge"]).stringOrNull())
     }
     return RecordSummary(
         page = page,
@@ -131,7 +131,7 @@ fun CampaignRecord.summary(page: CampaignPage, context: SummaryContext? = null):
         subtitle = subtitle,
         excerpt = plainExcerpt(excerptSource(page)),
         portrait = value.text("portrait").takeIf(::isMediaPath),
-        icon = icon,
+        icon = icon.orEmpty(),
         dmOnly = dmOnly,
         title = title,
         marks = context?.marks(page, value) ?: PortraitMarks(),
@@ -152,17 +152,8 @@ internal fun CampaignRecord.excerptSource(page: CampaignPage): String {
     return ""
 }
 
-/** The party's badge when the campaign sets none (`campaign-party.ts`). */
-const val DEFAULT_PARTY_BADGE = "🛡"
-
-private const val MAX_ICON_CODE_POINTS = 4
-
-private fun shortIcon(value: String?): String {
-    val icon = value?.trim().orEmpty()
-    if (icon.isEmpty()) return ""
-    if (storedIconName(icon) != null) return icon
-    return if (icon.codePointCount(0, icon.length) <= MAX_ICON_CODE_POINTS) icon else ""
-}
+/** The party's icon when the campaign sets none (`campaign-party.ts`). */
+internal const val DEFAULT_PARTY_ICON = "party"
 
 fun CampaignDataset.summaries(page: CampaignPage): List<RecordSummary> {
     val context = summaryContext

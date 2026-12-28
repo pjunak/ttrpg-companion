@@ -38,7 +38,7 @@ class RecordNamingTest {
                 """[{"id": "ally", "label": "Ally", "bg": "#00ff00"}, {"id": "enemy", "label": "Enemy", "bg": "#ff0000"},
                     {"id": "neutral", "label": "Neutral", "bg": "#888888", "strength": 0}]""",
             ),
-            record("characterStatuses", """[{"id": "dead", "label": "Fallen", "icon": "✝", "color": "#990000"}, {"id": "missing", "label": "Missing", "icon": "?"}]"""),
+            record("characterStatuses", """[{"id": "dead", "label": "Fallen", "icon": "icon:skull", "color": "#990000"}, {"id": "missing", "label": "Missing"}]"""),
             record("playerParty", """{"name": "Heroes", "color": "#0000ff"}"""),
         ),
     )
@@ -72,9 +72,9 @@ class RecordNamingTest {
     fun onlyThePartyAndUnusualStatusesAreMarked() {
         assertEquals(PortraitMarks(attitudes = listOf(Choice("enemy", "Enemy", 0xFFFF0000, ""))), summary("tom").marks)
         assertEquals("Fallen", summary("monk").marks.status?.label)
-        assertEquals("icon:skull", summary("monk").marks.statusSymbol)
+        assertEquals("skull", summary("monk").marks.statusIcon)
         assertEquals("Heroes", summary("mira").marks.party?.name)
-        assertEquals("?", summary("mira").marks.statusSymbol)
+        assertEquals("mask", summary("mira").marks.statusIcon)
     }
 
     @Test

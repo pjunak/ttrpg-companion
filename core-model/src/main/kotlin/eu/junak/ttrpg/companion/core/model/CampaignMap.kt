@@ -21,8 +21,6 @@ data class MapPin(
     val iconId: String,
     /** A marker image the DM uploaded (`/api/media/b_…`), or null. */
     val customIcon: String?,
-    /** The marker type's own symbol, or "" for none. */
-    val glyph: String,
     /** Colours of the location's attitudes, in its order. */
     val attitudeColors: List<Long>,
     /** Whether the location has its own map to open. */
@@ -68,7 +66,6 @@ fun CampaignDataset.campaignMap(parentId: String?): CampaignMap? {
         val random = (definition?.get("iconConfig") as? JsonObject)?.text("strategy") == "random"
         val chosen = icons.getOrNull(if (random && icons.isNotEmpty()) (markerHash(record.key) % icons.size).toInt() else 0)
         val bundled = definition?.text("defaultIconId").orEmpty().ifEmpty { type }
-        val rawGlyph = definition?.text("icon").orEmpty()
         MapPin(
             ref = recordRef(CampaignPage.LOCATIONS, record.key) ?: return@mapNotNull null,
             x = x,
@@ -76,7 +73,6 @@ fun CampaignDataset.campaignMap(parentId: String?): CampaignMap? {
             size = markerSize(listOf(value["size"], definition?.get("size")).firstOrNull { it != null && it !is JsonNull }, type),
             iconId = bundled.takeIf(DEFAULT_MARKER_SIZES::containsKey).orEmpty(),
             customIcon = chosen?.text("url")?.takeIf(::isMediaPath),
-            glyph = rawGlyph.takeIf { storedIconName(it) != null || it.length <= MAX_GLYPH_LENGTH }.orEmpty(),
             attitudeColors = (value["attitudes"] as? JsonArray).orEmpty()
                 .mapNotNull { (it as? JsonObject)?.text("id") }
                 .mapNotNull { id -> attitudes.firstOrNull { it.id == id }?.color },
@@ -198,4 +194,3 @@ val DEFAULT_MARKER_SIZES: Map<String, Int> = mapOf(
 private const val DEFAULT_MARKER_SIZE = 28
 private const val MIN_MARKER_SIZE = 14
 private const val MAX_MARKER_SIZE = 64
-private const val MAX_GLYPH_LENGTH = 16

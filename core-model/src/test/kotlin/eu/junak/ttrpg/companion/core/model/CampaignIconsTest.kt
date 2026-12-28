@@ -10,24 +10,16 @@ import org.junit.Test
 class CampaignIconsTest {
 
     @Test
-    fun storedIconNameResolvesSemanticTokensAndLegacyDefaults() {
+    fun onlyIconTokensNameAStoredIcon() {
         assertEquals("dragon", storedIconName("icon:dragon"))
         assertEquals("shield-filled", storedIconName(" icon:shield-filled "))
-        assertEquals("party", storedIconName("🛡"))
-        assertEquals("party", storedIconName("🛡️"))
-        assertEquals("flag", storedIconName("⚑"))
-        assertEquals("cross", storedIconName("✝"))
-        assertEquals("companions", storedIconName("🐾"))
-        assertEquals("locations", storedIconName("📍"))
         assertNull(storedIconName("icon:not-a-real-icon"))
-        assertNull(storedIconName("🐺"))
+        assertNull(storedIconName("wolf"))
         assertNull(storedIconName(""))
-        assertEquals("", storedIconPlainText("icon:dragon"))
-        assertEquals("🐺", storedIconPlainText("🐺"))
     }
 
     @Test
-    fun recordSummariesAndMapPinsKeepSemanticIconTokens() {
+    fun recordSummariesNameTheirIcons() {
         val dataset = CampaignDataset.parse(
             Json.parseToJsonElement(
                 """
@@ -35,10 +27,7 @@ class CampaignIconsTest {
                   "contractVersion": "campaign-data.v1",
                   "collections": [
                     {"name": "settings", "materialized": true, "revision": 1, "records": [
-                      {"key": "playerParty", "revision": 1, "value": {"name": "Vanguard", "badge": "icon:dragon"}},
-                      {"key": "pinTypes", "revision": 1, "value": [
-                        {"id": "shrine", "label": "Shrine", "icon": "icon:concentration"}
-                      ]}
+                      {"key": "playerParty", "revision": 1, "value": {"name": "Vanguard", "badge": "icon:dragon"}}
                     ]},
                     {"name": "factions", "materialized": true, "revision": 1, "records": [
                       {"key": "watch", "revision": 1, "value": {"name": "City Watch", "badge": "icon:shield-filled"}},
@@ -46,9 +35,6 @@ class CampaignIconsTest {
                     ]},
                     {"name": "characters", "materialized": true, "revision": 1, "records": [
                       {"key": "mira", "revision": 1, "value": {"name": "Mira", "faction": "party", "updatedAt": 100}}
-                    ]},
-                    {"name": "locations", "materialized": true, "revision": 1, "records": [
-                      {"key": "altar", "revision": 1, "value": {"name": "Altar", "pinType": "shrine", "x": 0.4, "y": 0.6}}
                     ]}
                   ]
                 }
@@ -56,10 +42,9 @@ class CampaignIconsTest {
             ),
         )
 
-        assertEquals(listOf("icon:shield-filled", ""), dataset.summaries(CampaignPage.FACTIONS).map { it.icon })
-        assertEquals("icon:dragon", dataset.summaries(CampaignPage.CHARACTERS).single().icon)
-        assertEquals("icon:dragon", dataset.recentChanges(5).single().summary.icon)
-        assertEquals("icon:concentration", dataset.campaignMap(null)!!.pins.single().glyph)
+        assertEquals(listOf("shield-filled", ""), dataset.summaries(CampaignPage.FACTIONS).map { it.icon })
+        assertEquals("dragon", dataset.summaries(CampaignPage.CHARACTERS).single().icon)
+        assertEquals("dragon", dataset.recentChanges(5).single().summary.icon)
     }
 
     @Test

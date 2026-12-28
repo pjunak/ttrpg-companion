@@ -72,36 +72,11 @@ val ALL_UI_ICON_NAMES: Set<String> = setOf(
 /** Every bundled map marker ID supported by `ttrpg-codex` and `codex-icon-pack.v1`. */
 val ALL_MAP_MARKER_IDS: Set<String> = DEFAULT_MARKER_SIZES.keys
 
-private val legacyDefaultIconMap: Map<String, String> = mapOf(
-    "🛡" to "party",
-    "🛡️" to "party",
-    "⚑" to "flag",
-    "✝" to "cross",
-    "✝️" to "cross",
-    "🐾" to "companions",
-    "📍" to "locations",
-)
-
-/**
- * Resolves a stored badge/icon value (`icon:<name>` or one of the host's legacy
- * default glyphs) to a semantic [ALL_UI_ICON_NAMES] identifier, or null when
- * [value] is user-authored text or a custom emoji.
- */
+/** The [ALL_UI_ICON_NAMES] name in a stored icon value (`icon:<name>`), or null for anything else. */
 fun storedIconName(value: String?): String? {
-    val trimmed = value?.trim()?.takeIf(String::isNotEmpty) ?: return null
-    if (trimmed.startsWith(STORED_ICON_PREFIX)) {
-        return trimmed.removePrefix(STORED_ICON_PREFIX).takeIf(ALL_UI_ICON_NAMES::contains)
-    }
-    return legacyDefaultIconMap[trimmed]
-}
-
-/** Plain text fallback for a stored icon value without exposing raw `icon:` tokens. */
-fun storedIconPlainText(value: String?): String {
     val trimmed = value?.trim().orEmpty()
-    if (trimmed.startsWith(STORED_ICON_PREFIX) && trimmed.removePrefix(STORED_ICON_PREFIX) in ALL_UI_ICON_NAMES) {
-        return ""
-    }
-    return trimmed
+    if (!trimmed.startsWith(STORED_ICON_PREFIX)) return null
+    return trimmed.removePrefix(STORED_ICON_PREFIX).takeIf(ALL_UI_ICON_NAMES::contains)
 }
 
 /** One vector primitive inside a `24x24` (or custom viewBox) stroked icon. */

@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -56,12 +55,10 @@ import coil3.compose.AsyncImage
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.Choice
-import eu.junak.ttrpg.companion.core.model.DEFAULT_PARTY_BADGE
 import eu.junak.ttrpg.companion.core.model.PortraitMarks
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.RecordSummary
 import eu.junak.ttrpg.companion.core.model.UiArtSlot
-import eu.junak.ttrpg.companion.ui.icons.StoredIcon
 import eu.junak.ttrpg.companion.ui.icons.UiArt
 import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
@@ -90,7 +87,7 @@ fun UpdateBadge(pending: Boolean, content: @Composable () -> Unit) {
 
 /**
  * A record's portrait from the host; without one, the record's own [icon]
- * (such as a companion's emoji) or its page icon. The border takes the colours
+ * (such as a companion's dragon) or its page icon. The border takes the colours
  * of [marks]' attitudes, one line each; without any, [ring] draws the theme's
  * accent. The dead are grey.
  */
@@ -113,18 +110,9 @@ fun Portrait(
     if (ring && attitudes.isEmpty()) modifier = modifier.border(BorderStroke(line, colors.primary), shape)
     modifier = modifier.clip(shape).background(colors.surfaceContainerHighest)
     if (path == null) {
-        val customIcon = icon.takeUnless {
-            (page == CampaignPage.CHARACTERS && it == DEFAULT_PARTY_BADGE) ||
-                (page == CampaignPage.COMPANIONS && it == "🐾")
-        }.orEmpty()
         Box(modifier, contentAlignment = Alignment.Center) {
             when {
-                customIcon.isNotEmpty() -> StoredIcon(
-                    value = customIcon,
-                    tint = colors.primary,
-                    size = size * 0.48f,
-                    textStyle = MaterialTheme.typography.labelLarge.copy(fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() }),
-                )
+                icon.isNotEmpty() -> UiIcon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(size * 0.48f))
                 page == CampaignPage.CHARACTERS -> UiArt(UiArtSlot.FALLBACK_CHARACTER, modifier = Modifier.size(size * 0.72f))
                 page == CampaignPage.COMPANIONS -> UiArt(UiArtSlot.FALLBACK_COMPANION, modifier = Modifier.size(size * 0.72f))
                 else -> UiIcon(pageIconName(page), contentDescription = null, tint = colors.primary, modifier = Modifier.size(size * 0.45f))
@@ -161,22 +149,22 @@ fun MarkedPortrait(baseUrl: String, path: String?, page: CampaignPage, size: Dp,
         if (party != null || status != null) {
             // The corner sticks out a little, so the emblems leave the face free.
             Row(Modifier.align(Alignment.BottomEnd).offset(x = spacing.xs, y = spacing.xs)) {
-                party?.let { CornerMark(it.badge.ifEmpty { DEFAULT_PARTY_BADGE }, optionColor(it.color, colors.primary)) }
-                status?.let { CornerMark(marks.statusSymbol, optionColor(it.color, colors.onSurfaceVariant)) }
+                party?.let { CornerMark(it.badge, optionColor(it.color, colors.primary)) }
+                status?.let { CornerMark(marks.statusIcon, optionColor(it.color, colors.onSurfaceVariant)) }
             }
         }
     }
 }
 
 @Composable
-private fun CornerMark(symbol: String, color: Color) {
+private fun CornerMark(icon: String, color: Color) {
     val spacing = LocalSpacing.current
     val colors = MaterialTheme.colorScheme
     Box(
         Modifier.size(spacing.iconMedium).background(colors.surfaceContainerLowest, CircleShape).border(spacing.hairline, color, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        StoredIcon(symbol, tint = color, size = spacing.iconMedium * 0.65f, textStyle = MaterialTheme.typography.labelSmall)
+        UiIcon(icon, contentDescription = null, tint = color, modifier = Modifier.size(spacing.iconMedium * 0.65f))
     }
 }
 
