@@ -379,8 +379,17 @@ data class SheetFeature(val id: String, val name: String, val source: FeatureSou
 /** A feat; [count] is how many times a repeatable one was taken. */
 data class SheetFeat(val id: String, val name: String, val count: Int, val record: RecordRef? = null)
 
-/** What the character is trained with, by the sheet's IDs: `simple`, `heavy`, `calligraphers-supplies`. */
-data class SheetTraining(val armor: List<String> = emptyList(), val weapons: List<String> = emptyList(), val tools: List<String> = emptyList())
+/**
+ * What the character is trained with, by the sheet's IDs: `simple`, `heavy`,
+ * `calligraphers-supplies`. [names] are the rules' names of single tools and
+ * weapons, given by the service from 4.4.0; categories have none.
+ */
+data class SheetTraining(
+    val armor: List<String> = emptyList(),
+    val weapons: List<String> = emptyList(),
+    val tools: List<String> = emptyList(),
+    val names: Map<String, String> = emptyMap(),
+)
 
 /** Damage the character resists or is immune to and conditions it is immune to, by the sheet's IDs. */
 data class SheetDefences(
@@ -422,6 +431,9 @@ internal class Node(val json: JsonObject, val path: String) {
     fun strings(field: String): List<String> = array(field).mapIndexed { index, value ->
         (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: fail("$path.$field[$index]", "must be text")
     }
+
+    /** Every member as text. */
+    fun texts(): Map<String, String> = json.keys.associateWith(::requireString)
 
     fun string(field: String): String? = present(field)?.let {
         (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content ?: fail("$path.$field", "must be text")
@@ -528,7 +540,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
                 emptyList()
             },
             feats = of("feat").map { SheetFeat(it.key, it.name, it.block.int("count") ?: 1, it.record) },
-            training = view.obj("training")?.let { SheetTraining(it.strings("armor"), it.strings("weapons"), it.strings("tools")) } ?: SheetTraining(),
+            training = view.obj("training")?.let { SheetTraining(it.strings("armor"), it.strings("weapons"), it.strings("tools"), it.obj("names")?.texts().orEmpty()) } ?: SheetTraining(),
             defences = view.obj("defences")?.let {
                 SheetDefences(it.strings("resistances"), it.strings("damageImmunities"), it.strings("conditionImmunities"))
             } ?: SheetDefences(),

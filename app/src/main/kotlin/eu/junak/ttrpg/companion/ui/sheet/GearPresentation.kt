@@ -34,10 +34,10 @@ fun myCharacterAfter(current: String?, key: String, on: Boolean): String? = if (
 
 /**
  * What the character is trained with: armor, weapons and tools, a row for
- * each list the sheet has, named from the sheet's IDs.
+ * each list the sheet has, named by the rules or else from the sheet's IDs.
  */
 fun trainingRows(sheet: CharacterSheet): List<NamedList> = listOfNotNull(
     idNames(sheet.training.armor)?.let { NamedList(R.string.sheet_training_armor, it) },
-    idNames(sheet.training.weapons)?.let { NamedList(R.string.sheet_training_weapons, it) },
-    idNames(sheet.training.tools)?.let { NamedList(R.string.sheet_training_tools, it) },
+    idNames(sheet.training.weapons, sheet.training.names::get)?.let { NamedList(R.string.sheet_training_weapons, it) },
+    idNames(sheet.training.tools, sheet.training.names::get)?.let { NamedList(R.string.sheet_training_tools, it) },
 )

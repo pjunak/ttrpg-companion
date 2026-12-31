@@ -314,6 +314,21 @@ class DetailPresentationTest {
             ),
             trainingRows(bren),
         )
+        assertEquals(
+            listOf(
+                NamedList(R.string.sheet_training_weapons, "Simple, Long Hook"),
+                NamedList(R.string.sheet_training_tools, "Painter's Brushes, Unknown kit"),
+            ),
+            trainingRows(
+                bren.copy(
+                    training = SheetTraining(
+                        weapons = listOf("simple", "long-hook"),
+                        tools = listOf("brush-set", "unknown-kit"),
+                        names = mapOf("long-hook" to "Long Hook", "brush-set" to "Painter's Brushes"),
+                    ),
+                ),
+            ),
+        )
         assertEquals(emptyList<NamedList>(), trainingRows(bren.copy(training = SheetTraining())))
 
         assertEquals(emptyList<NamedList>(), defenceRows(bren))

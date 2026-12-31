@@ -253,6 +253,20 @@ class CharacterSheetTest {
     }
 
     @Test
+    fun trainingTakesTheRulesNamesWhenTheServiceGivesThem() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        fun read(names: String) = CharacterSheet.read(
+            CharacterAnswer.parse(
+                JsonObject(result + ("view" to JsonObject(view + ("training" to json("""{"armor":[],"weapons":[],"tools":["brush-set"],"names":$names}"""))))),
+                "bren-ashcroft",
+            ),
+        ).training
+        assertEquals(SheetTraining(tools = listOf("brush-set"), names = mapOf("brush-set" to "Painter's Brushes")), read("""{"brush-set":"Painter's Brushes"}"""))
+        assertThrows(HostFormatException::class.java) { read("""{"brush-set":4}""") }
+    }
+
+    @Test
     fun conditionOptionsComeFromTheCurrentRules() {
         assertEquals(15, bren.conditionOptions.size)
         assertEquals(ConditionOption("blinded", "Blinded", 1, true, placeholder), bren.conditionOptions.first())
