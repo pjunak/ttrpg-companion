@@ -65,18 +65,14 @@ data class RecordDetails(
     val mentionedIn: List<RecordRef>,
     /** A host media path for a location's own map, or null. */
     val localMap: String?,
-    /** A location's private notes, shown to the DM only; empty otherwise. */
-    val privateNotes: String = "",
 )
 
 /**
  * What a record's page shows besides its article, following the website's
  * record page (`factDefinitions` and `articleFacts` in the host's
- * `codex-record-page.ts`, the character profile for characters). [dm] is
- * whether the campaign was fetched for the DM, who also sees a location's
- * private notes.
+ * `codex-record-page.ts`, the character profile for characters).
  */
-fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false): RecordDetails? {
+fun CampaignDataset.details(page: CampaignPage, key: String): RecordDetails? {
     val record = record(page.collection, key) ?: return null
     val value = record.value
     val settings = settings
@@ -187,7 +183,6 @@ fun CampaignDataset.details(page: CampaignPage, key: String, dm: Boolean = false
         related = related,
         mentionedIn = mentionsOf(page, key),
         localMap = value.text("localMap").takeIf(::isMediaPath),
-        privateNotes = if (page == CampaignPage.LOCATIONS && dm) value.text("notes") else "",
     )
 }
 

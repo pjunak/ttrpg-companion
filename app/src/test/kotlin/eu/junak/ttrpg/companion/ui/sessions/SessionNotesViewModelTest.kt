@@ -101,13 +101,13 @@ class SessionNotesViewModelTest {
     }
 
     @Test
-    fun theDmsNotesStartHiddenUnlikeThePlayers() = runTest {
-        for ((role, visibility) in listOf("dm" to "dm", "player" to null)) {
+    fun theDmsNotesStartVisibleLikeThePlayers() = runTest {
+        for (role in listOf("dm", "player")) {
             val composer = composer(role)
             composer.setText("Met the mayor")
             send(composer)
             val value = Json.parseToJsonElement(f.host.commits.last()).jsonObject["mutations"]!!.jsonArray.single().jsonObject["value"]!!.jsonObject
-            assertEquals(visibility, value["visibility"]?.jsonPrimitive?.content)
+            assertNull(value["visibility"])
         }
     }
 

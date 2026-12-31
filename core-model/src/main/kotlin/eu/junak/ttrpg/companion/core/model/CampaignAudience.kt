@@ -6,13 +6,6 @@ import kotlinx.serialization.json.JsonPrimitive
 /** A record hidden from players as a whole; only a DM's campaign holds any. */
 val CampaignRecord.dmOnly: Boolean get() = value.text("visibility") == "dm"
 
-/**
- * Whether the DM's new entries start hidden (`campaign-preparation.ts` in the
- * host): they do unless the campaign's settings say otherwise.
- */
-val CampaignDataset.newEntriesHidden: Boolean
-    get() = record("settings", "preparation")?.value?.text("newEntries") != "public"
-
 /** What the DM can do about who sees a record. */
 enum class AudienceChange { REVEAL, HIDE, PARTY_STAYS_VISIBLE }
 

@@ -32,11 +32,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
-import com.mikepenz.markdown.m3.Markdown
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.ArticleLink
-import eu.junak.ttrpg.companion.core.model.CampaignMarkdown
 import eu.junak.ttrpg.companion.core.model.CampaignPage
 import eu.junak.ttrpg.companion.core.model.RecordRef
 import eu.junak.ttrpg.companion.core.model.Role
@@ -55,7 +52,6 @@ import eu.junak.ttrpg.companion.ui.components.readableWidth
 import eu.junak.ttrpg.companion.ui.components.relatedLabel
 import eu.junak.ttrpg.companion.ui.icons.UiIcon
 import eu.junak.ttrpg.companion.ui.sheet.SheetEntryViewModel
-import eu.junak.ttrpg.companion.ui.theme.ArticleTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 
 /**
@@ -86,7 +82,7 @@ fun RecordScreen(
     val baseUrl = site?.baseUrl.orEmpty()
     val dataset = state.dataset
     val dm = state.role == Role.DM
-    val details = remember(dataset, page, key, dm) { dataset?.details(page, key, dm) }
+    val details = remember(dataset, page, key) { dataset?.details(page, key) }
     val audience = remember(dataset, page, key, dm) { if (dm) dataset?.audienceChange(page, key) else null }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     LaunchedEffect(page, key, details != null) { if (details != null) viewModel.noteOpened(page, key) }
@@ -156,17 +152,6 @@ fun RecordScreen(
                     }
                     CompositionLocalProvider(LocalUriHandler provides links) {
                         Article(page, details, dataset, baseUrl)
-                        if (details.privateNotes.isNotEmpty()) {
-                            SectionHeader(stringResource(R.string.record_private_notes))
-                            ArticleTheme {
-                                Markdown(
-                                    content = remember(details.privateNotes, dataset, baseUrl) {
-                                        CampaignMarkdown.prepare(details.privateNotes, dataset, baseUrl)
-                                    },
-                                    imageTransformer = Coil3ImageTransformerImpl,
-                                )
-                            }
-                        }
                     }
                     if (details.theories.isNotEmpty()) {
                         SectionHeader(stringResource(R.string.record_theories))

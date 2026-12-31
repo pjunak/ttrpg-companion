@@ -10,11 +10,10 @@ import org.junit.Test
 
 class CampaignAudienceTest {
 
-    private fun dataset(preparation: String = "") = CampaignDataset.parse(
+    private fun dataset() = CampaignDataset.parse(
         Json.parseToJsonElement(
             """
             {"contractVersion": "campaign-data.v1", "collections": [
-              {"name": "settings", "materialized": true, "revision": 1, "records": [$preparation]},
               {"name": "characters", "materialized": true, "revision": 1, "records": [
                 {"key": "spy", "revision": 4, "value": {"name": "Spy", "visibility": "dm", "addon:x": 1}},
                 {"key": "mayor", "revision": 1, "value": {"name": "Mayor", "location": "lair"}},
@@ -57,12 +56,5 @@ class CampaignAudienceTest {
         assertEquals(listOf("spy"), campaign.records("characters").map { it.summary(CampaignPage.CHARACTERS) }.filter { it.dmOnly }.map { it.key })
         assertTrue(campaign.recordRef(CampaignPage.LOCATIONS, "lair")!!.dmOnly)
         assertFalse(campaign.recordRef(CampaignPage.CHARACTERS, "mayor")!!.dmOnly)
-    }
-
-    @Test
-    fun newEntriesStartHiddenUnlessTheCampaignSaysOtherwise() {
-        assertTrue(dataset().newEntriesHidden)
-        assertTrue(dataset("""{"key": "preparation", "revision": 1, "value": {"vault": "Notes"}}""").newEntriesHidden)
-        assertFalse(dataset("""{"key": "preparation", "revision": 1, "value": {"newEntries": "public"}}""").newEntriesHidden)
     }
 }

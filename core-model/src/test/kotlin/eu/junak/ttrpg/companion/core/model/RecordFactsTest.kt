@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * Record facts as the website's record page shows them: `factDefinitions`,
- * `articleFacts` and the location notes in the host's `codex-record-page.ts`,
+ * `articleFacts` in the host's `codex-record-page.ts`,
  * `investigationStatus` in `campaign-investigation.ts`, `articleOwner` in
  * `article-context.ts` and `#rankLabel` in `codex-character-profile.ts`.
  */
@@ -25,7 +25,7 @@ class RecordFactsTest {
                 {"key": "guard", "revision": 1, "value": {"name": "City guard", "rankChains": [{"id": "officers", "name": "Officers", "ranks": ["Captain"]}]}}
               ]},
               {"name": "locations", "materialized": true, "revision": 1, "records": [
-                {"key": "fort", "revision": 1, "value": {"name": "Fort", "notes": "The cellar hides the duke."}}
+                {"key": "fort", "revision": 1, "value": {"name": "Fort"}}
               ]},
               {"name": "mysteries", "materialized": true, "revision": 1, "records": [
                 {"key": "bell", "revision": 1, "value": {"name": "Bell",
@@ -112,11 +112,5 @@ class RecordFactsTest {
         assertEquals("Officers — Captain", rank("mira"))
         assertEquals("Recruit", rank("tom"))
         assertEquals("a chain the faction no longer has", "Scout", rank("ada"))
-    }
-
-    @Test
-    fun onlyTheDmSeesALocationsPrivateNotes() {
-        assertEquals("", campaign.details(CampaignPage.LOCATIONS, "fort")!!.privateNotes)
-        assertEquals("The cellar hides the duke.", campaign.details(CampaignPage.LOCATIONS, "fort", dm = true)!!.privateNotes)
     }
 }

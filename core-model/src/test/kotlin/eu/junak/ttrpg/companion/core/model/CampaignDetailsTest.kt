@@ -53,7 +53,9 @@ class CampaignDetailsTest {
                 {"name": "events", "materialized": true, "revision": 2, "records": [
                   {"key": "e1", "revision": 1, "value": {"name": "Brawl", "sitting": 3, "priority": "high", "characters": ["kael", "nobody"], "order": 2}},
                   {"key": "e2", "revision": 1, "value": {"name": "Arrival", "sitting": 3, "order": 1}},
-                  {"key": "e3", "revision": 1, "value": {"name": "Prologue", "sitting": 1}}
+                  {"key": "e3", "revision": 1, "value": {"name": "Prologue", "sitting": 1}},
+                  {"key": "e4", "revision": 1, "value": {"name": "Planned ambush", "sitting": 4, "visibility": "dm"}},
+                  {"key": "e5", "revision": 1, "value": {"name": "Secret deal", "sitting": 3, "visibility": "dm"}}
                 ]},
                 {"name": "companions", "materialized": true, "revision": 1, "records": [
                   {"key": "glorbo", "revision": 1, "value": {"name": "Glorbo", "ownerType": "party"}},

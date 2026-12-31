@@ -14,7 +14,6 @@ import eu.junak.ttrpg.companion.core.model.EventFields
 import eu.junak.ttrpg.companion.core.model.EventProblem
 import eu.junak.ttrpg.companion.core.model.HostJson
 import eu.junak.ttrpg.companion.core.model.Role
-import eu.junak.ttrpg.companion.core.model.newEntriesHidden
 import eu.junak.ttrpg.companion.core.model.newRecordKey
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignProblem
 import eu.junak.ttrpg.companion.core.network.campaign.CampaignRepository
@@ -91,7 +90,7 @@ class SessionNotesViewModel @Inject constructor(
     fun send() {
         val site = sites.site(route.siteId) ?: return
         val note = text
-        val fields = EventFields.note(note, route.number, campaigns.state(site).value.startsHidden())
+        val fields = EventFields.note(note, route.number)
         fields.problem?.let { _problem.value = SaveProblem.Invalid(it); return }
         val key = savedState.get<String>(KEY_PENDING)?.takeIf { savedState.get<String>(KEY_PENDING_TEXT) == note }
             ?: newRecordKey(fields.name, UUID.randomUUID().toString())
@@ -214,8 +213,8 @@ class EventEditorViewModel @Inject constructor(
         viewModelScope.launch { open() }
     }
 
-    /** A new event before anything is written in it. */
-    private fun blank() = EventFields(sitting = route.sitting, dmOnly = campaign.value.startsHidden())
+    /** A new event before anything is written in it; it records what happened, so it starts visible. */
+    private fun blank() = EventFields(sitting = route.sitting)
 
     /** Tries again to load the campaign after it could not be loaded. */
     fun retry() {
@@ -242,7 +241,7 @@ class EventEditorViewModel @Inject constructor(
         }
         remember(opening)
         initial = if (opening.creating) {
-            if (route.note.isBlank()) blank() else EventFields.note(route.note, route.sitting, blank().dmOnly)
+            if (route.note.isBlank()) blank() else EventFields.note(route.note, route.sitting)
         } else {
             EventFields.of(opening.value)
         }
@@ -386,9 +385,6 @@ class EventEditorViewModel @Inject constructor(
         const val LIST_SEPARATOR = "\u001F"
     }
 }
-
-/** Whether what this session creates starts hidden: the DM's setting; players' entries never do. */
-private fun CampaignState.startsHidden(): Boolean = role == Role.DM && dataset?.newEntriesHidden == true
 
 private fun EventSaveResult.problem(): SaveProblem = when (this) {
     is EventSaveResult.Conflict -> SaveProblem.Conflict(fields)

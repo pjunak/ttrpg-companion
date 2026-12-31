@@ -38,7 +38,8 @@ fun CampaignDataset.overview(recentLimit: Int = 8): CampaignOverview {
         val owner = it.value.text("ownerType")
         owner == "party" || (owner == "character" && it.value.text("ownerId") in partyKeys)
     }
-    val events = records(CampaignPage.EVENTS.collection)
+    // Events the DM prepared but has not revealed did not happen yet.
+    val events = records(CampaignPage.EVENTS.collection).filterNot { it.dmOnly }
     val lastSession = events.maxOfOrNull { it.value.positiveInt("sitting") ?: 0 }?.takeIf { it > 0 }
     val sessionEvents = if (lastSession == null) {
         emptyList()

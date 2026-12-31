@@ -114,15 +114,15 @@ data class EventFields(
          * description. A first line too long for a name stays whole in the
          * description under a shortened name.
          */
-        fun note(text: String, sitting: Int, dmOnly: Boolean = false): EventFields {
+        fun note(text: String, sitting: Int): EventFields {
             val trimmed = text.trim()
             val first = trimmed.lineSequence().first().trim()
             val rest = trimmed.substringAfter('\n', "").trim()
             return if (first.length <= NOTE_NAME_LENGTH) {
-                EventFields(name = first, description = rest, sitting = sitting, dmOnly = dmOnly)
+                EventFields(name = first, description = rest, sitting = sitting)
             } else {
                 val cut = first.take(NOTE_NAME_LENGTH).substringBeforeLast(' ').ifEmpty { first.take(NOTE_NAME_LENGTH) }
-                EventFields(name = "${cut.trimEnd()}…", description = trimmed, sitting = sitting, dmOnly = dmOnly)
+                EventFields(name = "${cut.trimEnd()}…", description = trimmed, sitting = sitting)
             }
         }
 
