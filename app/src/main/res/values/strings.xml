@@ -138,6 +138,7 @@
     <string name="page_events">Events</string>
     <string name="page_mysteries">Mysteries</string>
     <string name="page_factions">Factions</string>
+    <string name="page_creatures">Creatures</string>
     <string name="page_pantheon">Pantheon</string>
     <string name="page_artifacts">Artifacts</string>
     <string name="page_history">History</string>

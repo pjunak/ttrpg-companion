@@ -39,6 +39,9 @@ class RecordFactsTest {
               {"name": "artifacts", "materialized": true, "revision": 1, "records": [
                 {"key": "ring", "revision": 1, "value": {"name": "Ring", "ownerCharacterId": "mira", "locationId": "fort"}}
               ]},
+              {"name": "creatures", "materialized": true, "revision": 1, "records": [
+                {"key": "marsh-folk", "revision": 1, "value": {"name": "Marsh folk", "kind": "Fey", "locations": ["fort"]}}
+              ]},
               {"name": "historicalEvents", "materialized": true, "revision": 1, "records": [
                 {"key": "siege", "revision": 1, "value": {"name": "Siege", "characters": ["tom"], "locations": ["fort"]}}
               ]},
@@ -91,6 +94,12 @@ class RecordFactsTest {
             listOf(FactKind.HOLDER to "mira", FactKind.LOCATION to "fort"),
             facts(CampaignPage.ARTIFACTS, "ring").map { it.kind to it.link?.key },
         )
+    }
+
+    @Test
+    fun aCreatureShowsItsKindAndWhereItIsFound() {
+        assertEquals(listOf(FactKind.TYPE to "Fey"), facts(CampaignPage.CREATURES, "marsh-folk").map { it.kind to it.text })
+        assertEquals(mapOf(RelatedKind.LOCATIONS to listOf("fort")), related(CampaignPage.CREATURES, "marsh-folk"))
     }
 
     @Test

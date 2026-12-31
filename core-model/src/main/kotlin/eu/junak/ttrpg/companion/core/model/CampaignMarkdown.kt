@@ -5,22 +5,32 @@ package eu.junak.ttrpg.companion.core.model
  * records as `[[Name]]`, `[[Name|scope]]` or `[[Name|scope:key]]`. A link that
  * resolves becomes an ordinary Markdown link to the record's web address, which
  * the app opens natively; one that does not becomes plain text. Relative media
- * and page addresses become absolute under the site's base URL.
+ * and page addresses become absolute under the site's base URL. A rule entry
+ * shown whole (`![[Name|kind:id]]`) is left out: the app cannot ask whether the
+ * reader may see it, and its name alone could give away a hidden creature.
  */
 object CampaignMarkdown {
     private val wikiLink = Regex("""\[\[([^\]|\n]{1,200})(?:\|([^\]\n]{1,300}))?]]""")
+    internal val embeddedEntry = Regex("""(?m)^!\[\[[^\]|\n]{1,200}\|[^\]\n]{1,300}]][ \t]*$""")
     private val relativeTarget = Regex("""(]\()(/(?!/)[^)\s]*)""")
     private val markdownSpecial = Regex("""([\\\[\]*_`])""")
     private val recordAddress = Regex("""]\((/[^)\s]+)\)""")
 
     fun prepare(markdown: String, dataset: CampaignDataset, siteBaseUrl: String): String {
-        val linked = wikiLink.replace(markdown) { match ->
+        val linked = wikiLink.replace(withoutEmbeddedEntries(markdown, dataset)) { match ->
             val label = match.groupValues[1].trim()
             val target = resolve(label, match.groupValues[2].trim(), dataset)
             val text = markdownSpecial.replace(label, """\\$1""")
             if (target == null) text else "[$text](${target.first.recordPath(target.second)})"
         }
         return relativeTarget.replace(linked) { it.groupValues[1] + siteBaseUrl + it.groupValues[2] }
+    }
+
+    /** Rule entries shown whole go; a campaign record written the same way stays as its link. */
+    private fun withoutEmbeddedEntries(markdown: String, dataset: CampaignDataset): String = embeddedEntry.replace(markdown) { match ->
+        val link = match.value.trim().removePrefix("!")
+        val (label, hint) = wikiLink.matchEntire(link)!!.destructured
+        if (resolve(label.trim(), hint.trim(), dataset) == null) "" else link
     }
 
     /** The records [markdown] links to, as wiki links or record addresses, in order. */

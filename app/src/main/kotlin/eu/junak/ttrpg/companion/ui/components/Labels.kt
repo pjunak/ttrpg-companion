@@ -23,6 +23,7 @@ fun pageLabel(page: CampaignPage): String = stringResource(
         CampaignPage.EVENTS -> R.string.page_events
         CampaignPage.MYSTERIES -> R.string.page_mysteries
         CampaignPage.FACTIONS -> R.string.page_factions
+        CampaignPage.CREATURES -> R.string.page_creatures
         CampaignPage.PANTHEON -> R.string.page_pantheon
         CampaignPage.ARTIFACTS -> R.string.page_artifacts
         CampaignPage.HISTORY -> R.string.page_history
@@ -30,7 +31,7 @@ fun pageLabel(page: CampaignPage): String = stringResource(
     },
 )
 
-fun pageIconName(page: CampaignPage): String = page.id
+fun pageIconName(page: CampaignPage): String = if (page == CampaignPage.CREATURES) "monster" else page.id
 
 @Composable
 fun roleLabel(role: Role?): String = stringResource(

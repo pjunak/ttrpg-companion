@@ -69,6 +69,14 @@ class CampaignModelTest {
     }
 
     @Test
+    fun anEmbeddedRuleEntryLeavesNothingBehind() {
+        val markdown = "Lights at dusk.\n\n![[Clockwork Heron|monster:hb.clockwork-heron.clockwork-heron]]\n\nReeds."
+        assertEquals("Lights at dusk.\n\n\n\nReeds.", CampaignMarkdown.prepare(markdown, dataset, "https://aeltera.example"))
+        assertEquals("Lights at dusk. Reeds.", plainExcerpt(markdown))
+        assertEquals("[Ines](https://aeltera.example/characters/c2)", CampaignMarkdown.prepare("![[Ines|character]]", dataset, "https://aeltera.example"))
+    }
+
+    @Test
     fun accentsDoNotMatterInLinksAndSearch() {
         assertEquals(CampaignPage.CHARACTERS to "c2", CampaignMarkdown.resolve("Ines", "character", dataset))
         assertNull(CampaignMarkdown.resolve("Ines", "locations", dataset))

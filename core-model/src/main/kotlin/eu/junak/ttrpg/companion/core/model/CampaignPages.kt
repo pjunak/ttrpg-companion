@@ -30,6 +30,7 @@ enum class CampaignPage(
     EVENTS("events", "events", listOf("date", "short"), listOf("short", "description"), listOf("short", "description")),
     MYSTERIES("mysteries", "mysteries", emptyList(), listOf("description"), listOf("description", "questions")),
     FACTIONS("factions", "factions", emptyList(), listOf("description"), listOf("description")),
+    CREATURES("creatures", "creatures", listOf("kind"), listOf("description"), listOf("description")),
     PANTHEON("pantheon", "pantheon", listOf("domain", "title"), listOf("description"), listOf("description")),
     ARTIFACTS("artifacts", "artifacts", emptyList(), listOf("description"), listOf("description")),
     HISTORY("history", "historicalEvents", listOf("start", "end"), listOf("summary", "body"), listOf("summary", "body")),
@@ -174,6 +175,7 @@ private fun encodePathSegment(value: String): String =
 /** A one-line excerpt with Markdown syntax and wiki-link brackets removed. */
 internal fun plainExcerpt(markdown: String, limit: Int = 160): String {
     val text = markdown
+        .replace(CampaignMarkdown.embeddedEntry, "")
         .replace(Regex("""\[\[([^\]|\n]+)(?:\|[^\]\n]*)?]]"""), "$1")
         .replace(Regex("""!?\[([^\]]*)]\([^)]*\)"""), "$1")
         .replace(Regex("""[*_`>#~]+"""), "")

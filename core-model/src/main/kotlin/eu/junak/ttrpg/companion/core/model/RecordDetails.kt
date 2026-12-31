@@ -142,6 +142,10 @@ fun CampaignDataset.details(page: CampaignPage, key: String): RecordDetails? {
             group(RelatedKind.RELATED_MYSTERIES, (references(CampaignPage.MYSTERIES, "related") + naming).distinct())
         }
         CampaignPage.FACTIONS -> Unit
+        CampaignPage.CREATURES -> {
+            fact(FactKind.TYPE, "kind")
+            group(RelatedKind.LOCATIONS, references(CampaignPage.LOCATIONS, "locations"))
+        }
         CampaignPage.ARTIFACTS -> {
             link(FactKind.HOLDER, CampaignPage.CHARACTERS, "ownerCharacterId")
             link(FactKind.LOCATION, CampaignPage.LOCATIONS, "locationId")
