@@ -19,7 +19,12 @@ if (!fs.existsSync(path.join(iconsDir, "types.ts"))) {
 }
 
 // The packs import their emblems as Vite asset URLs; the generator copies the files instead.
+// They name their shared shapes by the built file, which Node resolves to the source.
 registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const source = specifier.startsWith(".") ? specifier.replace(/\.js$/, ".ts") : specifier;
+    return nextResolve(source, context);
+  },
   load(url, context, nextLoad) {
     if (url.endsWith(".webp")) return { format: "module", shortCircuit: true, source: 'export default "";' };
     return nextLoad(url, context);

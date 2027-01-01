@@ -67,6 +67,8 @@ val ALL_UI_ICON_NAMES: Set<String> = setOf(
     "shield", "shield-filled", "blades", "dagger", "bow", "fortress", "scales", "flame",
     "moon", "sun", "star", "star-filled", "dragon", "wolf", "bird", "rose", "tree", "anchor",
     "gem", "coin", "mask", "anvil", "orb", "chains", "cross", "frost",
+    "axe", "hammer", "gauntlet", "harp", "feather", "snake", "spider", "horse", "ship",
+    "mountain", "wave",
 )
 
 /** Every bundled map marker ID supported by `ttrpg-codex` and `codex-icon-pack.v1`. */

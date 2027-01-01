@@ -87,9 +87,12 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "party" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3 5 5.6v5.7c0 4.6 3 8 7 9.7 4-1.7 7-5.1 7-9.7V5.6L12 3Z"),
-            VectorShape.Line(12f, 3.5f, 12f, 20.4f, opacity = 0.45f),
-            VectorShape.Path("M12 8.2 14.3 11 12 13.8 9.7 11 12 8.2Z", filled = true, opacity = 0.22f),
+            VectorShape.Circle(12f, 7f, 3f),
+            VectorShape.Path("M6.5 19.5v-1.3c0-3.1 2.4-5.4 5.5-5.4s5.5 2.3 5.5 5.4v1.3"),
+            VectorShape.Circle(4.9f, 9.8f, 2f),
+            VectorShape.Path("M1.8 18.2c0-2.2.8-3.8 2.5-4.6"),
+            VectorShape.Circle(19.1f, 9.8f, 2f),
+            VectorShape.Path("M22.2 18.2c0-2.2-.8-3.8-2.5-4.6"),
         ),
     ),
     "characters" to IconDef.Vector(
@@ -123,18 +126,18 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "factions" to IconDef.Vector(
         listOf(
-            VectorShape.Line(6.5f, 3f, 6.5f, 21f),
-            VectorShape.Path("M6.5 4.5h11.5l-2.4 4.2 2.4 4.3H6.5"),
-            VectorShape.Path("M11.2 7.2 12.6 8.7 11.2 10.2 9.8 8.7Z", filled = true, opacity = 0.28f),
+            VectorShape.Line(3.5f, 3.5f, 20.5f, 3.5f),
+            VectorShape.Path("M6.5 3.5v17.2L12 17l5.5 3.7V3.5"),
+            VectorShape.Circle(12f, 9.5f, 2.2f),
         ),
     ),
     "pantheon" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 2.5 14 9.5 21 12l-7 2.5L12 21.5 10 14.5 3 12l7-2.5L12 2.5Z"),
-            VectorShape.Line(6.4f, 6.4f, 8.6f, 8.6f, opacity = 0.55f),
-            VectorShape.Line(17.6f, 6.4f, 15.4f, 8.6f, opacity = 0.55f),
-            VectorShape.Line(6.4f, 17.6f, 8.6f, 15.4f, opacity = 0.55f),
-            VectorShape.Line(17.6f, 17.6f, 15.4f, 15.4f, opacity = 0.55f),
+            VectorShape.Path("M3 9.2 12 3.5l9 5.7H3Z"),
+            VectorShape.Line(6f, 12f, 6f, 17.5f),
+            VectorShape.Line(12f, 12f, 12f, 17.5f),
+            VectorShape.Line(18f, 12f, 18f, 17.5f),
+            VectorShape.Line(3.5f, 20.5f, 20.5f, 20.5f),
         ),
     ),
     "artifacts" to IconDef.Vector(
@@ -195,8 +198,11 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "dm" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 4.8 5.2 7.2v4.9c0 4.2 2.8 7.3 6.8 8.9 4-1.6 6.8-4.7 6.8-8.9V7.2L12 4.8Z"),
-            VectorShape.Path("M8.6 13.5 9.4 9.6 12 11.4l2.6-1.8.8 3.9H8.6Z"),
+            VectorShape.Polygon("12,2.5 20.2,7.2 20.2,16.8 12,21.5 3.8,16.8 3.8,7.2"),
+            VectorShape.Polygon("12,7.8 16.6,15.6 7.4,15.6"),
+            VectorShape.Line(12f, 2.5f, 12f, 7.8f),
+            VectorShape.Line(16.6f, 15.6f, 20.2f, 16.8f),
+            VectorShape.Line(7.4f, 15.6f, 3.8f, 16.8f),
         ),
     ),
     "settings" to IconDef.Vector(
@@ -215,16 +221,18 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "branding" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M3.2 12C6 7.4 8.9 5.5 12 5.5S18 7.4 20.8 12C18 16.6 15.1 18.5 12 18.5S6 16.6 3.2 12Z"),
-            VectorShape.Circle(12f, 12f, 3.2f),
-            VectorShape.Path("M12 9.6c.7 1.5.7 3.3 0 4.8-.7-1.5-.7-3.3 0-4.8Z", filled = true),
+            VectorShape.Path("M9.6 14c.7-2.3-1.2-3.5-1.2-6a3.6 3.6 0 0 1 7.2 0c0 2.5-1.9 3.7-1.2 6"),
+            VectorShape.Path("M6 14h12a1.5 1.5 0 0 1 1.5 1.5v2.3h-15v-2.3A1.5 1.5 0 0 1 6 14Z"),
+            VectorShape.Line(4.5f, 21.2f, 19.5f, 21.2f),
         ),
     ),
     "sidebar" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 8.5f),
-            VectorShape.Path("M15.8 8.2 13.6 13.6 8.2 15.8l2.2-5.4 5.4-2.2Z"),
-            VectorShape.Circle(12f, 12f, 0.8f, filled = true),
+            VectorShape.Rect(3f, 4.5f, 18f, 15f, rx = 1.5f),
+            VectorShape.Line(9.5f, 4.5f, 9.5f, 19.5f),
+            VectorShape.Line(5.7f, 8.5f, 6.9f, 8.5f),
+            VectorShape.Line(5.7f, 12f, 6.9f, 12f),
+            VectorShape.Line(5.7f, 15.5f, 6.9f, 15.5f),
         ),
     ),
     "sessions" to IconDef.Vector(
@@ -238,20 +246,16 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "recovery" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4 9.5h16v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-9Z"),
-            VectorShape.Path("M3.5 9.5C3.5 6.4 6 4.5 12 4.5s8.5 1.9 8.5 5"),
-            VectorShape.Path("M10 9.5v3.2a2 2 0 0 0 4 0V9.5"),
-            VectorShape.Line(7.5f, 4.9f, 7.5f, 20f, opacity = 0.4f),
-            VectorShape.Line(16.5f, 4.9f, 16.5f, 20f, opacity = 0.4f),
+            VectorShape.Path("M3.8 12a8.2 8.2 0 1 0 2.4-5.8L3.8 8.6"),
+            VectorShape.Path("M3.8 3.8v4.8h4.8"),
+            VectorShape.Path("M12 7.8V12.3l3.2 1.9"),
         ),
     ),
     "language" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4 18.5 8.2 6h1.6l4.2 12.5"),
-            VectorShape.Line(5.6f, 14.2f, 12.4f, 14.2f),
-            VectorShape.Path("M14.5 7.5h5.5"),
-            VectorShape.Path("M17.2 5v2.5c0 4.2-1.8 7.5-4.8 9.8"),
-            VectorShape.Path("M15.2 11.2c1.2 2.2 2.8 4.2 5 5.6", opacity = 0.7f),
+            VectorShape.Path("M4 3.5h16A1.5 1.5 0 0 1 21.5 5v11a1.5 1.5 0 0 1-1.5 1.5h-7.5L8 21.5v-4H4A1.5 1.5 0 0 1 2.5 16V5A1.5 1.5 0 0 1 4 3.5Z"),
+            VectorShape.Path("M8.8 14 12 6.8 15.2 14"),
+            VectorShape.Line(10f, 11.6f, 14f, 11.6f),
         ),
     ),
     "menu" to IconDef.Vector(
@@ -581,15 +585,19 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "class" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.5c-3.5 0-6 2.8-6 6.5 0 2.1.8 4 1.8 5.2L5 20.5h14l-2.8-5.3c1-1.2 1.8-3.1 1.8-5.2 0-3.7-2.5-6.5-6-6.5Z"),
-            VectorShape.Circle(12f, 10.2f, 2.3f),
-            VectorShape.Line(12f, 14.5f, 12f, 20.5f),
+            VectorShape.Path("M5 11a7 7 0 0 1 14 0v6.2L15.2 21H8.8L5 17.2V11Z"),
+            VectorShape.Path("M8 11.5h8"),
+            VectorShape.Line(12f, 11.5f, 12f, 17.5f),
+            VectorShape.Line(12f, 2f, 12f, 4f),
         ),
     ),
     "subclass" to IconDef.Vector(
         listOf(
-            VectorShape.Polygon("12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5"),
-            VectorShape.Circle(12f, 12f, 1.5f, filled = true),
+            VectorShape.Circle(6.5f, 5f, 2.2f),
+            VectorShape.Circle(17.5f, 5f, 2.2f),
+            VectorShape.Circle(12f, 19.2f, 2.2f),
+            VectorShape.Path("M6.5 7.2v1.3c0 2 1.3 3 3 3h5c1.7 0 3-1 3-3V7.2"),
+            VectorShape.Line(12f, 11.5f, 12f, 17f),
         ),
     ),
     "feature" to IconDef.Vector(
@@ -622,9 +630,12 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "spell" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3c.9 4.8 4.2 8.1 9 9-4.8.9-8.1 4.2-9 9-.9-4.8-4.2-8.1-9-9 4.8-.9 8.1-4.2 9-9Z"),
-            VectorShape.Circle(18.5f, 5.5f, 1f, filled = true),
-            VectorShape.Circle(5.5f, 18.5f, 0.9f, filled = true),
+            VectorShape.Line(3.5f, 20.5f, 12.8f, 11.2f),
+            VectorShape.Path("M16.5 2.8 17.8 6.2 21.2 7.5 17.8 8.8 16.5 12.2 15.2 8.8 11.8 7.5 15.2 6.2 16.5 2.8Z"),
+            VectorShape.Line(7f, 4f, 7f, 7f),
+            VectorShape.Line(5.5f, 5.5f, 8.5f, 5.5f),
+            VectorShape.Line(19f, 15.5f, 19f, 18.5f),
+            VectorShape.Line(17.5f, 17f, 20.5f, 17f),
         ),
     ),
     "armor" to IconDef.Vector(
@@ -637,25 +648,24 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "weapon" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 5l11 11M19 5 8 16"),
-            VectorShape.Path("M5 5h3.5M5 5v3.5M19 5h-3.5M19 5v3.5"),
-            VectorShape.Path("M14 18l4-4M10 18l-4-4M17.5 19.5 16 18M6.5 19.5 8 18"),
+            VectorShape.Path("M12 2.2 14 5v9.5h-4V5l2-2.8Z"),
+            VectorShape.Line(7f, 14.5f, 17f, 14.5f),
+            VectorShape.Line(12f, 14.5f, 12f, 19f),
+            VectorShape.Circle(12f, 20.4f, 1.3f),
         ),
     ),
     "gear" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M7 9a5 5 0 0 1 10 0v9.5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9Z"),
-            VectorShape.Path("M9.5 5.2V4a2.5 2.5 0 0 1 5 0v1.2"),
-            VectorShape.Path("M7 11.5h10"),
-            VectorShape.Rect(10.5f, 11.5f, 3f, 3f, rx = 0.6f),
+            VectorShape.Path("M5 11a7 7 0 0 1 14 0v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8Z"),
+            VectorShape.Path("M9 4.7V3.5A1.5 1.5 0 0 1 10.5 2h3A1.5 1.5 0 0 1 15 3.5v1.2"),
+            VectorShape.Path("M8.5 21v-5.5h7V21"),
+            VectorShape.Line(8.5f, 11f, 15.5f, 11f),
         ),
     ),
     "tool" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M7 4.5h8l2 2.5-2 2.5H7V4.5Z"),
-            VectorShape.Line(10.5f, 9.5f, 10.5f, 20f),
-            VectorShape.Path("M8.5 20h4"),
-            VectorShape.Path("M15.5 12.5 19.5 19.5"),
+            VectorShape.Polygon("8.5,7.5 13,3 21,11 16.5,15.5"),
+            VectorShape.Line(12.3f, 11.7f, 3.5f, 20.5f),
         ),
     ),
     "pack" to IconDef.Vector(
@@ -719,9 +729,10 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "speed" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5.5 7 11 12l-5.5 5"),
-            VectorShape.Path("M12.5 7 18 12l-5.5 5"),
-            VectorShape.Line(3.5f, 12f, 9.5f, 12f, opacity = 0.55f),
+            VectorShape.Path("M9 3h6.5v8.2c0 1.6 1 2.4 2.8 2.9 2.1.6 3.2 1.7 3.2 3.4v2H9V3Z"),
+            VectorShape.Line(3.5f, 7f, 6f, 7f),
+            VectorShape.Line(2f, 11.5f, 6f, 11.5f),
+            VectorShape.Line(3.5f, 16f, 6f, 16f),
         ),
     ),
     "abilities" to IconDef.Vector(
@@ -774,10 +785,12 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "bow" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M6 18C5 11.5 9.5 5.5 18 5"),
-            VectorShape.Line(6f, 18f, 18f, 5f, opacity = 0.5f),
-            VectorShape.Line(6f, 18f, 19.5f, 4.5f),
-            VectorShape.Path("M15.5 4.5h4v4"),
+            VectorShape.Path("M5.5 3C14.5 3.5 20.5 9.5 21 18.5"),
+            VectorShape.Line(5.5f, 3f, 21f, 18.5f),
+            VectorShape.Line(3.5f, 20.5f, 18.5f, 5.5f),
+            VectorShape.Path("M13.8 5.2h5v5"),
+            VectorShape.Line(3.5f, 16.8f, 3.5f, 20.5f),
+            VectorShape.Line(3.5f, 20.5f, 7.2f, 20.5f),
         ),
     ),
     "fortress" to IconDef.Vector(
@@ -832,9 +845,8 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "dragon" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M6 18c1.5-4.5 3-7.5 6-9.5L15 5l3 1-1.5 3 2.5 1.5-3.5 1.5c.8 2.2.2 5-2 7H6Z"),
-            VectorShape.Path("M11 8.5 8 5.5 9.5 10"),
-            VectorShape.Circle(14.5f, 8.2f, 0.7f, filled = true),
+            VectorShape.Path("M5.5 21c-1.2-4.3-.6-7.7 1.7-10.2L2.8 8.5 8 7.7 7 3l5.3 3.6c2.5-.1 4.5.6 6 2l2.9 2.6-.9 2-5.3.5 4.2 2-.8 1.9-4.6-.3c-2 .7-2.7 2.2-2.2 3.7"),
+            VectorShape.Circle(13f, 10f, 0.6f, filled = true),
         ),
     ),
     "wolf" to IconDef.Vector(
@@ -846,15 +858,16 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "bird" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 6c2 0 4 2 8.5 1.5-1.5 3.5-4.5 5-7 5.5L12 19l-1.5-6c-2.5-.5-5.5-2-7-5.5C8 8 10 6 12 6Z"),
+            VectorShape.Path("M2.5 5.5c4.3.2 7.2 2 8.7 5.2.9-3.9 3.3-6.7 7.3-8.2.3 3-.1 5.4-1.2 7.3l4.2 2-4.6 1.4c-1.2 3.7-4.2 5.6-8.9 5.6l-4 2.7 1-4.3c1.5-.4 2.6-1.2 3.3-2.3C5 13.3 3 10.2 2.5 5.5Z"),
         ),
     ),
     "rose" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 10f, 4.2f),
-            VectorShape.Path("M12 10c1.2-1.2 1.2-2.6 0-2.6s-2.2 1.2-2.2 2.4c0 1.8 1.5 2.7 3 2.2", opacity = 0.7f),
-            VectorShape.Line(12f, 14.2f, 12f, 20.5f),
-            VectorShape.Path("M12 17.5c-2.5 0-3.5-1.2-4-2.5 2 0 3.2.8 4 2.5Z"),
+            VectorShape.Circle(12f, 7.3f, 4.8f),
+            VectorShape.Path("M9.8 7.8c-.2-1.7.8-2.8 2.3-2.8 1.4 0 2.3.9 2.3 2.1 0 1.3-1 2.1-2.3 2.1"),
+            VectorShape.Line(12f, 12.1f, 12f, 21.5f),
+            VectorShape.Path("M12 17.5c.2-2.7 2-4.2 5.5-4.2-.1 2.9-1.9 4.3-5.5 4.2Z"),
+            VectorShape.Path("M12 20.3c-.2-2.5-1.9-3.8-5-3.8.1 2.6 1.8 3.9 5 3.8Z"),
         ),
     ),
     "tree" to IconDef.Vector(
@@ -895,9 +908,8 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "anvil" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M3.5 9.5h16.5l-1.5 4H7.5c-2.2 0-3.5-1.5-4-4Z"),
-            VectorShape.Path("M9 13.5 7.5 19h9L15 13.5"),
-            VectorShape.Line(5.5f, 19f, 18.5f, 19f),
+            VectorShape.Path("M8 6h12.5v1.8c-3.3.4-5.3 1.9-5.5 4.6.2 1.3 1 2.3 2.5 3V18H7.5v-2.6c1.5-.7 2.3-1.7 2.5-3C6.2 12.3 3.2 10.9 2.5 8H8V6Z"),
+            VectorShape.Line(5.5f, 20.8f, 19.5f, 20.8f),
         ),
     ),
     "orb" to IconDef.Vector(
@@ -909,8 +921,9 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "chains" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M7 10.5a3 3 0 0 1 3-3h2.5a3 3 0 0 1 0 6H10"),
-            VectorShape.Path("M17 13.5a3 3 0 0 1-3 3h-2.5a3 3 0 0 1 0-6H14"),
+            VectorShape.Rect(2f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Rect(13.4f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Line(8f, 12f, 16f, 12f),
         ),
     ),
     "cross" to IconDef.Vector(
@@ -920,10 +933,96 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
     ),
     "frost" to IconDef.Vector(
         listOf(
-            VectorShape.Line(12f, 3.5f, 12f, 20.5f),
-            VectorShape.Line(4.5f, 7.8f, 19.5f, 16.2f),
-            VectorShape.Line(19.5f, 7.8f, 4.5f, 16.2f),
-            VectorShape.Path("M9.8 5.8 12 7.6l2.2-1.8M9.8 18.2 12 16.4l2.2 1.8", opacity = 0.65f),
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Line(3.8f, 7.2f, 20.2f, 16.8f),
+            VectorShape.Line(20.2f, 7.2f, 3.8f, 16.8f),
+            VectorShape.Path("M9.5 4.5 12 7l2.5-2.5"),
+            VectorShape.Path("M9.5 19.5 12 17l2.5 2.5"),
+        ),
+    ),
+    "axe" to IconDef.Vector(
+        listOf(
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Path("M12 6c2.6 0 4.8-.9 7-2.8 1.7 3.7 1.7 7.3 0 11-2.2-1.9-4.4-2.8-7-2.8"),
+            VectorShape.Path("M12 6c-2.6 0-4.8-.9-7-2.8-1.7 3.7-1.7 7.3 0 11 2.2-1.9 4.4-2.8 7-2.8"),
+        ),
+    ),
+    "hammer" to IconDef.Vector(
+        listOf(
+            VectorShape.Rect(4f, 3.5f, 16f, 7.5f, rx = 1.5f),
+            VectorShape.Line(7.5f, 3.5f, 7.5f, 11f),
+            VectorShape.Line(16.5f, 3.5f, 16.5f, 11f),
+            VectorShape.Line(12f, 11f, 12f, 21.5f),
+        ),
+    ),
+    "gauntlet" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M8 15.5 5 11.6a1.5 1.5 0 0 1 2.4-1.8L8.5 11V4.8a1.5 1.5 0 0 1 3 0V3.5a1.5 1.5 0 0 1 3 0v1.3a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 2.5 1.1V12l-2 3.5H8Z"),
+            VectorShape.Line(11.5f, 4.8f, 11.5f, 8.5f),
+            VectorShape.Line(14.5f, 4.8f, 14.5f, 8.5f),
+            VectorShape.Line(17.5f, 6.8f, 17.5f, 8.5f),
+            VectorShape.Path("M8 15.5h10l2.5 6h-15L8 15.5Z"),
+            VectorShape.Line(7f, 18.5f, 19f, 18.5f),
+        ),
+    ),
+    "harp" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M6.5 21 5 5.5C8 2.8 10.8 6 13.8 5.5c2-.3 3.7-1.3 5.7-3C19.5 11.5 15 18 6.5 21Z"),
+            VectorShape.Line(8.8f, 5f, 8.8f, 20f),
+            VectorShape.Line(12f, 5.5f, 12f, 18.2f),
+            VectorShape.Line(15.2f, 5.2f, 15.2f, 15f),
+        ),
+    ),
+    "feather" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M20.5 3.5C13.5 3 8 6.2 6.6 12c-.5 2-.5 3.9 0 5.4 1.9.5 3.8.4 5.5-.2l-.8-2.4 3.4 1c1.3-.8 2.4-1.9 3.3-3.2l-2.2-1.4 3.3-.8c1.1-2.1 1.6-4.4 1.4-6.9Z"),
+            VectorShape.Line(3.5f, 20.5f, 13.5f, 10.5f),
+        ),
+    ),
+    "snake" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M14 7.5H8.5a2.9 2.9 0 0 0 0 5.8h6.8a3.2 3.2 0 0 1 0 6.4H3.5"),
+            VectorShape.Path("M14 7.5c0-1.7 1.3-2.7 3.1-2.7s3.1 1.2 3.1 2.7-1.3 2.7-3.1 2.7-3.1-1-3.1-2.7Z"),
+            VectorShape.Line(20.2f, 7.5f, 22.3f, 7.5f),
+        ),
+    ),
+    "spider" to IconDef.Vector(
+        listOf(
+            VectorShape.Circle(12f, 14.5f, 3.7f),
+            VectorShape.Circle(12f, 8.8f, 2f),
+            VectorShape.Path("M8.7 12.8 5 11 3.8 6"),
+            VectorShape.Path("M8.3 15 3 15.5"),
+            VectorShape.Path("M9.2 17 6 18.5 5 22"),
+            VectorShape.Path("M15.3 12.8 19 11l1.2-5"),
+            VectorShape.Path("M15.7 15l5.3.5"),
+            VectorShape.Path("M14.8 17l3.2 1.5 1 3.5"),
+        ),
+    ),
+    "horse" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M7 20.5h11c0-5.5-.5-10.7-3.5-14L14 3.5l-3 2-4.5 5 .7 3 2.3.5 2.5-1.5c-.5 3.5-4.3 4.5-5 8Z"),
+            VectorShape.Circle(12.3f, 8.2f, 0.6f, filled = true),
+        ),
+    ),
+    "ship" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 15.5h19L19 20.5H5L2.5 15.5Z"),
+            VectorShape.Line(12f, 2.5f, 12f, 15.5f),
+            VectorShape.Path("M12 3.5c4.2.6 6.5 3.8 6.8 9H12"),
+            VectorShape.Path("M12 6c-3.3 1-5.3 3.2-5.8 6.5H12"),
+        ),
+    ),
+    "mountain" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2 19.5 9.3 5.5l4.4 8 2.3-3.5 6 9.5H2Z"),
+            VectorShape.Path("M6.7 10.5 9.3 12.5 11.8 10.2"),
+        ),
+    ),
+    "wave" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 8c1.9 0 2.8-1.8 4.8-1.8S10.1 8 12 8s2.8-1.8 4.7-1.8S19.6 8 21.5 8"),
+            VectorShape.Path("M2.5 13c1.9 0 2.8-1.8 4.8-1.8S10.1 13 12 13s2.8-1.8 4.7-1.8S19.6 13 21.5 13"),
+            VectorShape.Path("M2.5 18c1.9 0 2.8-1.8 4.8-1.8S10.1 18 12 18s2.8-1.8 4.7-1.8S19.6 18 21.5 18"),
         ),
     ),
 )
@@ -931,19 +1030,19 @@ private fun medievalIcons(): Map<String, IconDef> = mapOf(
 private fun modernIcons(): Map<String, IconDef> = mapOf(
     "overview" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4 20h16"),
-            VectorShape.Path("M6 20V9h4v11"),
-            VectorShape.Path("M10 20V5h4v15"),
-            VectorShape.Path("M14 20v-8h4v8"),
-            VectorShape.Line(12f, 2.8f, 12f, 5f),
-            VectorShape.Line(12f, 9f, 12f, 11.5f, opacity = 0.55f),
-            VectorShape.Line(12f, 14f, 12f, 16.5f, opacity = 0.55f),
+            VectorShape.Path("M3 11.5 12 3.8l9 7.7"),
+            VectorShape.Path("M5.5 9.8V20.5h13V9.8"),
+            VectorShape.Path("M10 20.5v-5.8h4v5.8"),
         ),
     ),
     "party" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3 5.5 5.8v5.5c0 4.3 2.7 7.6 6.5 9.7 3.8-2.1 6.5-5.4 6.5-9.7V5.8L12 3Z"),
-            VectorShape.Path("M12 7.5 13.1 10.2 16 10.5 13.8 12.4 14.5 15.2 12 13.7 9.5 15.2 10.2 12.4 8 10.5 10.9 10.2 12 7.5Z", filled = true, opacity = 0.28f),
+            VectorShape.Circle(12f, 7f, 3f),
+            VectorShape.Path("M6.5 19.5v-1.3c0-3.1 2.4-5.4 5.5-5.4s5.5 2.3 5.5 5.4v1.3"),
+            VectorShape.Circle(4.9f, 9.8f, 2f),
+            VectorShape.Path("M1.8 18.2c0-2.2.8-3.8 2.5-4.6"),
+            VectorShape.Circle(19.1f, 9.8f, 2f),
+            VectorShape.Path("M22.2 18.2c0-2.2-.8-3.8-2.5-4.6"),
         ),
     ),
     "characters" to IconDef.Vector(
@@ -979,37 +1078,34 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "factions" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M7.5 3.5h9L20.5 7.5v9l-4 4h-9l-4-4v-9l4-4Z"),
-            VectorShape.Path("M9.5 8.5h5v7h-5Z", opacity = 0.45f),
-            VectorShape.Line(12f, 8.5f, 12f, 15.5f),
+            VectorShape.Line(3.5f, 3.5f, 20.5f, 3.5f),
+            VectorShape.Path("M6.5 3.5v17.2L12 17l5.5 3.7V3.5"),
+            VectorShape.Circle(12f, 9.5f, 2.2f),
         ),
     ),
     "pantheon" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 3.4f),
-            VectorShape.Line(12f, 3f, 12f, 6f),
-            VectorShape.Line(12f, 18f, 12f, 21f),
-            VectorShape.Line(3f, 12f, 6f, 12f),
-            VectorShape.Line(18f, 12f, 21f, 12f),
-            VectorShape.Line(5.6f, 5.6f, 7.8f, 7.8f, opacity = 0.65f),
-            VectorShape.Line(18.4f, 5.6f, 16.2f, 7.8f, opacity = 0.65f),
-            VectorShape.Line(5.6f, 18.4f, 7.8f, 16.2f, opacity = 0.65f),
-            VectorShape.Line(18.4f, 18.4f, 16.2f, 16.2f, opacity = 0.65f),
+            VectorShape.Path("M3 9.2 12 3.5l9 5.7H3Z"),
+            VectorShape.Line(6f, 12f, 6f, 17.5f),
+            VectorShape.Line(12f, 12f, 12f, 17.5f),
+            VectorShape.Line(18f, 12f, 18f, 17.5f),
+            VectorShape.Line(3.5f, 20.5f, 20.5f, 20.5f),
         ),
     ),
     "artifacts" to IconDef.Vector(
         listOf(
-            VectorShape.Rect(3.5f, 7.5f, 17f, 12f, rx = 1.8f),
-            VectorShape.Path("M8.5 7.5V5.6A1.6 1.6 0 0 1 10.1 4h3.8a1.6 1.6 0 0 1 1.6 1.6v1.9"),
-            VectorShape.Line(3.5f, 12.5f, 20.5f, 12.5f, opacity = 0.55f),
-            VectorShape.Rect(10.5f, 11.2f, 3f, 2.6f, rx = 0.5f, filled = true, opacity = 0.35f),
+            VectorShape.Path("M12 3.2 19.5 7.5v9L12 20.8 4.5 16.5v-9L12 3.2Z"),
+            VectorShape.Line(12f, 12f, 12f, 20.8f),
+            VectorShape.Line(12f, 12f, 19.5f, 7.5f),
+            VectorShape.Line(12f, 12f, 4.5f, 7.5f),
+            VectorShape.Circle(12f, 12f, 1.5f, filled = true, opacity = 0.4f),
         ),
     ),
     "history" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M3.5 6.5A1.5 1.5 0 0 1 5 5h4.2l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18V6.5Z"),
-            VectorShape.Line(7.5f, 12f, 16.5f, 12f, opacity = 0.6f),
-            VectorShape.Line(7.5f, 15.2f, 13.5f, 15.2f, opacity = 0.6f),
+            VectorShape.Rect(3f, 4f, 18f, 5f, rx = 1f),
+            VectorShape.Path("M4.8 9v10.5h14.4V9"),
+            VectorShape.Line(10f, 13f, 14f, 13f),
         ),
     ),
     "companions" to IconDef.Vector(
@@ -1059,9 +1155,11 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "dm" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.5 5 6.5v5.4c0 4.2 2.9 7.3 7 9.1 4.1-1.8 7-4.9 7-9.1V6.5L12 3.5Z"),
-            VectorShape.Path("M8.8 10.2 12 8.2l3.2 2"),
-            VectorShape.Path("M8.8 13.6 12 11.6l3.2 2"),
+            VectorShape.Polygon("12,2.5 20.2,7.2 20.2,16.8 12,21.5 3.8,16.8 3.8,7.2"),
+            VectorShape.Polygon("12,7.8 16.6,15.6 7.4,15.6"),
+            VectorShape.Line(12f, 2.5f, 12f, 7.8f),
+            VectorShape.Line(16.6f, 15.6f, 20.2f, 16.8f),
+            VectorShape.Line(7.4f, 15.6f, 3.8f, 16.8f),
         ),
     ),
     "settings" to IconDef.Vector(
@@ -1076,15 +1174,15 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "appearance" to IconDef.Vector(
         listOf(
-            VectorShape.Rect(4f, 4f, 16f, 16f, rx = 2f),
-            VectorShape.Path("M12 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6V4Z", filled = true, opacity = 0.24f),
-            VectorShape.Line(12f, 4f, 12f, 20f),
+            VectorShape.Circle(12f, 12f, 8.5f),
+            VectorShape.Path("M12 3.5a8.5 8.5 0 0 1 0 17v-17Z", filled = true, opacity = 0.4f),
         ),
     ),
     "branding" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.5 20.5 12 12 20.5 3.5 12 12 3.5Z"),
-            VectorShape.Path("M12 7.5 16.5 12 12 16.5 7.5 12 12 7.5Z", filled = true, opacity = 0.25f),
+            VectorShape.Path("M9.6 14c.7-2.3-1.2-3.5-1.2-6a3.6 3.6 0 0 1 7.2 0c0 2.5-1.9 3.7-1.2 6"),
+            VectorShape.Path("M6 14h12a1.5 1.5 0 0 1 1.5 1.5v2.3h-15v-2.3A1.5 1.5 0 0 1 6 14Z"),
+            VectorShape.Line(4.5f, 21.2f, 19.5f, 21.2f),
         ),
     ),
     "sidebar" to IconDef.Vector(
@@ -1116,12 +1214,9 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "language" to IconDef.Vector(
         listOf(
-            VectorShape.Rect(3.5f, 4.5f, 10.5f, 9.5f, rx = 1.5f),
-            VectorShape.Path("M6.5 11.5 8.8 6.8l2.3 4.7"),
-            VectorShape.Line(7.2f, 10.2f, 10.4f, 10.2f),
-            VectorShape.Path("M14 10h4.5a1.5 1.5 0 0 1 1.5 1.5v6.5a1.5 1.5 0 0 1-1.5 1.5H10.5A1.5 1.5 0 0 1 9 18v-4"),
-            VectorShape.Line(13.5f, 13.5f, 17.5f, 13.5f, opacity = 0.7f),
-            VectorShape.Line(15.5f, 12f, 15.5f, 17f, opacity = 0.7f),
+            VectorShape.Path("M4 3.5h16A1.5 1.5 0 0 1 21.5 5v11a1.5 1.5 0 0 1-1.5 1.5h-7.5L8 21.5v-4H4A1.5 1.5 0 0 1 2.5 16V5A1.5 1.5 0 0 1 4 3.5Z"),
+            VectorShape.Path("M8.8 14 12 6.8 15.2 14"),
+            VectorShape.Line(10f, 11.6f, 14f, 11.6f),
         ),
     ),
     "menu" to IconDef.Vector(
@@ -1240,9 +1335,8 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "crown" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 10.5 12 5.5l7 5"),
-            VectorShape.Path("M5 15 12 10l7 5"),
-            VectorShape.Path("M5 19.5 12 14.5l7 5"),
+            VectorShape.Path("M5 17 3 7l5.2 4L12 4.5 15.8 11 21 7l-2 10H5Z"),
+            VectorShape.Line(5f, 20.5f, 19f, 20.5f),
         ),
     ),
     "heart" to IconDef.Vector(
@@ -1459,9 +1553,11 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "subclass" to IconDef.Vector(
         listOf(
-            VectorShape.Polygon("12 3 19.5 12 12 21 4.5 12"),
-            VectorShape.Path("M8.8 11 12 8.5 15.2 11"),
-            VectorShape.Path("M8.8 14.5 12 12 15.2 14.5"),
+            VectorShape.Circle(6.5f, 5f, 2.2f),
+            VectorShape.Circle(17.5f, 5f, 2.2f),
+            VectorShape.Circle(12f, 19.2f, 2.2f),
+            VectorShape.Path("M6.5 7.2v1.3c0 2 1.3 3 3 3h5c1.7 0 3-1 3-3V7.2"),
+            VectorShape.Line(12f, 11.5f, 12f, 17f),
         ),
     ),
     "feature" to IconDef.Vector(
@@ -1495,8 +1591,12 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "spell" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 7.5f),
-            VectorShape.Polygon("12 4.5 14.2 9.8 19.5 12 14.2 14.2 12 19.5 9.8 14.2 4.5 12 9.8 9.8"),
+            VectorShape.Line(3.5f, 20.5f, 12.8f, 11.2f),
+            VectorShape.Path("M16.5 2.8 17.8 6.2 21.2 7.5 17.8 8.8 16.5 12.2 15.2 8.8 11.8 7.5 15.2 6.2 16.5 2.8Z"),
+            VectorShape.Line(7f, 4f, 7f, 7f),
+            VectorShape.Line(5.5f, 5.5f, 8.5f, 5.5f),
+            VectorShape.Line(19f, 15.5f, 19f, 18.5f),
+            VectorShape.Line(17.5f, 17f, 20.5f, 17f),
         ),
     ),
     "armor" to IconDef.Vector(
@@ -1561,9 +1661,11 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "monster" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 19.5c.8-4.5 2.8-7 4-8.5L7.5 6l4.5 2.5L16.5 6 15 11c1.2 1.5 3.2 4 4 8.5H5Z"),
-            VectorShape.Circle(10f, 12f, 0.85f, filled = true),
-            VectorShape.Circle(14f, 12f, 0.85f, filled = true),
+            VectorShape.Path("M7.5 8.5 5 4.5l4.2 1.8M16.5 8.5 19 4.5l-4.2 1.8"),
+            VectorShape.Path("M8 7.5 12 6l4 1.5 2.2 5.2-3 4.3L12 20l-3.2-3-3-4.3L8 7.5Z"),
+            VectorShape.Circle(10f, 11.2f, 0.8f, filled = true),
+            VectorShape.Circle(14f, 11.2f, 0.8f, filled = true),
+            VectorShape.Path("M10.5 15.5 12 16.8l1.5-1.3"),
         ),
     ),
     "rule" to IconDef.Vector(
@@ -1646,19 +1748,18 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "bow" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 7f),
-            VectorShape.Line(12f, 3f, 12f, 8f),
-            VectorShape.Line(12f, 16f, 12f, 21f),
-            VectorShape.Line(3f, 12f, 8f, 12f),
-            VectorShape.Line(16f, 12f, 21f, 12f),
+            VectorShape.Path("M5.5 3C14.5 3.5 20.5 9.5 21 18.5"),
+            VectorShape.Line(5.5f, 3f, 21f, 18.5f),
+            VectorShape.Line(3.5f, 20.5f, 18.5f, 5.5f),
+            VectorShape.Path("M13.8 5.2h5v5"),
+            VectorShape.Line(3.5f, 16.8f, 3.5f, 20.5f),
+            VectorShape.Line(3.5f, 20.5f, 7.2f, 20.5f),
         ),
     ),
     "fortress" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 20V11h3.5V7h7v4H19v9H5Z"),
-            VectorShape.Line(12f, 3.5f, 12f, 7f),
-            VectorShape.Line(10.5f, 10.5f, 13.5f, 10.5f, opacity = 0.6f),
-            VectorShape.Line(10.5f, 14f, 13.5f, 14f, opacity = 0.6f),
+            VectorShape.Path("M6.5 21V10.5L4.5 8.5v-5h3.3v2.2h2.6V3.5h3.2v2.2h2.6V3.5h3.3v5l-2 2V21h-11Z"),
+            VectorShape.Path("M10 21v-4.2a2 2 0 0 1 4 0V21"),
         ),
     ),
     "scales" to IconDef.Vector(
@@ -1671,8 +1772,7 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "flame" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.5c3 3.2 5.5 6 5.5 9.5a5.5 5.5 0 1 1-11 0c0-3.5 2.5-6.3 5.5-9.5Z"),
-            VectorShape.Line(12f, 11f, 12f, 16f, opacity = 0.6f),
+            VectorShape.Path("M12.5 2.5c.6 3.4 5.8 6 5.8 11.4A6.4 6.4 0 0 1 12 20.8a6.4 6.4 0 0 1-6.3-6.5c0-2.6 1.4-4.5 2.8-5.8.2 1.7.8 2.6 1.8 3.1C10 8 10.5 5 12.5 2.5Z"),
         ),
     ),
     "moon" to IconDef.Vector(
@@ -1705,9 +1805,8 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "dragon" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M16.5 6.5c-2.5-2-6.5-1.5-7.5 1.5-1 2.8 4.5 3.5 4.5 6.5 0 2.8-2.8 4.5-6 4"),
-            VectorShape.Circle(16.8f, 6.8f, 1f, filled = true),
-            VectorShape.Line(18.5f, 5.5f, 20f, 4.5f),
+            VectorShape.Path("M5.5 21c-1.2-4.3-.6-7.7 1.7-10.2L2.8 8.5 8 7.7 7 3l5.3 3.6c2.5-.1 4.5.6 6 2l2.9 2.6-.9 2-5.3.5 4.2 2-.8 1.9-4.6-.3c-2 .7-2.7 2.2-2.2 3.7"),
+            VectorShape.Circle(13f, 10f, 0.6f, filled = true),
         ),
     ),
     "wolf" to IconDef.Vector(
@@ -1718,23 +1817,23 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "bird" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M3.5 8.5h17l-2.5 3.5h-12L3.5 8.5Z"),
-            VectorShape.Path("M6.5 12h11l-2.2 3.2H8.7L6.5 12Z", opacity = 0.7f),
-            VectorShape.Path("M12 15.2 14 19h-4l2-3.8Z"),
+            VectorShape.Path("M2.5 5.5c4.3.2 7.2 2 8.7 5.2.9-3.9 3.3-6.7 7.3-8.2.3 3-.1 5.4-1.2 7.3l4.2 2-4.6 1.4c-1.2 3.7-4.2 5.6-8.9 5.6l-4 2.7 1-4.3c1.5-.4 2.6-1.2 3.3-2.3C5 13.3 3 10.2 2.5 5.5Z"),
         ),
     ),
     "rose" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 10f, 4.2f),
-            VectorShape.Line(12f, 14.2f, 12f, 20.2f),
-            VectorShape.Path("M12 17.5h4l-1.5-2"),
+            VectorShape.Circle(12f, 7.3f, 4.8f),
+            VectorShape.Path("M9.8 7.8c-.2-1.7.8-2.8 2.3-2.8 1.4 0 2.3.9 2.3 2.1 0 1.3-1 2.1-2.3 2.1"),
+            VectorShape.Line(12f, 12.1f, 12f, 21.5f),
+            VectorShape.Path("M12 17.5c.2-2.7 2-4.2 5.5-4.2-.1 2.9-1.9 4.3-5.5 4.2Z"),
+            VectorShape.Path("M12 20.3c-.2-2.5-1.9-3.8-5-3.8.1 2.6 1.8 3.9 5 3.8Z"),
         ),
     ),
     "tree" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 9.5f, 5.5f),
-            VectorShape.Line(12f, 15f, 12f, 20.5f),
-            VectorShape.Line(8.5f, 20.5f, 15.5f, 20.5f),
+            VectorShape.Path("M12 2.8a5 5 0 0 1 4.9 4.1A4.4 4.4 0 0 1 16 15.6H8a4.4 4.4 0 0 1-.9-8.7A5 5 0 0 1 12 2.8Z"),
+            VectorShape.Line(12f, 10f, 12f, 21.5f),
+            VectorShape.Line(12f, 14f, 14.5f, 11.5f),
         ),
     ),
     "anchor" to IconDef.Vector(
@@ -1767,7 +1866,8 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "anvil" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M15.5 4.5a4.2 4.2 0 0 0-3.8 6l-6.4 6.4a1.5 1.5 0 0 0 2.1 2.1l6.4-6.4a4.2 4.2 0 0 0 5.7-5.7l-2.4 2.4-2.4-2.4 2.4-2.4a4.2 4.2 0 0 0-1.6 0Z"),
+            VectorShape.Path("M8 6h12.5v1.8c-3.3.4-5.3 1.9-5.5 4.6.2 1.3 1 2.3 2.5 3V18H7.5v-2.6c1.5-.7 2.3-1.7 2.5-3C6.2 12.3 3.2 10.9 2.5 8H8V6Z"),
+            VectorShape.Line(5.5f, 20.8f, 19.5f, 20.8f),
         ),
     ),
     "orb" to IconDef.Vector(
@@ -1780,9 +1880,9 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "chains" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(8.2f, 14f, 3.8f),
-            VectorShape.Circle(15.8f, 14f, 3.8f),
-            VectorShape.Path("M9.5 10.4 12 8l2.5 2.4"),
+            VectorShape.Rect(2f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Rect(13.4f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Line(8f, 12f, 16f, 12f),
         ),
     ),
     "cross" to IconDef.Vector(
@@ -1792,9 +1892,96 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
     ),
     "frost" to IconDef.Vector(
         listOf(
-            VectorShape.Line(12f, 4f, 12f, 20f),
-            VectorShape.Line(5f, 8f, 19f, 16f),
-            VectorShape.Line(19f, 8f, 5f, 16f),
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Line(3.8f, 7.2f, 20.2f, 16.8f),
+            VectorShape.Line(20.2f, 7.2f, 3.8f, 16.8f),
+            VectorShape.Path("M9.5 4.5 12 7l2.5-2.5"),
+            VectorShape.Path("M9.5 19.5 12 17l2.5 2.5"),
+        ),
+    ),
+    "axe" to IconDef.Vector(
+        listOf(
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Path("M12 6c2.6 0 4.8-.9 7-2.8 1.7 3.7 1.7 7.3 0 11-2.2-1.9-4.4-2.8-7-2.8"),
+            VectorShape.Path("M12 6c-2.6 0-4.8-.9-7-2.8-1.7 3.7-1.7 7.3 0 11 2.2-1.9 4.4-2.8 7-2.8"),
+        ),
+    ),
+    "hammer" to IconDef.Vector(
+        listOf(
+            VectorShape.Rect(4f, 3.5f, 16f, 7.5f, rx = 1.5f),
+            VectorShape.Line(7.5f, 3.5f, 7.5f, 11f),
+            VectorShape.Line(16.5f, 3.5f, 16.5f, 11f),
+            VectorShape.Line(12f, 11f, 12f, 21.5f),
+        ),
+    ),
+    "gauntlet" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M8 15.5 5 11.6a1.5 1.5 0 0 1 2.4-1.8L8.5 11V4.8a1.5 1.5 0 0 1 3 0V3.5a1.5 1.5 0 0 1 3 0v1.3a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 2.5 1.1V12l-2 3.5H8Z"),
+            VectorShape.Line(11.5f, 4.8f, 11.5f, 8.5f),
+            VectorShape.Line(14.5f, 4.8f, 14.5f, 8.5f),
+            VectorShape.Line(17.5f, 6.8f, 17.5f, 8.5f),
+            VectorShape.Path("M8 15.5h10l2.5 6h-15L8 15.5Z"),
+            VectorShape.Line(7f, 18.5f, 19f, 18.5f),
+        ),
+    ),
+    "harp" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M6.5 21 5 5.5C8 2.8 10.8 6 13.8 5.5c2-.3 3.7-1.3 5.7-3C19.5 11.5 15 18 6.5 21Z"),
+            VectorShape.Line(8.8f, 5f, 8.8f, 20f),
+            VectorShape.Line(12f, 5.5f, 12f, 18.2f),
+            VectorShape.Line(15.2f, 5.2f, 15.2f, 15f),
+        ),
+    ),
+    "feather" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M20.5 3.5C13.5 3 8 6.2 6.6 12c-.5 2-.5 3.9 0 5.4 1.9.5 3.8.4 5.5-.2l-.8-2.4 3.4 1c1.3-.8 2.4-1.9 3.3-3.2l-2.2-1.4 3.3-.8c1.1-2.1 1.6-4.4 1.4-6.9Z"),
+            VectorShape.Line(3.5f, 20.5f, 13.5f, 10.5f),
+        ),
+    ),
+    "snake" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M14 7.5H8.5a2.9 2.9 0 0 0 0 5.8h6.8a3.2 3.2 0 0 1 0 6.4H3.5"),
+            VectorShape.Path("M14 7.5c0-1.7 1.3-2.7 3.1-2.7s3.1 1.2 3.1 2.7-1.3 2.7-3.1 2.7-3.1-1-3.1-2.7Z"),
+            VectorShape.Line(20.2f, 7.5f, 22.3f, 7.5f),
+        ),
+    ),
+    "spider" to IconDef.Vector(
+        listOf(
+            VectorShape.Circle(12f, 14.5f, 3.7f),
+            VectorShape.Circle(12f, 8.8f, 2f),
+            VectorShape.Path("M8.7 12.8 5 11 3.8 6"),
+            VectorShape.Path("M8.3 15 3 15.5"),
+            VectorShape.Path("M9.2 17 6 18.5 5 22"),
+            VectorShape.Path("M15.3 12.8 19 11l1.2-5"),
+            VectorShape.Path("M15.7 15l5.3.5"),
+            VectorShape.Path("M14.8 17l3.2 1.5 1 3.5"),
+        ),
+    ),
+    "horse" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M7 20.5h11c0-5.5-.5-10.7-3.5-14L14 3.5l-3 2-4.5 5 .7 3 2.3.5 2.5-1.5c-.5 3.5-4.3 4.5-5 8Z"),
+            VectorShape.Circle(12.3f, 8.2f, 0.6f, filled = true),
+        ),
+    ),
+    "ship" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 15.5h19L19 20.5H5L2.5 15.5Z"),
+            VectorShape.Line(12f, 2.5f, 12f, 15.5f),
+            VectorShape.Path("M12 3.5c4.2.6 6.5 3.8 6.8 9H12"),
+            VectorShape.Path("M12 6c-3.3 1-5.3 3.2-5.8 6.5H12"),
+        ),
+    ),
+    "mountain" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2 19.5 9.3 5.5l4.4 8 2.3-3.5 6 9.5H2Z"),
+            VectorShape.Path("M6.7 10.5 9.3 12.5 11.8 10.2"),
+        ),
+    ),
+    "wave" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 8c1.9 0 2.8-1.8 4.8-1.8S10.1 8 12 8s2.8-1.8 4.7-1.8S19.6 8 21.5 8"),
+            VectorShape.Path("M2.5 13c1.9 0 2.8-1.8 4.8-1.8S10.1 13 12 13s2.8-1.8 4.7-1.8S19.6 13 21.5 13"),
+            VectorShape.Path("M2.5 18c1.9 0 2.8-1.8 4.8-1.8S10.1 18 12 18s2.8-1.8 4.7-1.8S19.6 18 21.5 18"),
         ),
     ),
 )
@@ -1802,14 +1989,19 @@ private fun modernIcons(): Map<String, IconDef> = mapOf(
 private fun scifiIcons(): Map<String, IconDef> = mapOf(
     "overview" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3 19 19l-7-3.5L5 19l7-16Z"),
-            VectorShape.Line(12f, 8.5f, 12f, 15.5f, opacity = 0.55f),
+            VectorShape.Path("M3 11.5 12 3.8l9 7.7"),
+            VectorShape.Path("M5.5 9.8V20.5h13V9.8"),
+            VectorShape.Path("M10 20.5v-5.8h4v5.8"),
         ),
     ),
     "party" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 2.8 19.5 7v10L12 21.2 4.5 17V7L12 2.8Z"),
-            VectorShape.Path("M12 7.5 15.6 15.5 12 13.8 8.4 15.5 12 7.5Z", filled = true, opacity = 0.28f),
+            VectorShape.Circle(12f, 7f, 3f),
+            VectorShape.Path("M6.5 19.5v-1.3c0-3.1 2.4-5.4 5.5-5.4s5.5 2.3 5.5 5.4v1.3"),
+            VectorShape.Circle(4.9f, 9.8f, 2f),
+            VectorShape.Path("M1.8 18.2c0-2.2.8-3.8 2.5-4.6"),
+            VectorShape.Circle(19.1f, 9.8f, 2f),
+            VectorShape.Path("M22.2 18.2c0-2.2-.8-3.8-2.5-4.6"),
         ),
     ),
     "characters" to IconDef.Vector(
@@ -1841,15 +2033,18 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "factions" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.2 20 8.5v7L12 20.8 4 15.5v-7l8-5.3Z"),
-            VectorShape.Path("M8 10.2 12 7.8l4 2.4v3.6L12 16.2 8 13.8v-3.6Z", filled = true, opacity = 0.22f),
+            VectorShape.Line(3.5f, 3.5f, 20.5f, 3.5f),
+            VectorShape.Path("M6.5 3.5v17.2L12 17l5.5 3.7V3.5"),
+            VectorShape.Circle(12f, 9.5f, 2.2f),
         ),
     ),
     "pantheon" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 2.2f, filled = true),
-            VectorShape.Path("M4.5 12c0-2.8 3.4-5 7.5-5s7.5 2.2 7.5 5-3.4 5-7.5 5-7.5-2.2-7.5-5Z"),
-            VectorShape.Path("M12 4.5c2.8 0 5 3.4 5 7.5s-2.2 7.5-5 7.5-5-3.4-5-7.5 2.2-7.5 5-7.5Z", opacity = 0.6f),
+            VectorShape.Path("M3 9.2 12 3.5l9 5.7H3Z"),
+            VectorShape.Line(6f, 12f, 6f, 17.5f),
+            VectorShape.Line(12f, 12f, 12f, 17.5f),
+            VectorShape.Line(18f, 12f, 18f, 17.5f),
+            VectorShape.Line(3.5f, 20.5f, 20.5f, 20.5f),
         ),
     ),
     "artifacts" to IconDef.Vector(
@@ -1926,9 +2121,11 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "dm" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3 20 7.5v9L12 21 4 16.5v-9L12 3Z"),
-            VectorShape.Path("M8.5 13.5 12 8.2l3.5 5.3H8.5Z"),
-            VectorShape.Line(9.5f, 16f, 14.5f, 16f, opacity = 0.6f),
+            VectorShape.Polygon("12,2.5 20.2,7.2 20.2,16.8 12,21.5 3.8,16.8 3.8,7.2"),
+            VectorShape.Polygon("12,7.8 16.6,15.6 7.4,15.6"),
+            VectorShape.Line(12f, 2.5f, 12f, 7.8f),
+            VectorShape.Line(16.6f, 15.6f, 20.2f, 16.8f),
+            VectorShape.Line(7.4f, 15.6f, 3.8f, 16.8f),
         ),
     ),
     "settings" to IconDef.Vector(
@@ -1941,16 +2138,15 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "appearance" to IconDef.Vector(
         listOf(
-            VectorShape.Circle(12f, 12f, 8.2f),
-            VectorShape.Path("M12 4.5 18.5 16H5.5L12 4.5Z", filled = true, opacity = 0.22f),
+            VectorShape.Circle(12f, 12f, 8.5f),
+            VectorShape.Path("M12 3.5a8.5 8.5 0 0 1 0 17v-17Z", filled = true, opacity = 0.4f),
         ),
     ),
     "branding" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3 19.5 12 12 21 4.5 12 12 3Z"),
-            VectorShape.Circle(12f, 12f, 2.8f),
-            VectorShape.Line(3f, 12f, 6.5f, 12f, opacity = 0.55f),
-            VectorShape.Line(17.5f, 12f, 21f, 12f, opacity = 0.55f),
+            VectorShape.Path("M9.6 14c.7-2.3-1.2-3.5-1.2-6a3.6 3.6 0 0 1 7.2 0c0 2.5-1.9 3.7-1.2 6"),
+            VectorShape.Path("M6 14h12a1.5 1.5 0 0 1 1.5 1.5v2.3h-15v-2.3A1.5 1.5 0 0 1 6 14Z"),
+            VectorShape.Line(4.5f, 21.2f, 19.5f, 21.2f),
         ),
     ),
     "sidebar" to IconDef.Vector(
@@ -1983,11 +2179,9 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "language" to IconDef.Vector(
         listOf(
-            VectorShape.Polygon("12 3.5 19.5 7.8 19.5 16.2 12 20.5 4.5 16.2 4.5 7.8"),
-            VectorShape.Line(8f, 12f, 8f, 12f),
-            VectorShape.Line(10.5f, 9f, 10.5f, 15f),
-            VectorShape.Line(13.5f, 7.5f, 13.5f, 16.5f),
-            VectorShape.Line(16f, 10.5f, 16f, 13.5f),
+            VectorShape.Path("M4 3.5h16A1.5 1.5 0 0 1 21.5 5v11a1.5 1.5 0 0 1-1.5 1.5h-7.5L8 21.5v-4H4A1.5 1.5 0 0 1 2.5 16V5A1.5 1.5 0 0 1 4 3.5Z"),
+            VectorShape.Path("M8.8 14 12 6.8 15.2 14"),
+            VectorShape.Line(10f, 11.6f, 14f, 11.6f),
         ),
     ),
     "menu" to IconDef.Vector(
@@ -2103,8 +2297,8 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "crown" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4 16.5 12 6l8 10.5H4Z"),
-            VectorShape.Line(7.5f, 19.5f, 16.5f, 19.5f),
+            VectorShape.Path("M5 17 3 7l5.2 4L12 4.5 15.8 11 21 7l-2 10H5Z"),
+            VectorShape.Line(5f, 20.5f, 19f, 20.5f),
         ),
     ),
     "heart" to IconDef.Vector(
@@ -2315,10 +2509,11 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "subclass" to IconDef.Vector(
         listOf(
-            VectorShape.Polygon("12 3.5 19.5 12 12 20.5 4.5 12"),
-            VectorShape.Polygon("12 8 15.5 12 12 16 8.5 12", filled = true, opacity = 0.28f),
-            VectorShape.Line(3f, 12f, 4.5f, 12f),
-            VectorShape.Line(19.5f, 12f, 21f, 12f),
+            VectorShape.Circle(6.5f, 5f, 2.2f),
+            VectorShape.Circle(17.5f, 5f, 2.2f),
+            VectorShape.Circle(12f, 19.2f, 2.2f),
+            VectorShape.Path("M6.5 7.2v1.3c0 2 1.3 3 3 3h5c1.7 0 3-1 3-3V7.2"),
+            VectorShape.Line(12f, 11.5f, 12f, 17f),
         ),
     ),
     "feature" to IconDef.Vector(
@@ -2353,8 +2548,12 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "spell" to IconDef.Vector(
         listOf(
-            VectorShape.Polygon("12 2.8 14 10 21.2 12 14 14 12 21.2 10 14 2.8 12 10 10"),
-            VectorShape.Circle(12f, 12f, 4.5f, opacity = 0.5f),
+            VectorShape.Line(3.5f, 20.5f, 12.8f, 11.2f),
+            VectorShape.Path("M16.5 2.8 17.8 6.2 21.2 7.5 17.8 8.8 16.5 12.2 15.2 8.8 11.8 7.5 15.2 6.2 16.5 2.8Z"),
+            VectorShape.Line(7f, 4f, 7f, 7f),
+            VectorShape.Line(5.5f, 5.5f, 8.5f, 5.5f),
+            VectorShape.Line(19f, 15.5f, 19f, 18.5f),
+            VectorShape.Line(17.5f, 17f, 20.5f, 17f),
         ),
     ),
     "armor" to IconDef.Vector(
@@ -2380,10 +2579,8 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "tool" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M8 4.5h8l2.5 3-2.5 3H8l-2.5-3 2.5-3Z"),
-            VectorShape.Line(12f, 10.5f, 12f, 20f),
-            VectorShape.Line(9f, 15.5f, 15f, 15.5f),
-            VectorShape.Line(9.5f, 20f, 14.5f, 20f),
+            VectorShape.Path("M14.8 5.2a3.8 3.8 0 0 0-3.4 5.4l-5.8 5.8a1.4 1.4 0 0 0 2 2l5.8-5.8a3.8 3.8 0 0 0 5.2-5.2l-2 2-2-2 2-2a3.8 3.8 0 0 0-1.8-.2Z"),
+            VectorShape.Line(5.5f, 5.5f, 9.5f, 9.5f, opacity = 0.65f),
         ),
     ),
     "pack" to IconDef.Vector(
@@ -2504,17 +2701,18 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "bow" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4.5 12h15"),
-            VectorShape.Path("M14.5 7.5 19.5 12l-5 4.5"),
-            VectorShape.Path("M8 8.5 5 12l3 3.5", opacity = 0.55f),
+            VectorShape.Path("M5.5 3C14.5 3.5 20.5 9.5 21 18.5"),
+            VectorShape.Line(5.5f, 3f, 21f, 18.5f),
+            VectorShape.Line(3.5f, 20.5f, 18.5f, 5.5f),
+            VectorShape.Path("M13.8 5.2h5v5"),
+            VectorShape.Line(3.5f, 16.8f, 3.5f, 20.5f),
+            VectorShape.Line(3.5f, 20.5f, 7.2f, 20.5f),
         ),
     ),
     "fortress" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.5 18 7v10l-6 3.5L6 17V7l6-3.5Z"),
-            VectorShape.Line(3f, 12f, 6f, 12f),
-            VectorShape.Line(18f, 12f, 21f, 12f),
-            VectorShape.Circle(12f, 12f, 2.5f),
+            VectorShape.Path("M6.5 21V10.5L4.5 8.5v-5h3.3v2.2h2.6V3.5h3.2v2.2h2.6V3.5h3.3v5l-2 2V21h-11Z"),
+            VectorShape.Path("M10 21v-4.2a2 2 0 0 1 4 0V21"),
         ),
     ),
     "scales" to IconDef.Vector(
@@ -2527,8 +2725,7 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "flame" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.2 17.5 11.5 12 20.5 6.5 11.5 12 3.2Z"),
-            VectorShape.Circle(12f, 12f, 2.2f, filled = true, opacity = 0.35f),
+            VectorShape.Path("M12.5 2.5c.6 3.4 5.8 6 5.8 11.4A6.4 6.4 0 0 1 12 20.8a6.4 6.4 0 0 1-6.3-6.5c0-2.6 1.4-4.5 2.8-5.8.2 1.7.8 2.6 1.8 3.1C10 8 10.5 5 12.5 2.5Z"),
         ),
     ),
     "moon" to IconDef.Vector(
@@ -2555,8 +2752,8 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "dragon" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 17.5 9.5 8.5 15 5l4.5 2.5-3 3.5 2.5 2.5-5 1.5-2.5 4.5H5Z"),
-            VectorShape.Circle(14.5f, 8.2f, 0.8f, filled = true),
+            VectorShape.Path("M5.5 21c-1.2-4.3-.6-7.7 1.7-10.2L2.8 8.5 8 7.7 7 3l5.3 3.6c2.5-.1 4.5.6 6 2l2.9 2.6-.9 2-5.3.5 4.2 2-.8 1.9-4.6-.3c-2 .7-2.7 2.2-2.2 3.7"),
+            VectorShape.Circle(13f, 10f, 0.6f, filled = true),
         ),
     ),
     "wolf" to IconDef.Vector(
@@ -2568,24 +2765,22 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "bird" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 5 20.5 9.5 16.5 14 12 11.5 7.5 14 3.5 9.5 12 5Z"),
-            VectorShape.Path("M12 11.5 14.5 19 12 17 9.5 19 12 11.5Z"),
+            VectorShape.Path("M2.5 5.5c4.3.2 7.2 2 8.7 5.2.9-3.9 3.3-6.7 7.3-8.2.3 3-.1 5.4-1.2 7.3l4.2 2-4.6 1.4c-1.2 3.7-4.2 5.6-8.9 5.6l-4 2.7 1-4.3c1.5-.4 2.6-1.2 3.3-2.3C5 13.3 3 10.2 2.5 5.5Z"),
         ),
     ),
     "rose" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 5 16.5 7.6v5.2L12 15.4 7.5 12.8V7.6L12 5Z"),
-            VectorShape.Line(12f, 15.4f, 12f, 20.5f),
-            VectorShape.Line(12f, 18f, 16f, 16.5f),
+            VectorShape.Circle(12f, 7.3f, 4.8f),
+            VectorShape.Path("M9.8 7.8c-.2-1.7.8-2.8 2.3-2.8 1.4 0 2.3.9 2.3 2.1 0 1.3-1 2.1-2.3 2.1"),
+            VectorShape.Line(12f, 12.1f, 12f, 21.5f),
+            VectorShape.Path("M12 17.5c.2-2.7 2-4.2 5.5-4.2-.1 2.9-1.9 4.3-5.5 4.2Z"),
+            VectorShape.Path("M12 20.3c-.2-2.5-1.9-3.8-5-3.8.1 2.6 1.8 3.9 5 3.8Z"),
         ),
     ),
     "tree" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4.5 16.5a7.5 7.5 0 0 1 15 0H4.5Z"),
-            VectorShape.Line(12f, 11.5f, 12f, 16.5f),
-            VectorShape.Line(9.5f, 13.5f, 12f, 11.5f),
-            VectorShape.Line(14.5f, 13.5f, 12f, 11.5f),
-            VectorShape.Line(3.5f, 19.5f, 20.5f, 19.5f),
+            VectorShape.Path("M12 2.5 16.5 8.5H14.5L18 13H15.5L19.5 18H4.5L8.5 13H6L9.5 8.5H7.5L12 2.5Z"),
+            VectorShape.Line(12f, 18f, 12f, 21.5f),
         ),
     ),
     "anchor" to IconDef.Vector(
@@ -2619,10 +2814,8 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "anvil" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M4 8.5h16l-2 5.5H6L4 8.5Z"),
-            VectorShape.Line(9f, 14f, 7.5f, 19.5f),
-            VectorShape.Line(15f, 14f, 16.5f, 19.5f),
-            VectorShape.Line(5.5f, 19.5f, 18.5f, 19.5f),
+            VectorShape.Path("M8 6h12.5v1.8c-3.3.4-5.3 1.9-5.5 4.6.2 1.3 1 2.3 2.5 3V18H7.5v-2.6c1.5-.7 2.3-1.7 2.5-3C6.2 12.3 3.2 10.9 2.5 8H8V6Z"),
+            VectorShape.Line(5.5f, 20.8f, 19.5f, 20.8f),
         ),
     ),
     "orb" to IconDef.Vector(
@@ -2634,8 +2827,9 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "chains" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M5 9.5 8 6.5h4l2 2-3 3-2-2"),
-            VectorShape.Path("M19 14.5 16 17.5h-4l-2-2 3-3 2 2"),
+            VectorShape.Rect(2f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Rect(13.4f, 8.7f, 8.6f, 6.6f, rx = 3.3f),
+            VectorShape.Line(8f, 12f, 16f, 12f),
         ),
     ),
     "cross" to IconDef.Vector(
@@ -2645,8 +2839,96 @@ private fun scifiIcons(): Map<String, IconDef> = mapOf(
     ),
     "frost" to IconDef.Vector(
         listOf(
-            VectorShape.Path("M12 3.2 15.5 9 12 20.8 8.5 9 12 3.2Z"),
-            VectorShape.Line(5.5f, 9f, 18.5f, 9f, opacity = 0.65f),
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Line(3.8f, 7.2f, 20.2f, 16.8f),
+            VectorShape.Line(20.2f, 7.2f, 3.8f, 16.8f),
+            VectorShape.Path("M9.5 4.5 12 7l2.5-2.5"),
+            VectorShape.Path("M9.5 19.5 12 17l2.5 2.5"),
+        ),
+    ),
+    "axe" to IconDef.Vector(
+        listOf(
+            VectorShape.Line(12f, 2.5f, 12f, 21.5f),
+            VectorShape.Path("M12 6c2.6 0 4.8-.9 7-2.8 1.7 3.7 1.7 7.3 0 11-2.2-1.9-4.4-2.8-7-2.8"),
+            VectorShape.Path("M12 6c-2.6 0-4.8-.9-7-2.8-1.7 3.7-1.7 7.3 0 11 2.2-1.9 4.4-2.8 7-2.8"),
+        ),
+    ),
+    "hammer" to IconDef.Vector(
+        listOf(
+            VectorShape.Rect(4f, 3.5f, 16f, 7.5f, rx = 1.5f),
+            VectorShape.Line(7.5f, 3.5f, 7.5f, 11f),
+            VectorShape.Line(16.5f, 3.5f, 16.5f, 11f),
+            VectorShape.Line(12f, 11f, 12f, 21.5f),
+        ),
+    ),
+    "gauntlet" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M8 15.5 5 11.6a1.5 1.5 0 0 1 2.4-1.8L8.5 11V4.8a1.5 1.5 0 0 1 3 0V3.5a1.5 1.5 0 0 1 3 0v1.3a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 2.5 1.1V12l-2 3.5H8Z"),
+            VectorShape.Line(11.5f, 4.8f, 11.5f, 8.5f),
+            VectorShape.Line(14.5f, 4.8f, 14.5f, 8.5f),
+            VectorShape.Line(17.5f, 6.8f, 17.5f, 8.5f),
+            VectorShape.Path("M8 15.5h10l2.5 6h-15L8 15.5Z"),
+            VectorShape.Line(7f, 18.5f, 19f, 18.5f),
+        ),
+    ),
+    "harp" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M6.5 21 5 5.5C8 2.8 10.8 6 13.8 5.5c2-.3 3.7-1.3 5.7-3C19.5 11.5 15 18 6.5 21Z"),
+            VectorShape.Line(8.8f, 5f, 8.8f, 20f),
+            VectorShape.Line(12f, 5.5f, 12f, 18.2f),
+            VectorShape.Line(15.2f, 5.2f, 15.2f, 15f),
+        ),
+    ),
+    "feather" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M20.5 3.5C13.5 3 8 6.2 6.6 12c-.5 2-.5 3.9 0 5.4 1.9.5 3.8.4 5.5-.2l-.8-2.4 3.4 1c1.3-.8 2.4-1.9 3.3-3.2l-2.2-1.4 3.3-.8c1.1-2.1 1.6-4.4 1.4-6.9Z"),
+            VectorShape.Line(3.5f, 20.5f, 13.5f, 10.5f),
+        ),
+    ),
+    "snake" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M14 7.5H8.5a2.9 2.9 0 0 0 0 5.8h6.8a3.2 3.2 0 0 1 0 6.4H3.5"),
+            VectorShape.Path("M14 7.5c0-1.7 1.3-2.7 3.1-2.7s3.1 1.2 3.1 2.7-1.3 2.7-3.1 2.7-3.1-1-3.1-2.7Z"),
+            VectorShape.Line(20.2f, 7.5f, 22.3f, 7.5f),
+        ),
+    ),
+    "spider" to IconDef.Vector(
+        listOf(
+            VectorShape.Circle(12f, 14.5f, 3.7f),
+            VectorShape.Circle(12f, 8.8f, 2f),
+            VectorShape.Path("M8.7 12.8 5 11 3.8 6"),
+            VectorShape.Path("M8.3 15 3 15.5"),
+            VectorShape.Path("M9.2 17 6 18.5 5 22"),
+            VectorShape.Path("M15.3 12.8 19 11l1.2-5"),
+            VectorShape.Path("M15.7 15l5.3.5"),
+            VectorShape.Path("M14.8 17l3.2 1.5 1 3.5"),
+        ),
+    ),
+    "horse" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M7 20.5h11c0-5.5-.5-10.7-3.5-14L14 3.5l-3 2-4.5 5 .7 3 2.3.5 2.5-1.5c-.5 3.5-4.3 4.5-5 8Z"),
+            VectorShape.Circle(12.3f, 8.2f, 0.6f, filled = true),
+        ),
+    ),
+    "ship" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 15.5h19L19 20.5H5L2.5 15.5Z"),
+            VectorShape.Line(12f, 2.5f, 12f, 15.5f),
+            VectorShape.Path("M12 3.5c4.2.6 6.5 3.8 6.8 9H12"),
+            VectorShape.Path("M12 6c-3.3 1-5.3 3.2-5.8 6.5H12"),
+        ),
+    ),
+    "mountain" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2 19.5 9.3 5.5l4.4 8 2.3-3.5 6 9.5H2Z"),
+            VectorShape.Path("M6.7 10.5 9.3 12.5 11.8 10.2"),
+        ),
+    ),
+    "wave" to IconDef.Vector(
+        listOf(
+            VectorShape.Path("M2.5 8c1.9 0 2.8-1.8 4.8-1.8S10.1 8 12 8s2.8-1.8 4.7-1.8S19.6 8 21.5 8"),
+            VectorShape.Path("M2.5 13c1.9 0 2.8-1.8 4.8-1.8S10.1 13 12 13s2.8-1.8 4.7-1.8S19.6 13 21.5 13"),
+            VectorShape.Path("M2.5 18c1.9 0 2.8-1.8 4.8-1.8S10.1 18 12 18s2.8-1.8 4.7-1.8S19.6 18 21.5 18"),
         ),
     ),
 )
