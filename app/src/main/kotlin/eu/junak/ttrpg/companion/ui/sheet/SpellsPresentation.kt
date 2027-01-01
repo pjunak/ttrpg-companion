@@ -33,8 +33,14 @@ fun spellSections(spells: SheetSpells): List<SpellSection> {
 /** Whether the character has anything for the Spells tab to show. */
 fun hasSpells(spells: SheetSpells): Boolean = spells.casters.isNotEmpty() || spells.spells.isNotEmpty() || spells.slots.isNotEmpty()
 
-/** Free casts left of the spell, for the list's "free" tag; null when there are none. */
-fun freeCastsLeft(spell: CastableSpell): Int? = spell.options.filter { it.kind == CastKind.FREE }.sumOf { it.left ?: 0 }.takeIf { it > 0 }
+/**
+ * Free casts left of the spell, for the list's "free" tag; null when there are
+ * none. Options that spend the same charges count once, by the cheapest.
+ */
+fun freeCastsLeft(spell: CastableSpell): Int? = spell.options.filter { it.kind == CastKind.FREE }
+    .groupBy { it.slotKey }.values
+    .sumOf { same -> same.maxOf { (it.left ?: 0) / maxOf(1, it.cost ?: 1) } }
+    .takeIf { it > 0 }
 
 /** The option the cast sheet starts with: the only one that can be used, if there is just one. */
 fun preselectedOption(options: List<CastOption>): CastOption? = options.filter { it.available }.singleOrNull()

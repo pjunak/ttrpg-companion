@@ -229,10 +229,10 @@ fun attackDetail(attack: Attack, sheet: CharacterSheet, record: RulesRecord? = n
     )
 }
 
-/** When uses come back, a word per rest: "Short rest: 1", "Long rest: all". */
+/** When uses come back, a word per time: "Short rest: 1", "Long rest: all", "Dawn: 1d6+1". */
 fun rechargeWords(recharge: List<Recharge>): List<Word> = recharge.map {
     val amount = it.amount
-    val counted = amount?.toIntOrNull()
+    val counted = amount?.takeIf { it.firstOrNull()?.isDigit() == true }
     when (it.on) {
         "short" -> when {
             amount == "full" -> Word.Named(R.string.detail_recharge_short_all)
@@ -243,6 +243,11 @@ fun rechargeWords(recharge: List<Recharge>): List<Word> = recharge.map {
             amount == "full" -> Word.Named(R.string.detail_recharge_long_all)
             counted != null -> Word.Named(R.string.detail_recharge_long_some, listOf(counted))
             else -> Word.Named(R.string.sheet_long_rest)
+        }
+        "dawn" -> when {
+            amount == "full" -> Word.Named(R.string.detail_recharge_dawn_all)
+            counted != null -> Word.Named(R.string.detail_recharge_dawn_some, listOf(counted))
+            else -> Word.Named(R.string.detail_recharge_dawn)
         }
         else -> Word.Plain(readableId(it.on))
     }

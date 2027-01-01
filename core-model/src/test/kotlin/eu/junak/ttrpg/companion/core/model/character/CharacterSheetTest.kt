@@ -385,6 +385,31 @@ class CharacterSheetTest {
     }
 
     @Test
+    fun anItemsSpellNamesItsChargesLevelAndSaveDc() {
+        val result = Recordings.read("sheet-bren-load").result.jsonObject
+        val view = result.getValue("view").jsonObject
+        val entries = view.getValue("entries") as JsonArray
+        val more = JsonArray(
+            entries + listOf(
+                json("""{"id":"use:item:wand:charges","kind":"use","name":"Charges","use":{"resource":"pool","maximum":7,"left":5,"spent":2,"recharge":[{"on":"dawn","amount":{"roll":"1d6+1"}}],"source":{"type":"item","name":"Wand of Fireballs"}}}"""),
+                json("""{"id":"spell:fireball","kind":"spell","name":"Fireball","spell":{"level":3},"commands":[{"operation":"cast-granted-spell","key":"item:wand:fireball@5","slot":"item:wand:charges","way":"free","spends":"use:item:wand:charges","cost":3,"item":"Wand of Fireballs","castLevel":5,"saveDC":15,"available":true}]}"""),
+            ),
+        )
+        val changed = JsonObject(result + ("view" to JsonObject(view + ("entries" to more))))
+        val read = CharacterSheet.read(CharacterAnswer.parse(changed, "bren-ashcroft"))
+        assertEquals(listOf(Recharge("dawn", "1d6+1")), read.combat.limitedUses.last().recharge)
+        assertEquals(
+            listOf(
+                CastOption(
+                    CastKind.FREE, PlayChange.CastGrantedSpell("item:wand:fireball@5", "item:wand:charges"), "item:wand:charges", null, 5,
+                    item = "Wand of Fireballs", cost = 3, castLevel = 5, saveDc = 15,
+                ),
+            ),
+            read.spells.spells.last().options,
+        )
+    }
+
+    @Test
     fun absentPartsAreEmpty() {
         val result = Recordings.read("sheet-bren-load").result.jsonObject
         val view = result.getValue("view").jsonObject

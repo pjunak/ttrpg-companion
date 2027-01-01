@@ -196,7 +196,7 @@ class DetailPresentationTest {
         assertEquals(listOf(named(R.string.sheet_left, 2, 2)), detail.line)
         assertEquals(
             listOf(
-                DetailFact(R.string.detail_recharge, listOf(named(R.string.detail_recharge_short_some, 1), named(R.string.detail_recharge_long_all))),
+                DetailFact(R.string.detail_recharge, listOf(named(R.string.detail_recharge_short_some, "1"), named(R.string.detail_recharge_long_all))),
                 DetailFact(R.string.detail_source, listOf(plain("Paladin 5"))),
             ),
             detail.facts,
@@ -210,8 +210,12 @@ class DetailPresentationTest {
     @Test
     fun aRechargeIsWordedByItsRest() {
         assertEquals(
-            listOf(named(R.string.detail_recharge_short_all), named(R.string.sheet_long_rest), named(R.string.sheet_short_rest), plain("Dawn")),
-            rechargeWords(listOf(Recharge("short", "full"), Recharge("long", null), Recharge("short", "halfLevel"), Recharge("dawn", "full"))),
+            listOf(named(R.string.detail_recharge_short_all), named(R.string.sheet_long_rest), named(R.string.sheet_short_rest)),
+            rechargeWords(listOf(Recharge("short", "full"), Recharge("long", null), Recharge("short", "halfLevel"))),
+        )
+        assertEquals(
+            listOf(named(R.string.detail_recharge_dawn_all), named(R.string.detail_recharge_dawn_some, "1d6+1"), named(R.string.detail_recharge_dawn), plain("Dusk")),
+            rechargeWords(listOf(Recharge("dawn", "full"), Recharge("dawn", "1d6+1"), Recharge("dawn", null), Recharge("dusk", "full"))),
         )
     }
 

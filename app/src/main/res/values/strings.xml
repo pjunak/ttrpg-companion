@@ -391,6 +391,8 @@
     <string name="sheet_cast_ritual">As a ritual</string>
     <string name="sheet_cast_free">Free cast</string>
     <string name="sheet_cast_at_will">At will</string>
+    <string name="sheet_cast_save_dc">Save DC %1$d</string>
+    <string name="sheet_cast_cost">Cost: %1$d</string>
     <string name="sheet_left_short">Left: %1$d</string>
     <string name="sheet_cast_ends_concentration">Casting it ends your concentration on %1$s.</string>
     <string name="sheet_quick_use">Quick use</string>
@@ -480,9 +482,12 @@
     <string name="detail_duration">Duration</string>
     <string name="detail_recharge">Recharge</string>
     <string name="detail_recharge_short_all">Short rest: all</string>
-    <string name="detail_recharge_short_some">Short rest: %1$d</string>
+    <string name="detail_recharge_short_some">Short rest: %1$s</string>
     <string name="detail_recharge_long_all">Long rest: all</string>
-    <string name="detail_recharge_long_some">Long rest: %1$d</string>
+    <string name="detail_recharge_long_some">Long rest: %1$s</string>
+    <string name="detail_recharge_dawn">Dawn</string>
+    <string name="detail_recharge_dawn_all">Dawn: all</string>
+    <string name="detail_recharge_dawn_some">Dawn: %1$s</string>
     <string name="detail_source">Source</string>
     <string name="detail_spends">Spends</string>
     <string name="detail_switched_on">On</string>

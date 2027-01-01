@@ -48,6 +48,10 @@ class SpellsPresentationTest {
         val steed = spell("find-steed", level = 2, options = listOf(free, slot("find-steed", "slot-2", 2, 2)))
         assertEquals(1, freeCastsLeft(steed))
         assertNull("the free cast is spent", freeCastsLeft(steed.copy(options = listOf(free.copy(left = 0, available = false)))))
+        val wand = free.copy(slotKey = "item:wand:charges", left = 7)
+        val levels = listOf(wand.copy(cost = 1), wand.copy(cost = 2), wand.copy(cost = 3))
+        assertEquals("one wand's charges count once", 7, freeCastsLeft(steed.copy(options = levels)))
+        assertEquals(2, freeCastsLeft(steed.copy(options = listOf(wand.copy(cost = 3)))))
         assertNull("a slot is not a free cast", freeCastsLeft(spell("aid", options = listOf(slot("aid", "slot-2", 2, 2)))))
     }
 

@@ -392,6 +392,8 @@
     <string name="sheet_cast_ritual">Jako rituál</string>
     <string name="sheet_cast_free">Seslání zdarma</string>
     <string name="sheet_cast_at_will">Libovolně</string>
+    <string name="sheet_cast_save_dc">SO záchrany %1$d</string>
+    <string name="sheet_cast_cost">Cena: %1$d</string>
     <string name="sheet_left_short">Zbývá: %1$d</string>
     <string name="sheet_cast_ends_concentration">Seslání ukončí soustředění na kouzlo %1$s.</string>
     <string name="sheet_quick_use">Rychlé použití</string>
@@ -481,9 +483,12 @@
     <string name="detail_duration">Trvání</string>
     <string name="detail_recharge">Obnova</string>
     <string name="detail_recharge_short_all">Krátký odpočinek: vše</string>
-    <string name="detail_recharge_short_some">Krátký odpočinek: %1$d</string>
+    <string name="detail_recharge_short_some">Krátký odpočinek: %1$s</string>
     <string name="detail_recharge_long_all">Dlouhý odpočinek: vše</string>
-    <string name="detail_recharge_long_some">Dlouhý odpočinek: %1$d</string>
+    <string name="detail_recharge_long_some">Dlouhý odpočinek: %1$s</string>
+    <string name="detail_recharge_dawn">Úsvit</string>
+    <string name="detail_recharge_dawn_all">Úsvit: vše</string>
+    <string name="detail_recharge_dawn_some">Úsvit: %1$s</string>
     <string name="detail_source">Zdroj</string>
     <string name="detail_spends">Spotřebuje</string>
     <string name="detail_switched_on">Zapnuto</string>

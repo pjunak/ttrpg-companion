@@ -217,12 +217,19 @@ private fun CastSheet(spell: CastableSpell, sheet: CharacterSheet, actions: Shee
 private fun optionTitle(option: CastOption): String {
     val slot = option.level?.let(::romanLevel) ?: option.slotKey.orEmpty()
     val title = when (option.kind) {
-        CastKind.FREE -> stringResource(R.string.sheet_cast_free)
+        CastKind.FREE -> option.item ?: stringResource(R.string.sheet_cast_free)
         CastKind.AT_WILL -> stringResource(R.string.sheet_cast_at_will)
         CastKind.NO_SLOT -> stringResource(R.string.sheet_cast_no_slot)
         CastKind.SLOT -> stringResource(R.string.sheet_cast_slot, slot)
         CastKind.PACT_SLOT -> stringResource(R.string.sheet_cast_pact, slot)
         CastKind.RITUAL -> stringResource(R.string.sheet_cast_ritual)
     }
-    return listOfNotNull(title, option.source).joinToString(" · ")
+    return listOfNotNull(
+        title,
+        option.source,
+        option.item?.takeIf { option.kind != CastKind.FREE },
+        option.castLevel?.let { stringResource(R.string.sheet_spell_level, romanLevel(it)) },
+        option.saveDc?.let { stringResource(R.string.sheet_cast_save_dc, it) },
+        option.cost?.takeIf { it > 1 }?.let { stringResource(R.string.sheet_cast_cost, it) },
+    ).joinToString(" · ")
 }

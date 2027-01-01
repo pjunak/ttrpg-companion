@@ -201,6 +201,7 @@ data class LimitedUse(
  * Uses come back on a rest ([on] is `short` or `long`): [amount] of them, or
  * all when it is `full`. An amount the rules work out another way is null.
  */
+/** When uses return and how many: a number, a roll such as "1d6+1", or "full". */
 data class Recharge(val on: String, val amount: String?)
 
 /**
@@ -284,7 +285,8 @@ enum class CastKind { FREE, AT_WILL, NO_SLOT, SLOT, PACT_SLOT, RITUAL }
  * One way to cast a spell now, as the service lists it. [left] is what remains
  * of what it spends (null when it spends nothing); [level] and [slotKey] name
  * a slot; [source] names the class when several classes can cast the spell;
- * [available] is whether it can be cast now.
+ * [available] is whether it can be cast now. A magic item's spell names its
+ * [item], how many charges it costs, and the level and save DC the item sets.
  */
 data class CastOption(
     val kind: CastKind,
@@ -294,6 +296,10 @@ data class CastOption(
     val left: Int? = null,
     val source: String? = null,
     val available: Boolean = true,
+    val item: String? = null,
+    val cost: Int? = null,
+    val castLevel: Int? = null,
+    val saveDc: Int? = null,
 )
 
 /**
@@ -604,7 +610,7 @@ private class ViewReader(private val view: Node, private val play: Node?) {
         val kind = use.requireString("resource")
         return LimitedUse(
             entry.key, entry.name, kind, ResourceKind.of(kind), use.requireInt("maximum"), use.requireInt("left"), use.int("spent") ?: 0,
-            recharge = use.objects("recharge").mapNotNull { r -> r.string("on")?.let { on -> Recharge(on, r.scalar("amount")) } },
+            recharge = use.objects("recharge").mapNotNull { r -> r.string("on")?.let { on -> Recharge(on, r.scalar("amount") ?: r.obj("amount")?.string("roll")) } },
             source = source(use.obj("source")),
             featureId = entry.link("feature"),
             record = entry.record,
@@ -691,7 +697,13 @@ private class ViewReader(private val view: Node, private val play: Node?) {
                 "cast-granted-spell" -> PlayChange.CastGrantedSpell(command.requireString("key"), slotKey)
                 else -> return@mapNotNull null
             }
-            CastOption(kind, change, slotKey.ifEmpty { null }, slot?.level, left, className(command), command.bool("available") ?: false)
+            CastOption(
+                kind, change, slotKey.ifEmpty { null }, slot?.level, left, className(command), command.bool("available") ?: false,
+                item = command.string("item")?.takeIf(String::isNotEmpty),
+                cost = command.int("cost"),
+                castLevel = command.int("castLevel"),
+                saveDc = command.int("saveDC"),
+            )
         }
         return CastableSpell(
             ref = entry.key,
