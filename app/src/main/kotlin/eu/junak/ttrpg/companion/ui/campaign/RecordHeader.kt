@@ -89,7 +89,7 @@ private fun Badge(label: String, color: Long?, icon: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(spacing.xs + spacing.xxs),
         ) {
-            if (icon.isEmpty()) StatusDot(tint) else UiIcon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(spacing.iconSmall))
+            if (icon.isEmpty()) StatusDot(tint) else UiIcon(icon, contentDescription = null, tint = tint, plain = true, modifier = Modifier.size(spacing.iconSmall))
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }

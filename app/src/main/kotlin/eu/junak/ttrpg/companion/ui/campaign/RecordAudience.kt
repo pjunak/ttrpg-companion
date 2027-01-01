@@ -70,7 +70,7 @@ internal fun AudienceButton(page: CampaignPage, key: String, change: AudienceCha
     val hidden = change == AudienceChange.REVEAL
     IconButton(onClick = { asking = true }, enabled = !saving) {
         UiIcon(
-            if (hidden) "dm" else "eye",
+            if (hidden) "eye-off" else "eye",
             contentDescription = stringResource(if (hidden) R.string.audience_hidden else R.string.audience_visible),
             tint = if (hidden) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -28,7 +28,6 @@ import eu.junak.ttrpg.companion.BuildConfig
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.ui.components.BackButton
 import eu.junak.ttrpg.companion.ui.components.readableWidth
-import eu.junak.ttrpg.companion.ui.icons.IconStylePreference
 import eu.junak.ttrpg.companion.ui.theme.LocalSpacing
 import eu.junak.ttrpg.companion.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.StateFlow
@@ -38,11 +37,8 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val preferences: AppPreferences) : ViewModel() {
     val themeMode: StateFlow<ThemeMode> = preferences.themeMode
-    val iconStyle: StateFlow<IconStylePreference> = preferences.iconStyle
 
     fun setThemeMode(mode: ThemeMode) = preferences.setThemeMode(mode)
-
-    fun setIconStyle(style: IconStylePreference) = preferences.setIconStyle(style)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -50,7 +46,6 @@ class SettingsViewModel @Inject constructor(private val preferences: AppPreferen
 fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val spacing = LocalSpacing.current
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val iconStyle by viewModel.iconStyle.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.settings_title)) }, navigationIcon = { BackButton(onBack) }) },
@@ -80,29 +75,6 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                     }
                 }
             }
-            Text(stringResource(R.string.icon_style_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = spacing.xs))
-            Text(stringResource(R.string.icon_style_text), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                IconStylePreference.entries.forEachIndexed { index, style ->
-                    SegmentedButton(
-                        selected = iconStyle == style,
-                        onClick = { viewModel.setIconStyle(style) },
-                        shape = SegmentedButtonDefaults.itemShape(index, IconStylePreference.entries.size),
-                    ) {
-                        Text(
-                            stringResource(
-                                when (style) {
-                                    IconStylePreference.SITE -> R.string.icon_style_site
-                                    IconStylePreference.MEDIEVAL -> R.string.icon_style_medieval
-                                    IconStylePreference.MODERN -> R.string.icon_style_modern
-                                    IconStylePreference.SCIFI -> R.string.icon_style_scifi
-                                },
-                            ),
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
             HorizontalDivider(Modifier.padding(vertical = spacing.sm))
             Text(stringResource(R.string.updates_title), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -113,6 +85,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
             HorizontalDivider(Modifier.padding(vertical = spacing.sm))
             Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.about_fonts), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.about_icons), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -50,8 +50,8 @@ data class CampaignSettings(
     /** A host media path for the site logo, or null. */
     val logo: String?,
     val theme: SiteTheme,
-    val iconStyle: String = BuiltInIconStyle.MEDIEVAL.wire,
-    val iconPacks: List<CustomIconPack> = emptyList(),
+    /** The site's own icon pack, or null for the built-in icons. */
+    val iconPack: CustomIconPack? = null,
     val languages: SiteLanguages?,
     val party: PartyIdentity,
     val characterStatuses: List<Choice>,
@@ -75,11 +75,7 @@ val CampaignDataset.settings: CampaignSettings
         fun obj(key: String): JsonObject = element(key) as? JsonObject ?: JsonObject(emptyMap())
         val branding = obj("branding")
         val appearance = obj("appearance")
-        val iconPacks = readStoredCustomIconPacks(element("iconPacks"))
-        val requestedIconStyle = appearance.text("iconStyle")
-        val iconStyle = requestedIconStyle.takeIf { style ->
-            BuiltInIconStyle.parseOrNull(style) != null || iconPacks.any { it.id == style }
-        } ?: BuiltInIconStyle.MEDIEVAL.wire
+        val iconStyle = appearance.text("iconStyle")
         val party = obj("playerParty")
         val partyBadge = storedIconName(party.text("badge")) ?: storedIconName(party.text("icon")) ?: DEFAULT_PARTY_ICON
         return CampaignSettings(
@@ -87,8 +83,7 @@ val CampaignDataset.settings: CampaignSettings
             brandingSubtitle = branding.line("subtitle", 300),
             logo = branding.text("logoUrl").takeIf(::isMediaPath),
             theme = SiteTheme.parse(appearance.text("theme")),
-            iconStyle = iconStyle,
-            iconPacks = iconPacks,
+            iconPack = readStoredCustomIconPacks(element("iconPacks")).firstOrNull { it.id == iconStyle },
             languages = parseLanguages(obj("language")),
             party = PartyIdentity(party.line("name", 200), partyBadge, parseColor(party.text("color"))),
             characterStatuses = choices(element("characterStatuses")),

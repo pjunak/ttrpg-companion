@@ -66,7 +66,6 @@ class CampaignIconsTest {
                             "id": "arcane-pack",
                             "name": "Arcane Pack",
                             "description": "Custom vectors and sprites",
-                            "extends": "scifi",
                             "sheets": {
                               "atlas": {"src": "$pixelPng", "columns": 2, "rows": 2, "pixelated": true}
                             },
@@ -99,11 +98,8 @@ class CampaignIconsTest {
             ),
         )
 
-        val settings = dataset.settings
-        assertEquals("arcane-pack", settings.iconStyle)
-        assertEquals(1, settings.iconPacks.size)
-        val pack = settings.iconPacks.single()
-        assertEquals(BuiltInIconStyle.SCIFI, pack.extends)
+        val pack = requireNotNull(dataset.settings.iconPack)
+        assertEquals("arcane-pack", pack.id)
         assertTrue(pack.icons["overview"] is IconDef.Vector)
         assertEquals(IconDef.Sprite("atlas", 1, 0), pack.icons["party"])
         assertEquals(IconDef.Image(pixelPng, pixelated = true), pack.icons["dragon"])
@@ -126,7 +122,7 @@ class CampaignIconsTest {
                 """.trimIndent(),
             ),
         )
-        assertEquals("medieval", fallbackDataset.settings.iconStyle)
+        assertNull(fallbackDataset.settings.iconPack)
     }
 
     @Test

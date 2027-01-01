@@ -16,10 +16,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.junak.ttrpg.companion.core.model.CampaignSettings
+import eu.junak.ttrpg.companion.core.model.IconTone
 import eu.junak.ttrpg.companion.core.model.SiteTheme
-import eu.junak.ttrpg.companion.ui.icons.IconStylePreference
 import eu.junak.ttrpg.companion.ui.icons.LocalIconPack
-import eu.junak.ttrpg.companion.ui.icons.LocalIconStylePreference
 import eu.junak.ttrpg.companion.ui.icons.resolveIconPack
 
 /**
@@ -274,6 +273,20 @@ private val LightMarks = MarkColors(bonus = Color(0xFF1F6A52), penalty = Color(0
 
 val LocalMarkColors = staticCompositionLocalOf { DarkMarks }
 
+/** The colour of what an icon stands for, the same as the website's `--icon-*` tokens. */
+internal fun IconTone.color(): Color = when (this) {
+    IconTone.PEOPLE -> Color(0xFFE09A4A)
+    IconTone.EARTH -> Color(0xFFB5713A)
+    IconTone.NATURE -> Color(0xFF5FA83A)
+    IconTone.GOLD -> Color(0xFFD0A11F)
+    IconTone.MAGIC -> Color(0xFF8F63DC)
+    IconTone.DANGER -> Color(0xFFD8443A)
+    IconTone.WATER -> Color(0xFF2AA0BD)
+    IconTone.LORE -> Color(0xFFC08A45)
+    IconTone.STEEL -> Color(0xFF6D8FC0)
+    IconTone.FIRE -> Color(0xFFEE6F1E)
+}
+
 private val CompanionShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(6.dp),
@@ -301,7 +314,6 @@ fun CompanionTheme(
     siteTheme: SiteTheme = SiteTheme.CLASSIC,
     siteSettings: CampaignSettings? = null,
     mode: ThemeMode = LocalThemeMode.current,
-    iconStylePreference: IconStylePreference = LocalIconStylePreference.current,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -309,12 +321,9 @@ fun CompanionTheme(
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val iconPack = remember(iconStylePreference, siteSettings) {
-        resolveIconPack(iconStylePreference, siteSettings)
-    }
+    val iconPack = remember(siteSettings) { resolveIconPack(siteSettings) }
     CompositionLocalProvider(
         LocalThemeMode provides mode,
-        LocalIconStylePreference provides iconStylePreference,
         LocalIconPack provides iconPack,
         LocalVitalColors provides if (dark) DarkVitals else LightVitals,
         LocalMarkColors provides if (dark) DarkMarks else LightMarks,

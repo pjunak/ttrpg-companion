@@ -242,7 +242,7 @@ private fun SaveBadgeView(badge: SaveBadge) {
         horizontalArrangement = Arrangement.spacedBy(spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        UiIcon(icon, contentDescription = null, tint = color, modifier = Modifier.size(spacing.iconSmall))
+        UiIcon(icon, contentDescription = null, tint = color, plain = true, modifier = Modifier.size(spacing.iconSmall))
         Text(stringResource(text), style = MaterialTheme.typography.labelMedium, color = color)
     }
 }

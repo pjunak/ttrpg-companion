@@ -173,10 +173,12 @@ lint both.
   `assets/licenses`), as on the website.
 - Icons are the website's: `ui/icons` draws them by semantic name
   (`UiIcon`, `UiMapMarker`, `UiArt`, `StoredIcon` for `icon:<name>` values)
-  in the site's style or custom pack, or the style chosen in Settings.
+  with the site's custom pack laid over them. A subject's icon takes the
+  colour of its meaning (`IconTone`) unless the caller asks for `plain`.
   `core-model` `CampaignIcons.kt` mirrors the host's
   `frontend/src/ui/icons` (names, stored tokens, `codex-icon-pack.v1`
-  parsing). `IconPacks.kt` and `res/drawable-nodpi/art_*` are generated: run
+  parsing). `IconPacks.kt`, `res/drawable-nodpi/art_*` and the licence note
+  `assets/licenses/icons.md` are generated: run
   `node tools/generate-icon-packs.mjs ../ttrpg-codex` after the host's icons
   change. Do not add Material icons.
 - One OkHttp client and cookie jar serve REST, images and the event stream.

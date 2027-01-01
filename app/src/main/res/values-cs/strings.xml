@@ -148,16 +148,11 @@
     <string name="appearance_system">Systém</string>
     <string name="appearance_light">Světlý</string>
     <string name="appearance_dark">Tmavý</string>
-    <string name="icon_style_title">Styl ikon</string>
-    <string name="icon_style_text">Podle sady ikon webu, nebo jeden styl v celé aplikaci.</string>
-    <string name="icon_style_site">Web</string>
-    <string name="icon_style_medieval">Středověk</string>
-    <string name="icon_style_modern">Moderní</string>
-    <string name="icon_style_scifi">Sci-fi</string>
     <string name="updates_title">Aktualizace</string>
     <string name="update_pending">Je k dispozici aktualizace</string>
     <string name="about_title">O aplikaci</string>
     <string name="about_fonts">Nadpisy jsou v písmu Cinzel a články v písmu Lora, obě pod licencí SIL Open Font License 1.1.</string>
+    <string name="about_icons">Ikony jsou od autorů Lorc, Delapouite, Skoll, sbed a Carl Olsen z game-icons.net (CC BY 3.0, přebarvené) a z Phosphor Icons (MIT).</string>
     <string name="sessions_title">Sezení</string>
     <string name="sessions_new">Začít sezení %1$d</string>
     <string name="sessions_empty">Zatím žádná zapsaná sezení.</string>

@@ -14,7 +14,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import eu.junak.ttrpg.companion.core.network.site.SiteStore
 import eu.junak.ttrpg.companion.navigation.CompanionNavHost
-import eu.junak.ttrpg.companion.ui.icons.LocalIconStylePreference
 import eu.junak.ttrpg.companion.ui.theme.CompanionTheme
 import eu.junak.ttrpg.companion.ui.theme.LocalThemeMode
 import eu.junak.ttrpg.companion.ui.theme.ThemeMode
@@ -44,7 +43,6 @@ class MainActivity : ComponentActivity() {
         val initialSiteId = if (savedInstanceState == null) sites.lastOpenedId else null
         setContent {
             val mode by preferences.themeMode.collectAsStateWithLifecycle()
-            val iconStyle by preferences.iconStyle.collectAsStateWithLifecycle()
             val updatePending by updates.pending.collectAsStateWithLifecycle(initialValue = false)
             val dark = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -60,10 +58,7 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            CompositionLocalProvider(
-                LocalThemeMode provides mode,
-                LocalIconStylePreference provides iconStyle,
-            ) {
+            CompositionLocalProvider(LocalThemeMode provides mode) {
                 CompanionTheme {
                     CompanionNavHost(liveUpdates, initialSiteId, updatePending, baseUrlOf = { sites.site(it)?.baseUrl })
                 }

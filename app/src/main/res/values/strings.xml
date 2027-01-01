@@ -151,16 +151,11 @@
     <string name="appearance_system">System</string>
     <string name="appearance_light">Light</string>
     <string name="appearance_dark">Dark</string>
-    <string name="icon_style_title">Icon style</string>
-    <string name="icon_style_text">Follow each site’s icon pack, or choose one style across the app.</string>
-    <string name="icon_style_site">Site</string>
-    <string name="icon_style_medieval">Medieval</string>
-    <string name="icon_style_modern">Modern</string>
-    <string name="icon_style_scifi">Sci-Fi</string>
     <string name="updates_title">Updates</string>
     <string name="update_pending">Update available</string>
     <string name="about_title">About</string>
     <string name="about_fonts">Titles are set in Cinzel and articles in Lora, both under the SIL Open Font License 1.1.</string>
+    <string name="about_icons">Icons are by Lorc, Delapouite, Skoll, sbed and Carl Olsen from game-icons.net (CC BY 3.0, recoloured) and from Phosphor Icons (MIT).</string>
     <string name="sessions_title">Sessions</string>
     <string name="sessions_new">Start session %1$d</string>
     <string name="sessions_empty">No sessions noted yet.</string>

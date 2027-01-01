@@ -164,7 +164,7 @@ private fun CornerMark(icon: String, color: Color) {
         Modifier.size(spacing.iconMedium).background(colors.surfaceContainerLowest, CircleShape).border(spacing.hairline, color, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        UiIcon(icon, contentDescription = null, tint = color, modifier = Modifier.size(spacing.iconMedium * 0.65f))
+        UiIcon(icon, contentDescription = null, tint = color, plain = true, modifier = Modifier.size(spacing.iconMedium * 0.65f))
     }
 }
 
@@ -185,7 +185,7 @@ fun RecordName(name: String, dmOnly: Boolean, modifier: Modifier = Modifier, sty
 /** Marks what only the DM sees. */
 @Composable
 fun HiddenMark(modifier: Modifier = Modifier) = UiIcon(
-    "dm",
+    "eye-off",
     contentDescription = stringResource(R.string.event_dm_only),
     modifier = modifier.size(LocalSpacing.current.iconSmall),
     tint = MaterialTheme.colorScheme.tertiary,

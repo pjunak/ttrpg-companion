@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
@@ -34,84 +35,67 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import eu.junak.ttrpg.companion.core.model.BuiltInIconStyle
 import eu.junak.ttrpg.companion.core.model.CampaignSettings
 import eu.junak.ttrpg.companion.core.model.IconDef
 import eu.junak.ttrpg.companion.core.model.SpriteSheetDef
 import eu.junak.ttrpg.companion.core.model.UiArtSlot
 import eu.junak.ttrpg.companion.core.model.VectorShape
+import eu.junak.ttrpg.companion.ui.theme.color
 import kotlin.math.min
 import kotlin.math.roundToInt
-
-/** Whether the app uses each site's own icon style/pack or overrides it device-wide. */
-enum class IconStylePreference {
-    SITE,
-    MEDIEVAL,
-    MODERN,
-    SCIFI,
-}
-
-val LocalIconStylePreference = staticCompositionLocalOf { IconStylePreference.SITE }
 
 /** The active resolved icon pack for the current screen. */
 @Immutable
 data class ResolvedIconPack(
-    val id: String,
     val sheets: Map<String, SpriteSheetDef>,
     val icons: Map<String, IconDef>,
     val markers: Map<String, IconDef>,
     val customArt: Map<UiArtSlot, IconDef>,
-    val baseArtRes: Map<UiArtSlot, Int>,
 )
 
-fun resolveIconPack(preference: IconStylePreference, settings: CampaignSettings?): ResolvedIconPack {
-    when (preference) {
-        IconStylePreference.MEDIEVAL -> return builtInPack(BuiltInIconStyle.MEDIEVAL)
-        IconStylePreference.MODERN -> return builtInPack(BuiltInIconStyle.MODERN)
-        IconStylePreference.SCIFI -> return builtInPack(BuiltInIconStyle.SCIFI)
-        IconStylePreference.SITE -> Unit
-    }
-    val styleId = settings?.iconStyle.orEmpty()
-    val custom = settings?.iconPacks?.firstOrNull { it.id == styleId }
-    if (custom != null) {
-        val base = BuiltInIconPacks.of(custom.extends)
-        return ResolvedIconPack(
-            id = custom.id,
-            sheets = custom.sheets,
-            icons = base.icons + custom.icons,
-            markers = base.markers + custom.markers,
-            customArt = custom.art,
-            baseArtRes = base.artRes,
-        )
-    }
-    return builtInPack(BuiltInIconStyle.parseOrNull(styleId) ?: BuiltInIconStyle.MEDIEVAL)
-}
-
-private fun builtInPack(style: BuiltInIconStyle): ResolvedIconPack {
-    val data = BuiltInIconPacks.of(style)
-    return ResolvedIconPack(
-        id = style.wire,
-        sheets = emptyMap(),
-        icons = data.icons,
-        markers = data.markers,
-        customArt = emptyMap(),
-        baseArtRes = data.artRes,
+/** The built-in icons with the site's own pack, if it uses one, laid over them. */
+fun resolveIconPack(settings: CampaignSettings?): ResolvedIconPack {
+    val custom = settings?.iconPack ?: return builtInPack
+    return builtInPack.copy(
+        sheets = custom.sheets,
+        icons = builtInPack.icons + custom.icons,
+        markers = builtInPack.markers + custom.markers,
+        customArt = custom.art,
     )
 }
 
-val LocalIconPack = staticCompositionLocalOf { builtInPack(BuiltInIconStyle.MEDIEVAL) }
+private val builtInPack by lazy {
+    ResolvedIconPack(
+        sheets = emptyMap(),
+        icons = BuiltInIconPack.icons,
+        markers = BuiltInIconPack.markers,
+        customArt = emptyMap(),
+    )
+}
 
-/** Draws a semantic UI icon from the active built-in or custom icon pack. */
+val LocalIconPack = staticCompositionLocalOf { builtInPack }
+
+/** How far a subject's icon leans from the text colour towards its tone, as on the website. */
+private const val TONE_SHARE = 0.58f
+
+/**
+ * Draws a semantic UI icon from the active built-in or custom icon pack. A
+ * subject's icon leans from [tint] towards the colour of its meaning; [plain]
+ * keeps [tint] where that colour already says something, such as a status.
+ */
 @Composable
 fun UiIcon(
     name: String,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
+    plain: Boolean = false,
 ) {
     val pack = LocalIconPack.current
-    val def = pack.icons[name] ?: BuiltInIconPacks.medieval.icons[name] ?: return
-    IconDefContent(def, pack, contentDescription, modifier, tint)
+    val def = pack.icons[name] ?: return
+    val tone = (def as? IconDef.Vector)?.tone?.takeUnless { plain }
+    val color = if (tone == null) tint else lerp(tint, tone.color().copy(alpha = tint.alpha), TONE_SHARE)
+    IconDefContent(def, pack, contentDescription, modifier, color)
 }
 
 /** Draws a bundled or custom-pack map marker icon for [markerId]. */
@@ -123,9 +107,7 @@ fun UiMapMarker(
 ) {
     val pack = LocalIconPack.current
     val def = pack.markers[markerId]
-        ?: BuiltInIconPacks.medieval.markers[markerId]
         ?: pack.icons["locations"]
-        ?: BuiltInIconPacks.medieval.icons["locations"]
         ?: return
     IconDefContent(def, pack, contentDescription = null, modifier = modifier, tint = tint)
 }
@@ -145,7 +127,7 @@ fun UiArt(
         return
     }
     Image(
-        painter = painterResource(pack.baseArtRes[slot] ?: BuiltInIconPacks.fallbackArt(slot)),
+        painter = painterResource(BuiltInIconPack.art.getValue(slot)),
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         modifier = modifier,

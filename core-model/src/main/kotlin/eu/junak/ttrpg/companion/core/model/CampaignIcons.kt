@@ -22,17 +22,8 @@ private const val MAX_VECTOR_PRIMITIVES = 48
 private const val MAX_PATH_LENGTH = 4096
 private const val STORED_ICON_PREFIX = "icon:"
 
-/** The three built-in icon styles offered by the host (`settings/appearance`). */
-enum class BuiltInIconStyle(val wire: String) {
-    MEDIEVAL("medieval"),
-    MODERN("modern"),
-    SCIFI("scifi"),
-    ;
-
-    companion object {
-        fun parseOrNull(value: String): BuiltInIconStyle? = entries.firstOrNull { it.wire == value }
-    }
-}
+/** The website's name for the built-in icons, which no custom pack may take. */
+private const val STANDARD_ICON_PACK = "standard"
 
 /** Illustrated emblem slots used for empty states, loading seals and fallback portraits. */
 enum class UiArtSlot(val wire: String) {
@@ -54,7 +45,7 @@ val ALL_UI_ICON_NAMES: Set<String> = setOf(
     "overview", "party", "characters", "locations", "events", "mysteries", "factions", "pantheon",
     "artifacts", "history", "companions", "world-map", "graph", "addons",
     "search", "dm", "settings", "appearance", "branding", "sidebar", "sessions", "recovery",
-    "language", "menu", "eye",
+    "language", "menu", "eye", "eye-off",
     "edit", "delete", "add", "minus", "close", "check", "link", "download", "upload", "move",
     "target", "globe", "clock", "candle", "crown", "heart", "flag", "skull", "sparkle", "warning",
     "split-pane", "chevron-down", "chevron-right", "arrow-left", "arrow-right", "arrow-up",
@@ -116,6 +107,9 @@ sealed interface VectorShape {
     data class Polygon(val points: String, val filled: Boolean = false, override val opacity: Float = 1f) : VectorShape
 }
 
+/** What a subject's icon stands for; each tone has a colour in the app's theme. */
+enum class IconTone { PEOPLE, EARTH, NATURE, GOLD, MAGIC, DANGER, WATER, LORE, STEEL, FIRE }
+
 /** A vector, inline raster image or sprite-sheet cell definition for an icon, art slot or map marker. */
 sealed interface IconDef {
     data class Vector(
@@ -125,6 +119,8 @@ sealed interface IconDef {
         val viewBoxWidth: Float = 24f,
         val viewBoxHeight: Float = 24f,
         val stroked: Boolean = true,
+        /** The colour a subject's icon takes; the built-in icons for actions have none. */
+        val tone: IconTone? = null,
     ) : IconDef
 
     data class Image(val src: String, val pixelated: Boolean = false) : IconDef
@@ -146,7 +142,6 @@ data class CustomIconPack(
     val id: String,
     val name: String,
     val description: String,
-    val extends: BuiltInIconStyle,
     val sheets: Map<String, SpriteSheetDef>,
     val icons: Map<String, IconDef>,
     val art: Map<UiArtSlot, IconDef>,
@@ -173,11 +168,9 @@ fun readStoredCustomIconPacks(element: JsonElement?): List<CustomIconPack> {
 fun parseCustomIconPack(element: JsonElement): CustomIconPack? {
     val raw = element as? JsonObject ?: return null
     if (raw.exactString("contractVersion") != CUSTOM_ICON_PACK_CONTRACT) return null
-    val id = raw.exactString("id")?.takeIf { packIdRegex.matches(it) && BuiltInIconStyle.parseOrNull(it) == null } ?: return null
+    val id = raw.exactString("id")?.takeIf { packIdRegex.matches(it) && it != STANDARD_ICON_PACK } ?: return null
     val name = readPackLine(raw["name"], 1, 80) ?: return null
     val description = if (raw["description"] == null) "" else readPackLine(raw["description"], 0, 240) ?: return null
-    val baseWire = if (raw["extends"] == null) BuiltInIconStyle.MEDIEVAL.wire else raw.exactString("extends") ?: return null
-    val base = BuiltInIconStyle.parseOrNull(baseWire) ?: return null
 
     if (Json.encodeToString(raw).toByteArray(Charsets.UTF_8).size > MAX_PACK_JSON_BYTES) return null
 
@@ -190,7 +183,6 @@ fun parseCustomIconPack(element: JsonElement): CustomIconPack? {
         id = id,
         name = name,
         description = description,
-        extends = base,
         sheets = sheets,
         icons = icons,
         art = art,
