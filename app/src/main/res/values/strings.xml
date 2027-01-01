@@ -469,6 +469,7 @@
     <string name="detail_stored">Stored</string>
     <string name="detail_weight">Weight</string>
     <string name="detail_cost">Cost</string>
+    <string name="detail_extra_damage">Extra damage</string>
     <string name="detail_versatile">Versatile</string>
     <string name="detail_properties">Properties</string>
     <string name="detail_mastery">Mastery</string>

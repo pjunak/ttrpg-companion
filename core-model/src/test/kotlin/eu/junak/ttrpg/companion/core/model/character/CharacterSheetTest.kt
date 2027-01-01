@@ -445,7 +445,7 @@ class CharacterSheetTest {
             "ViewAbility" to listOf("score", "modifier", "save", "saveProficient"),
             "ViewSkill" to listOf("ability", "bonus", "training", "roll"),
             "ViewSense" to listOf("range"),
-            "ViewAttack" to listOf("toHit", "roll", "damage", "damageType", "versatileDamage", "properties", "mastery", "masteryUsable", "reach", "range"),
+            "ViewAttack" to listOf("toHit", "roll", "damage", "damageType", "versatileDamage", "properties", "mastery", "masteryUsable", "reach", "range", "extraDamage"),
             "ViewRange" to listOf("normal", "long", "thrown"),
             "ViewUse" to listOf("resource", "maximum", "left", "spent", "recharge", "source"),
             "ViewSlot" to listOf("level", "maximum", "left", "pact"),

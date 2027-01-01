@@ -2,6 +2,7 @@ package eu.junak.ttrpg.companion.ui.sheet
 
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.AttackRange
+import eu.junak.ttrpg.companion.core.model.character.ExtraDamage
 import eu.junak.ttrpg.companion.core.model.character.FeatureToggle
 import eu.junak.ttrpg.companion.core.model.character.HitDice
 import eu.junak.ttrpg.companion.core.model.character.LimitedUse
@@ -69,6 +70,9 @@ class CombatPresentationTest {
         val longsword = Attack("Longsword", 7, "1d8 +4", "slashing", "1d10 +4", listOf("versatile"), "Sap", true, null, 5, "sword")
         assertEquals("1d8 +4 slashing · Sap · reach 5 ft", attackSummary(longsword, range, reach))
         assertEquals("a mastery the character lacks is left out", "1d8 +4 slashing · reach 5 ft", attackSummary(longsword.copy(masteryActive = false), range, reach))
+        val brand = longsword.copy(extraDamage = listOf(ExtraDamage("1d6", "cold", null), ExtraDamage("2d6", "radiant", "against Undead")))
+        assertTrue(attackSummary(brand, { "$it ft" }, { "$it ft" }).startsWith("1d8 +4 slashing +1d6 cold · "))
+        assertEquals("+2d6 radiant against Undead", extraDamageText(brand.extraDamage.last()))
         val javelin = Attack("Javelin", 7, "1d6 +4", "piercing", null, listOf("thrown"), "Slow", true, AttackRange(30, 120, true), 5, "javelin")
         assertEquals("a thrown weapon shows its range", "1d6 +4 piercing · Slow · 30/120 ft", attackSummary(javelin, range, reach))
         assertEquals("5 bludgeoning", attackSummary(Attack("Unarmed Strike", 7, "5", "bludgeoning", null, emptyList(), null, false, null, null, null), range, reach))

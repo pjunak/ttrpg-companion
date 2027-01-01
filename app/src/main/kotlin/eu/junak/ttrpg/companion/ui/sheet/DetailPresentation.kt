@@ -193,7 +193,7 @@ fun itemDetail(item: GearItem, sheet: CharacterSheet, record: RulesRecord? = nul
 }
 
 /**
- * An attack: its roll and damage, then the character's versatile damage, the
+ * An attack: its roll and damage, then a magic weapon's extra damage, the character's versatile damage, the
  * properties and weapon mastery unless the rules text states them (a mastery
  * the character cannot use is always shown, marked), its range or reach, the
  * item's notes and the rules text of the item it is made with or, without
@@ -209,6 +209,7 @@ fun attackDetail(attack: Attack, sheet: CharacterSheet, record: RulesRecord? = n
         title = attack.name,
         line = listOfNotNull(Word.Named(R.string.sheet_to_hit, listOf(signed(attack.toHit))), damage(attack.damage).ifEmpty { null }?.let(Word::Plain)),
         facts = listOfNotNull(
+            attack.extraDamage.takeIf { it.isNotEmpty() }?.let { DetailFact(R.string.detail_extra_damage, listOf(Word.Plain(it.joinToString(", ", transform = ::extraDamageText)))) },
             attack.versatileDamage?.takeIf(String::isNotEmpty)?.let { DetailFact(R.string.detail_versatile, listOf(Word.Plain(damage(it)))) },
             properties.takeUnless { it.isEmpty() || it.all { property -> states(text, property) } }
                 ?.let { DetailFact(R.string.detail_properties, listOf(Word.Plain(it.joinToString(", ")))) },

@@ -470,6 +470,7 @@
     <string name="detail_stored">Uložené</string>
     <string name="detail_weight">Váha</string>
     <string name="detail_cost">Cena</string>
+    <string name="detail_extra_damage">Zranění navíc</string>
     <string name="detail_versatile">Všestranná</string>
     <string name="detail_properties">Vlastnosti</string>
     <string name="detail_mastery">Mistrovství</string>

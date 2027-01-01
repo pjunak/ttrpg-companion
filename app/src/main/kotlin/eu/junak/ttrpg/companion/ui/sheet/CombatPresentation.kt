@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import eu.junak.ttrpg.companion.R
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
+import eu.junak.ttrpg.companion.core.model.character.ExtraDamage
 import eu.junak.ttrpg.companion.core.model.character.FeatureToggle
 import eu.junak.ttrpg.companion.core.model.character.HitDice
 import eu.junak.ttrpg.companion.core.model.character.LimitedUse
@@ -37,18 +38,23 @@ fun dieSize(die: String): Int? = die.removePrefix("d").toIntOrNull()?.takeIf { i
 fun canSpendHitDie(dice: HitDice): Boolean = dice.left > 0 && dieSize(dice.die) != null
 
 /** A roll of a die with [size] faces, made on the phone. */
+/** "+2d6 fire while ablaze". */
+fun extraDamageText(extra: ExtraDamage): String =
+    listOfNotNull("+${extra.damage}", extra.damageType.ifEmpty { null }, extra.condition).joinToString(" ")
+
 fun rollDie(size: Int, random: Random = Random.Default): Int = random.nextInt(1, size + 1)
 
 /**
- * An attack's line under its name: damage and type, the weapon mastery the
- * character can use, then its range ("30/120") or, without one, its reach,
+ * An attack's line under its name: damage and type with what every hit adds
+ * (a conditional extra is in the detail), the weapon mastery the character can use, then its range ("30/120") or, without one, its reach,
  * worded by [range] and [reach].
  */
 fun attackSummary(attack: Attack, range: (String) -> String, reach: (Int) -> String): String {
     val distance = attack.range?.let { r -> range(if (r.long > r.normal) "${r.normal}/${r.long}" else "${r.normal}") }
         ?: attack.reach?.let(reach)
     return listOfNotNull(
-        listOf(attack.damage, attack.damageType).filter(String::isNotEmpty).joinToString(" ").ifEmpty { null },
+        (listOf(attack.damage, attack.damageType) + attack.extraDamage.filter { it.condition == null }.map(::extraDamageText))
+            .filter(String::isNotEmpty).joinToString(" ").ifEmpty { null },
         attack.mastery?.takeIf { attack.masteryActive },
         distance,
     ).joinToString(" · ")

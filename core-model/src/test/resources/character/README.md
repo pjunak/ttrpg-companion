@@ -15,7 +15,8 @@ commands on its rows than the app uses.
 | D&D 2024 Compendium | 3.10.0 | `340b3bf` |
 
 `character.request.schema.json` and `character.response.schema.json` are
-copied unchanged from the Sheets add-on's `contracts/` at that commit.
+copied unchanged from the Sheets add-on's `contracts/`, the response schema at
+`227e923` (`dnd5e.character` 4.5.0).
 
 ## The characters
 

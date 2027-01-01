@@ -168,7 +168,12 @@ data class Attack(
     val key: String = itemId?.let { "item:$it" } ?: "",
     /** The rules record of the item it is made with (a magic weapon's own), or of the weapon. */
     val record: RecordRef? = null,
+    /** What a magic weapon's hit adds beside [damage]. */
+    val extraDamage: List<ExtraDamage> = emptyList(),
 )
+
+/** "1d6" "cold"; [condition] says in words on which hits it counts, if not on all. */
+data class ExtraDamage(val damage: String, val damageType: String, val condition: String?)
 
 data class AttackRange(val normal: Int, val long: Int, val thrown: Boolean)
 
@@ -588,6 +593,9 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             itemId = entry.link("item"),
             key = entry.key,
             record = entry.record,
+            extraDamage = attack.objects("extraDamage").map {
+                ExtraDamage(it.requireString("damage"), it.string("damageType") ?: "", it.string("when")?.takeIf(String::isNotBlank))
+            },
         )
     }
 
