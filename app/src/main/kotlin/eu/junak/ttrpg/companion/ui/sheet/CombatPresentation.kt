@@ -2,6 +2,7 @@ package eu.junak.ttrpg.companion.ui.sheet
 
 import androidx.annotation.StringRes
 import eu.junak.ttrpg.companion.R
+import eu.junak.ttrpg.companion.core.model.character.Ammunition
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.CharacterSheet
 import eu.junak.ttrpg.companion.core.model.character.ExtraDamage
@@ -37,17 +38,29 @@ fun dieSize(die: String): Int? = die.removePrefix("d").toIntOrNull()?.takeIf { i
 
 fun canSpendHitDie(dice: HitDice): Boolean = dice.left > 0 && dieSize(dice.die) != null
 
-/** A roll of a die with [size] faces, made on the phone. */
 /** "+2d6 fire while ablaze". */
 fun extraDamageText(extra: ExtraDamage): String =
     listOfNotNull("+${extra.damage}", extra.damageType.ifEmpty { null }, extra.condition).joinToString(" ")
 
+/** "Arrows × 18". */
+fun ammunitionCount(stack: Ammunition): String = "${stack.name} × ${stack.quantity}"
+
+/** "+1 Arrows × 6 (+9, 1d8 +5)": what is left, and the numbers that differ from the weapon's own. */
+fun ammunitionText(attack: Attack, stack: Ammunition): String {
+    val differs = listOfNotNull(
+        signed(stack.toHit).takeIf { stack.toHit != attack.toHit },
+        stack.damage.takeIf { it != attack.damage },
+    ) + stack.extraDamage.drop(attack.extraDamage.size).map(::extraDamageText)
+    return ammunitionCount(stack) + if (differs.isEmpty()) "" else differs.joinToString(", ", " (", ")")
+}
+
+/** A roll of a die with [size] faces, made on the phone. */
 fun rollDie(size: Int, random: Random = Random.Default): Int = random.nextInt(1, size + 1)
 
 /**
  * An attack's line under its name: damage and type with what every hit adds
- * (a conditional extra is in the detail), the weapon mastery the character can use, then its range ("30/120") or, without one, its reach,
- * worded by [range] and [reach].
+ * (a conditional extra is in the detail), the weapon mastery the character can use, its range ("30/120") or, without one, its reach,
+ * worded by [range] and [reach], then the ammunition left.
  */
 fun attackSummary(attack: Attack, range: (String) -> String, reach: (Int) -> String): String {
     val distance = attack.range?.let { r -> range(if (r.long > r.normal) "${r.normal}/${r.long}" else "${r.normal}") }
@@ -57,6 +70,7 @@ fun attackSummary(attack: Attack, range: (String) -> String, reach: (Int) -> Str
             .filter(String::isNotEmpty).joinToString(" ").ifEmpty { null },
         attack.mastery?.takeIf { attack.masteryActive },
         distance,
+        attack.ammunition.joinToString(", ", transform = ::ammunitionCount).ifEmpty { null },
     ).joinToString(" · ")
 }
 

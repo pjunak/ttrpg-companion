@@ -170,6 +170,18 @@ data class Attack(
     val record: RecordRef? = null,
     /** What a magic weapon's hit adds beside [damage]. */
     val extraDamage: List<ExtraDamage> = emptyList(),
+    /** What the character carries to shoot with it. */
+    val ammunition: List<Ammunition> = emptyList(),
+)
+
+/** A carried stack a weapon shoots and the whole attack made with it, the weapon's own [extraDamage] first. */
+data class Ammunition(
+    val itemId: String,
+    val name: String,
+    val quantity: Int,
+    val toHit: Int,
+    val damage: String,
+    val extraDamage: List<ExtraDamage> = emptyList(),
 )
 
 /** "1d6" "cold"; [condition] says in words on which hits it counts, if not on all. */
@@ -599,10 +611,18 @@ private class ViewReader(private val view: Node, private val play: Node?) {
             itemId = entry.link("item"),
             key = entry.key,
             record = entry.record,
-            extraDamage = attack.objects("extraDamage").map {
-                ExtraDamage(it.requireString("damage"), it.string("damageType") ?: "", it.string("when")?.takeIf(String::isNotBlank))
+            extraDamage = extraDamage(attack),
+            ammunition = attack.objects("ammunition").map {
+                Ammunition(
+                    it.requireString("itemId"), it.requireString("name"), it.requireInt("quantity"),
+                    it.requireInt("attackBonus"), it.requireString("damage"), extraDamage(it),
+                )
             },
         )
+    }
+
+    private fun extraDamage(of: Node): List<ExtraDamage> = of.objects("extraDamage").map {
+        ExtraDamage(it.requireString("damage"), it.string("damageType") ?: "", it.string("when")?.takeIf(String::isNotBlank))
     }
 
     private fun use(entry: Entry): LimitedUse {

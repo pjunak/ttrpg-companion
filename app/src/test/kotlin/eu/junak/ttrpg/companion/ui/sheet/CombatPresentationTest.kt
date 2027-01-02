@@ -1,5 +1,6 @@
 package eu.junak.ttrpg.companion.ui.sheet
 
+import eu.junak.ttrpg.companion.core.model.character.Ammunition
 import eu.junak.ttrpg.companion.core.model.character.Attack
 import eu.junak.ttrpg.companion.core.model.character.AttackRange
 import eu.junak.ttrpg.companion.core.model.character.ExtraDamage
@@ -73,6 +74,16 @@ class CombatPresentationTest {
         val brand = longsword.copy(extraDamage = listOf(ExtraDamage("1d6", "cold", null), ExtraDamage("2d6", "radiant", "against Undead")))
         assertTrue(attackSummary(brand, { "$it ft" }, { "$it ft" }).startsWith("1d8 +4 slashing +1d6 cold · "))
         assertEquals("+2d6 radiant against Undead", extraDamageText(brand.extraDamage.last()))
+        val bow = Attack(
+            "Longbow", 7, "1d8 +4", "piercing", null, listOf("ammunition"), null, false, AttackRange(150, 600, false), null, "bow",
+            extraDamage = listOf(ExtraDamage("1", "fire", null)),
+            ammunition = listOf(
+                Ammunition("arrows", "Arrows", 18, 7, "1d8 +4", listOf(ExtraDamage("1", "fire", null))),
+                Ammunition("magic", "+1 Arrows", 6, 8, "1d8 +5", listOf(ExtraDamage("1", "fire", null), ExtraDamage("1d6", "cold", null))),
+            ),
+        )
+        assertEquals("1d8 +4 piercing +1 fire · 150/600 ft · Arrows × 18, +1 Arrows × 6", attackSummary(bow, range, reach))
+        assertEquals(listOf("Arrows × 18", "+1 Arrows × 6 (+8, 1d8 +5, +1d6 cold)"), bow.ammunition.map { ammunitionText(bow, it) })
         val javelin = Attack("Javelin", 7, "1d6 +4", "piercing", null, listOf("thrown"), "Slow", true, AttackRange(30, 120, true), 5, "javelin")
         assertEquals("a thrown weapon shows its range", "1d6 +4 piercing · Slow · 30/120 ft", attackSummary(javelin, range, reach))
         assertEquals("5 bludgeoning", attackSummary(Attack("Unarmed Strike", 7, "5", "bludgeoning", null, emptyList(), null, false, null, null, null), range, reach))

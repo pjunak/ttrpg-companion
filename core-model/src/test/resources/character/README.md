@@ -16,7 +16,7 @@ commands on its rows than the app uses.
 
 `character.request.schema.json` and `character.response.schema.json` are
 copied unchanged from the Sheets add-on's `contracts/` at
-`e9bac7f` (`dnd5e.character` 4.6.0).
+`11b735d` (`dnd5e.character` 4.7.0).
 
 ## The characters
 
